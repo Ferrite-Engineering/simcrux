@@ -239,9 +239,8 @@ jobs:
         if: runner.os == 'Linux'
         env:
           TEST_REPORT: build/test-results.json
-          # Re-measured 2026-11-20 from run 44825038441 (Linux, commit
-          # be7410d0): 5136 ran; the floor is that less 0.5%.
-          MIN_TESTS: '5110'
+          # 0.5% under a Linux CI count.
+          MIN_TESTS: '5293'
           MAX_SKIPPED: '4'
         run: |
           python3 - "$TEST_REPORT" <<'PY'
