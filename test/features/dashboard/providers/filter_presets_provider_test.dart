@@ -9,11 +9,24 @@ import 'package:simcrux/features/dashboard/providers/filter_presets_provider.dar
 
 void main() {
   group('FilterPresetsNotifier', () {
-    test('ships two default presets (Failures, Passing)', () {
+    test('ships two built-in presets by stable id, with no stored name', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       final presets = container.read(filterPresetsProvider);
-      expect(presets.map((p) => p.name), ['Failures', 'Passing']);
+      expect(presets.map((p) => p.id), [kFailuresPresetId, kPassingPresetId]);
+      expect(presets.map((p) => p.name), [null, null]);
+    });
+
+    test('a saved preset keeps the name its user gave it', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container
+          .read(filterPresetsProvider.notifier)
+          .save('Failures', DashboardFilter(suites: const {'axi'}));
+      final presets = container.read(filterPresetsProvider);
+      expect(presets, hasLength(3));
+      expect(presets.last.id, 'user.Failures');
+      expect(presets.last.name, 'Failures');
     });
 
     test('save appends a new preset and remove drops it', () {

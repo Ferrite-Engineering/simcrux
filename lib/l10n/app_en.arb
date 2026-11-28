@@ -574,6 +574,14 @@
   "@dashboardFilterBySimulator": {
     "description": "Section heading above the multi-select simulator filter chips on the dashboard."
   },
+  "dashboardFilterPresetFailures": "Failures",
+  "@dashboardFilterPresetFailures": {
+    "description": "Label of the built-in dashboard filter preset chip that shows the results that failed, timed out or ended unknown."
+  },
+  "dashboardFilterPresetPassing": "Passing",
+  "@dashboardFilterPresetPassing": {
+    "description": "Label of the built-in dashboard filter preset chip that shows the results that passed, including vacuous passes."
+  },
   "testStatusPass": "Pass",
   "@testStatusPass": {
     "description": "Localized label for a passing test status."

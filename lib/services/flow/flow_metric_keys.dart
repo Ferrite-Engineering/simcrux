@@ -40,6 +40,14 @@ abstract final class FlowMetricKeys {
   /// The closed telemetry target token (`ice40`, `sky130`, `other`, ...).
   static const String target = 'flow.target';
 
+  /// The nextpnr banner (`--version`) of the binary a launched run used, so
+  /// runs compare by the tool that made them. Absent for an ingested run.
+  static const String toolVersion = 'flow.tool_version';
+
+  /// The Yosys banner (`--version`) of the Yosys that synthesised a launched
+  /// run. Absent for an ingested run.
+  static const String yosysVersion = 'flow.yosys_version';
+
   /// How many steps the run directory records.
   static const String steps = 'flow.steps';
 

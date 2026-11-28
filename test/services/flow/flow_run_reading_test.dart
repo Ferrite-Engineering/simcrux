@@ -116,6 +116,119 @@ void main() {
       );
       expect(gowin.target, 'gowin');
     });
+
+    test('the BELs of a himbaechel report name its family', () async {
+      final gatemate = await const NextpnrRunReader().readRunDir(
+        p.absolute('$fixtures/path_gatemate_met'),
+      );
+      expect(gatemate.target, 'gatemate');
+      final gowin = await const NextpnrRunReader().readRunDir(
+        p.absolute('$fixtures/path_gowin_met'),
+      );
+      expect(gowin.target, 'gowin');
+      final ecp5 = await const NextpnrRunReader().readRunDir(
+        p.absolute('$fixtures/path_ecp5_met'),
+      );
+      expect(ecp5.target, 'ecp5');
+    });
+
+    group('GateMate figures follow the nextpnr log summary', () {
+      // The Device utilisation block of a real GateMate A1 run
+      // (nextpnr-himbaechel 0.11.1-91): 22 of 64 RAM halves, 21561 CPE_LT.
+      const logBlock = <String>[
+        "Info: Using uarch 'gatemate' for device 'CCGM1A1'",
+        'Info: Device utilisation:',
+        'Info: \t            CPE_COMP:       0/  20480     0%',
+        'Info: \t         CPE_CPLINES:     129/  20480     0%',
+        'Info: \t              CPE_LT:   21561/  40960    52%',
+        'Info: \t              CPE_FF:    7077/  40960    17%',
+        'Info: \t           CPE_RAMIO:    1801/  40960     4%',
+        'Info: \t            RAM_HALF:      22/     64    34%',
+        '',
+        'Info: Placed 0 cells based on constraints.',
+      ];
+
+      // The report of that run counted 13 RAM cells and 18183 CPE_LT; the
+      // other figures stay as the fixture's own report has them.
+      Directory runWith({List<String>? log, String logName = 'pnr.log'}) {
+        final dir = Directory.systemTemp.createTempSync('flow_gatemate_');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final report =
+            jsonDecode(
+                  File(
+                    '$fixtures/path_gatemate_met/report.json',
+                  ).readAsStringSync(),
+                )
+                as Map<String, dynamic>;
+        final utilization = report['utilization'] as Map<String, dynamic>;
+        utilization['RAM_HALF'] = {'available': 64, 'used': 13};
+        utilization['CPE_LT'] = {'available': 40960, 'used': 18183};
+        File(
+          p.join(dir.path, 'report.json'),
+        ).writeAsStringSync(jsonEncode(report));
+        if (log != null) {
+          File(p.join(dir.path, logName)).writeAsStringSync(log.join('\n'));
+        }
+        return dir;
+      }
+
+      test('RAM_HALF and CPE_LT show the log summary figures', () async {
+        final dir = runWith(log: logBlock);
+        final reading = await const NextpnrRunReader().readRunDir(dir.path);
+        final metrics = reading.run.metrics;
+        expect(metrics['utilization__used__bel:RAM_HALF'], 22);
+        expect(metrics['utilization__available__bel:RAM_HALF'], 64);
+        expect(metrics['utilization__used__bel:CPE_LT'], 21561);
+        expect(metrics['utilization__available__bel:CPE_LT'], 40960);
+        // Not in the summary's two figures: the report's own count stays.
+        expect(
+          metrics['utilization__used__bel:CPE_CPLINES'],
+          isNot(129),
+          reason: 'only RAM_HALF and CPE_LT follow the log',
+        );
+      });
+
+      test('a log of the next.log name is read too', () async {
+        final dir = runWith(log: logBlock, logName: 'next.log');
+        final reading = await const NextpnrRunReader().readRunDir(dir.path);
+        expect(reading.run.metrics['utilization__used__bel:RAM_HALF'], 22);
+      });
+
+      test('without a log the report passes through', () async {
+        final dir = runWith();
+        final reading = await const NextpnrRunReader().readRunDir(dir.path);
+        expect(reading.run.metrics['utilization__used__bel:RAM_HALF'], 13);
+        expect(reading.run.metrics['utilization__used__bel:CPE_LT'], 18183);
+      });
+
+      test('a log of another device size leaves the report alone', () async {
+        final dir = runWith(
+          log: [
+            for (final line in logBlock)
+              line.replaceFirst('22/     64', '22/    128'),
+          ],
+        );
+        final reading = await const NextpnrRunReader().readRunDir(dir.path);
+        expect(reading.run.metrics['utilization__used__bel:RAM_HALF'], 13);
+      });
+
+      test('other families keep the report as it is', () async {
+        final dir = Directory.systemTemp.createTempSync('flow_gowin_');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        File('$fixtures/path_gowin_met/report.json').copySync(
+          p.join(dir.path, 'report.json'),
+        );
+        File(
+          p.join(dir.path, 'pnr.log'),
+        ).writeAsStringSync(logBlock.join('\n'));
+        final reading = await const NextpnrRunReader().readRunDir(dir.path);
+        expect(reading.target, 'gowin');
+        expect(
+          reading.run.metrics.containsKey('utilization__used__bel:RAM_HALF'),
+          isFalse,
+        );
+      });
+    });
   });
 
   test(

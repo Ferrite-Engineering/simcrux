@@ -116,10 +116,22 @@ class NextpnrFlowDriver extends FlowProcessDriver {
   @override
   bool get requiresCompile => true;
 
-  /// One `nextpnr-ice40 --version`: a short-lived spawn of one binary.
+  /// The first nextpnr that answers `--version`: `nextpnr-ice40`,
+  /// `nextpnr-ecp5`, then `nextpnr-himbaechel`, so a machine with only the
+  /// himbaechel binary (Gowin, GateMate) still shows a version. Each probe is
+  /// a short-lived spawn of one binary.
   @override
-  Future<String?> detectVersion(SimulatorBinaryConfig config) =>
-      detectVersionOf(flowBinary(config, NextpnrFamily.ice40.binary));
+  Future<String?> detectVersion(SimulatorBinaryConfig config) async {
+    for (final binary in const <String>{
+      'nextpnr-ice40',
+      'nextpnr-ecp5',
+      'nextpnr-himbaechel',
+    }) {
+      final version = await detectVersionOf(flowBinary(config, binary));
+      if (version != null) return version;
+    }
+    return null;
+  }
 
   @override
   void cancel(String testId) {
@@ -403,6 +415,11 @@ class NextpnrFlowDriver extends FlowProcessDriver {
     }
 
     final binary = flowBinary(request.binaryConfig, entry.family!.binary);
+    // The binary this run uses, asked before it runs: nextpnr's own log does
+    // not say which build wrote it, and a router that routes one build's
+    // netlist and diverges on another's is only comparable by version.
+    final nextpnrVersion = await detectVersionOf(binary);
+    final yosysVersion = await detectVersionOf(sibling(binary, 'yosys'));
     final outcome = await spawnTool(
       request: request,
       executable: binary,
@@ -429,11 +446,11 @@ class NextpnrFlowDriver extends FlowProcessDriver {
       );
       return;
     }
-    final reading = await reader.readRunDir(
+    final reading = (await reader.readRunDir(
       job.runDir,
       tag: job.tag,
       family: entry.family,
-    );
+    )).withToolVersions(nextpnr: nextpnrVersion, yosys: yosysVersion);
     controller.add(
       finishedFor(
         reading,

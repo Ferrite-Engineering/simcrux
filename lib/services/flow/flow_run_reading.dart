@@ -34,7 +34,35 @@ class FlowReading {
     this.wnsDerivation,
     this.aggregatedKeys = const <String>{},
     this.librelane,
+    this.toolVersion,
+    this.yosysVersion,
   });
+
+  /// The banner of the nextpnr binary that made the run, when SimCrux ran
+  /// it and the binary answered `--version`. An ingested run has none: the
+  /// log nextpnr writes does not carry its version.
+  final String? toolVersion;
+
+  /// The banner of the Yosys that synthesised the run, under the same terms.
+  final String? yosysVersion;
+
+  /// This reading with the tool banners a launched run recorded.
+  FlowReading withToolVersions({String? nextpnr, String? yosys}) => FlowReading(
+    run: run,
+    reader: reader,
+    problem: problem,
+    stoppedStep: stoppedStep,
+    unsupported: unsupported,
+    target: target,
+    nextpnrReport: nextpnrReport,
+    wnsNs: wnsNs,
+    fmaxMhz: fmaxMhz,
+    wnsDerivation: wnsDerivation,
+    aggregatedKeys: aggregatedKeys,
+    librelane: librelane,
+    toolVersion: nextpnr ?? toolVersion,
+    yosysVersion: yosys ?? yosysVersion,
+  );
 
   /// The keys of [FlowRun.metrics] SimCrux computed by aggregation rather
   /// than read from the run.
@@ -90,6 +118,9 @@ class FlowReading {
     FlowMetricKeys.readerVerified: '${run.ref.verified}',
     FlowMetricKeys.tag: run.ref.tag,
     FlowMetricKeys.target: target,
+    if (toolVersion != null) FlowMetricKeys.toolVersion: _bounded(toolVersion!),
+    if (yosysVersion != null)
+      FlowMetricKeys.yosysVersion: _bounded(yosysVersion!),
     FlowMetricKeys.steps: '${run.steps.length}',
     if (wnsPs != null) FlowMetricKeys.wnsPs: '$wnsPs',
     if (fmaxMhz != null) FlowMetricKeys.fmaxMhz: fmaxMhz!.toStringAsFixed(2),
@@ -213,6 +244,14 @@ class NextpnrRunReader {
         metrics[used.format()] = value.used;
         metrics[available.format()] = value.available;
       }
+      if (target == 'gatemate') {
+        _preferLogSummary(
+          metrics,
+          report,
+          dir: p.dirname(path),
+          containment: containment ?? FlowContainment(<String>[runRoot]),
+        );
+      }
     }
     return FlowReading(
       run: FlowRun(
@@ -300,11 +339,102 @@ class NextpnrRunReader {
     );
   }
 
+  /// The target a report's BEL names give when the entry names no family.
+  ///
+  /// The himbaechel families are told apart by BELs measured in real
+  /// reports: GateMate reports every logic cell as a `CPE_*` BEL; a Gowin
+  /// report lists Gowin-only BELs such as `BSRAM`, `rPLL` and `OSER16`.
   static String _targetFromReport(NextpnrReport? report) {
     final bels = report?.utilization.keys ?? const <String>[];
     if (bels.any((b) => b.startsWith('ICESTORM'))) return 'ice40';
     if (bels.any((b) => b.startsWith('TRELLIS'))) return 'ecp5';
+    if (bels.any((b) => b.startsWith('CPE_'))) return 'gatemate';
+    if (bels.any(_gowinBels.contains)) return 'gowin';
     return 'other';
+  }
+
+  static const Set<String> _gowinBels = <String>{
+    'BSRAM',
+    'rPLL',
+    'OSER16',
+    'IDES16',
+    'ALU54D',
+  };
+
+  /// The BELs whose GateMate figure is the one nextpnr's log summary gives.
+  ///
+  /// `report.json` counts differently from the summary nextpnr prints under
+  /// `Device utilisation` in its log, and users quote the log:
+  /// `RAM_HALF.used` counts RAM cells (a 20K block and a 40K block are one
+  /// each) while `RAM_HALF.available` counts halves, so the report shows
+  /// 13/64 for a design whose log says 22/64 (four 20K blocks plus nine 40K
+  /// blocks of two halves each); `CPE_LT.used` leaves out the `CPE_MX4`,
+  /// `CPE_ADDF2`, `CPE_ADDF` and `CPE_BRIDGE` cells the summary folds into
+  /// its `CPE_LT` total.
+  static const Set<String> _logSummaryBels = <String>{'CPE_LT', 'RAM_HALF'};
+
+  static const List<String> _logNames = <String>[
+    'pnr.log',
+    'next.log',
+    'nextpnr.log',
+  ];
+
+  static final RegExp _summaryLine = RegExp(
+    r'^Info:\s+([A-Za-z0-9_]+):\s+(\d+)/\s*(\d+)\s+\d+%\s*$',
+  );
+
+  /// Replaces the report's used count of [_logSummaryBels] in [metrics] with
+  /// the figure of the nextpnr log beside the report, when the log is there
+  /// and its available count equals the report's (a different one means the
+  /// two are not the same device, and the report stays as it is).
+  void _preferLogSummary(
+    Map<String, Object?> metrics,
+    NextpnrReport report, {
+    required String dir,
+    required FlowContainment containment,
+  }) {
+    for (final name in _logNames) {
+      final String path;
+      try {
+        final candidate = p.join(dir, name);
+        if (!File(candidate).existsSync()) continue;
+        path = containment.require(candidate);
+        if (File(path).lengthSync() > limits.maxBytes) continue;
+      } on FlowContainmentException {
+        continue;
+      } on FileSystemException {
+        continue;
+      }
+      final String text;
+      try {
+        text = File(path).readAsStringSync();
+      } on FileSystemException {
+        continue;
+      } on FormatException {
+        continue;
+      }
+      var inSummary = false;
+      for (final line in text.split('\n')) {
+        if (line.length > limits.maxLineLength) continue;
+        if (line.contains('Device utilisation:')) {
+          inSummary = true;
+          continue;
+        }
+        if (!inSummary) continue;
+        final match = _summaryLine.firstMatch(line.trimRight());
+        // The summary is one block: the first line that is not a figure ends
+        // it.
+        if (match == null) break;
+        final bel = match.group(1)!;
+        final entry = report.utilization[bel];
+        final used = int.tryParse(match.group(2)!);
+        final available = int.tryParse(match.group(3)!);
+        if (entry == null || !_logSummaryBels.contains(bel)) continue;
+        if (used == null || available != entry.available) continue;
+        metrics['utilization__used__bel:$bel'] = used;
+      }
+      return;
+    }
   }
 }
 

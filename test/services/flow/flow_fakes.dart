@@ -64,7 +64,18 @@ typedef FlowSpawn = ({
 /// A launcher that records every spawn and plays the tool through [onSpawn].
 class FlowSpawnRecorder {
   /// Creates the recorder. [missing] names executables that "do not exist".
-  FlowSpawnRecorder({this.onSpawn, this.missing = const <String>{}});
+  FlowSpawnRecorder({
+    this.onSpawn,
+    this.missing = const <String>{},
+    this.versions = const <String, String>{},
+  });
+
+  /// The banner each tool prints for `--version`, keyed by the end of its
+  /// executable name.
+  final Map<String, String> versions;
+
+  /// Every `--version` probe, in order. They are not in [spawns].
+  final List<FlowSpawn> versionProbes = <FlowSpawn>[];
 
   /// Plays the tool: writes what it would leave, returns its process.
   final FakeFlowProcess Function(FlowSpawn spawn)? onSpawn;
@@ -88,9 +99,20 @@ class FlowSpawnRecorder {
       environment: environment,
       cwd: workingDirectory,
     );
-    spawns.add(spawn);
+    final isProbe = args.length == 1 && args.single == '--version';
+    (isProbe ? versionProbes : spawns).add(spawn);
     if (missing.any((m) => executable.endsWith(m))) {
       throw ProcessException(executable, args, 'No such file or directory', 2);
+    }
+    if (isProbe) {
+      // A `--version` probe is answered from [versions] and never reaches
+      // [onSpawn]; a tool with no entry there does not answer.
+      for (final MapEntry(:key, :value) in versions.entries) {
+        if (executable.endsWith(key)) {
+          return FakeFlowProcess(stdoutLines: <String>[value]);
+        }
+      }
+      return FakeFlowProcess(exit: 1);
     }
     return onSpawn?.call(spawn) ?? FakeFlowProcess();
   }

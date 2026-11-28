@@ -6,19 +6,34 @@ import 'package:meta/meta.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
 import 'package:simcrux/features/dashboard/models/dashboard_filter.dart';
 
-/// A named [DashboardFilter] snapshot, recalled by tapping its chip in
-/// the dashboard's preset row.
+/// The id of the built-in preset that shows failed, timed-out and unknown
+/// results. The chip label comes from the localizations, never from a
+/// stored name.
+const String kFailuresPresetId = 'builtin.failures';
+
+/// The id of the built-in preset that shows passing results.
+const String kPassingPresetId = 'builtin.passing';
+
+/// A [DashboardFilter] snapshot, recalled by tapping its chip in the
+/// dashboard's preset row.
 ///
-/// Only the two built-in presets exist today. [FilterPresetsNotifier.save]
-/// and [FilterPresetsNotifier.remove] keep an in-memory list, but no UI
-/// calls them and nothing persists it, so users cannot save their own.
+/// A built-in preset has a stable [id] and no [name]: its label is looked up
+/// from the localizations by id, so a saved preset list never freezes the
+/// English wording. A user preset ([FilterPresetsNotifier.save]) carries the
+/// [name] its user typed. Only the two built-in presets exist in the UI
+/// today: nothing persists the list and no UI saves a preset.
 @immutable
 class FilterPreset {
   /// Creates a [FilterPreset].
-  const FilterPreset({required this.name, required this.filter});
+  const FilterPreset({required this.id, required this.filter, this.name});
 
-  /// Human-readable preset name (shown on the chip).
-  final String name;
+  /// Stable identity. Built-ins use the `builtin.` ids above; a user preset's
+  /// id is `user.<name>`.
+  final String id;
+
+  /// The name a user gave the preset, or null for a built-in, whose label
+  /// comes from the localizations.
+  final String? name;
 
   /// Snapshot of the filter state the chip restores.
   final DashboardFilter filter;
@@ -26,10 +41,13 @@ class FilterPreset {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is FilterPreset && other.name == name && other.filter == filter;
+      other is FilterPreset &&
+          other.id == id &&
+          other.name == name &&
+          other.filter == filter;
 
   @override
-  int get hashCode => Object.hash(name, filter);
+  int get hashCode => Object.hash(id, name, filter);
 }
 
 /// The filter presets the dashboard's chip row shows: the built-in
@@ -51,7 +69,7 @@ class FilterPresetsNotifier extends Notifier<List<FilterPreset>> {
     final next = <FilterPreset>[
       for (final existing in state)
         if (existing.name != name) existing,
-      FilterPreset(name: name, filter: filter),
+      FilterPreset(id: 'user.$name', name: name, filter: filter),
     ];
     state = List<FilterPreset>.unmodifiable(next);
   }
@@ -72,7 +90,7 @@ class FilterPresetsNotifier extends Notifier<List<FilterPreset>> {
       List<FilterPreset>.unmodifiable(
         <FilterPreset>[
           FilterPreset(
-            name: 'Failures',
+            id: kFailuresPresetId,
             filter: DashboardFilter(
               statuses: const {
                 TestStatus.fail,
@@ -82,7 +100,7 @@ class FilterPresetsNotifier extends Notifier<List<FilterPreset>> {
             ),
           ),
           FilterPreset(
-            name: 'Passing',
+            id: kPassingPresetId,
             filter: DashboardFilter(
               statuses: const {
                 TestStatus.pass,

@@ -44,9 +44,8 @@ void main() {
       final presets = _containerOf(tester).read(filterPresetsProvider);
       expect(presets, isNotEmpty);
       expect(find.byType(ChoiceChip), findsNWidgets(presets.length));
-      for (final preset in presets) {
-        expect(find.widgetWithText(ChoiceChip, preset.name), findsOneWidget);
-      }
+      expect(find.widgetWithText(ChoiceChip, 'Failures'), findsOneWidget);
+      expect(find.widgetWithText(ChoiceChip, 'Passing'), findsOneWidget);
       for (final chip in tester.widgetList<ChoiceChip>(
         find.byType(ChoiceChip),
       )) {
@@ -62,11 +61,11 @@ void main() {
       final container = _containerOf(tester);
       final preset = container.read(filterPresetsProvider).first;
 
-      await tester.tap(find.widgetWithText(ChoiceChip, preset.name));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Failures'));
       await tester.pumpAndSettle();
       expect(container.read(dashboardFilterProvider), preset.filter);
       final chip = tester.widget<ChoiceChip>(
-        find.widgetWithText(ChoiceChip, preset.name),
+        find.widgetWithText(ChoiceChip, 'Failures'),
       );
       expect(chip.selected, isTrue);
     });
@@ -76,6 +75,7 @@ void main() {
       await tester.pumpAndSettle();
       final container = _containerOf(tester);
       final custom = FilterPreset(
+        id: 'user.Slow fails',
         name: 'Slow fails',
         filter: DashboardFilter(
           statuses: const {TestStatus.fail},
@@ -86,7 +86,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byType(ChoiceChip), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, custom.name), findsOneWidget);
+      expect(find.widgetWithText(ChoiceChip, 'Slow fails'), findsOneWidget);
+    });
+
+    testWidgets('built-in presets are labelled in the active language', (
+      tester,
+    ) async {
+      const labels = <(Locale, List<String>)>[
+        (Locale('zh', 'CN'), ['失败', '通过']),
+        (Locale('zh'), ['失败', '通过']),
+        (Locale('ja'), ['失敗', '成功']),
+        (Locale('ko'), ['실패', '통과']),
+      ];
+      for (final (locale, expected) in labels) {
+        await tester.pumpWidget(
+          _wrap(const DashboardFilterPresetsBar(), locale: locale),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.widgetWithText(ChoiceChip, expected[0]),
+          findsOneWidget,
+          reason: '$locale',
+        );
+        expect(
+          find.widgetWithText(ChoiceChip, expected[1]),
+          findsOneWidget,
+          reason: '$locale',
+        );
+        expect(find.text('Failures'), findsNothing, reason: '$locale');
+        expect(find.text('Passing'), findsNothing, reason: '$locale');
+      }
     });
 
     testWidgets('locale sweep renders without exceptions', (tester) async {

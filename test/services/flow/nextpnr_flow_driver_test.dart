@@ -513,12 +513,71 @@ void main() {
 
   test('detectVersion asks one nextpnr binary for its version', () async {
     final recorder = FlowSpawnRecorder(
-      onSpawn: (_) => FakeFlowProcess(stdoutLines: const ['nextpnr-ice40 0.9']),
+      versions: const {'nextpnr-ice40': 'nextpnr-ice40 0.9'},
     );
     final version = await driver(recorder).detectVersion(
       const SimulatorBinaryConfig(simulatorId: 'nextpnr'),
     );
     expect(version, 'nextpnr-ice40 0.9');
-    expect(recorder.spawns.single.args, ['--version']);
+    expect(recorder.versionProbes.single.args, ['--version']);
+  });
+
+  test('detectVersion finds a machine with only nextpnr-himbaechel', () async {
+    final recorder = FlowSpawnRecorder(
+      missing: const {'nextpnr-ice40', 'nextpnr-ecp5'},
+      versions: const {'nextpnr-himbaechel': 'nextpnr-himbaechel 0.11.1-91'},
+    );
+    final version = await driver(recorder).detectVersion(
+      const SimulatorBinaryConfig(simulatorId: 'nextpnr'),
+    );
+    expect(version, 'nextpnr-himbaechel 0.11.1-91');
+    expect(
+      recorder.versionProbes.map((s) => s.executable),
+      ['nextpnr-ice40', 'nextpnr-ecp5', 'nextpnr-himbaechel'],
+    );
+  });
+
+  group('the version each run records', () {
+    test('a GateMate run is probed on nextpnr-himbaechel, and Yosys', () async {
+      final recorder = FlowSpawnRecorder(
+        onSpawn: nextpnrLeaving('path_gatemate_met'),
+        versions: const {
+          'nextpnr-himbaechel': 'nextpnr-himbaechel 0.11.1-91',
+          'nextpnr-ice40': 'nextpnr-ice40 0.1.0-wrong-binary',
+          'yosys': 'Yosys 0.70+186',
+        },
+      );
+      final finished = await runOnce(
+        driver(recorder),
+        specFor(
+          entry(
+            family: NextpnrFamily.gatemate,
+            device: 'CCGM1A1',
+            package: null,
+          ),
+        ),
+      );
+      expect(
+        finished.metrics[FlowMetricKeys.toolVersion],
+        'nextpnr-himbaechel 0.11.1-91',
+      );
+      expect(finished.metrics[FlowMetricKeys.yosysVersion], 'Yosys 0.70+186');
+      expect(
+        recorder.versionProbes.map((s) => s.executable),
+        ['nextpnr-himbaechel', 'yosys'],
+      );
+    });
+
+    test('a binary that does not answer leaves the keys off', () async {
+      final recorder = FlowSpawnRecorder(
+        onSpawn: nextpnrLeaving('path_ice40_met'),
+      );
+      final finished = await runOnce(driver(recorder), specFor(entry()));
+      expect(finished.metrics.containsKey(FlowMetricKeys.toolVersion), isFalse);
+      expect(
+        finished.metrics.containsKey(FlowMetricKeys.yosysVersion),
+        isFalse,
+      );
+    });
   });
 }
