@@ -10,12 +10,16 @@
 // and read the diff before committing it.
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
+import 'package:crux_cxp_ui/crux_cxp_ui.dart'
+    show cruxCxpForegroundHandoffProvider;
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDesktopTokens;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:simcrux/features/remote/simcrux_cxp_overrides.dart'
+    show kSimcruxForegroundHandoff;
 import 'package:simcrux/features/settings/widgets/settings_remote_control_section.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 
@@ -36,7 +40,14 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: simcruxCxpTestOverrides(running: true),
+          overrides: [
+            ...simcruxCxpTestOverrides(running: true),
+            // Wired as the product's overrides wire it on a desktop, so the
+            // bring-forward switch is a stop in the walk.
+            cruxCxpForegroundHandoffProvider.overrideWithValue(
+              kSimcruxForegroundHandoff,
+            ),
+          ],
           child: MaterialApp(
             theme: ThemeData(
               extensions: const <ThemeExtension<dynamic>>[CruxDesktopTokens()],

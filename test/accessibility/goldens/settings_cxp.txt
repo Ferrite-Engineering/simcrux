@@ -1,6 +1,7 @@
-# Tab walk: 5 stops, cycles
+# Tab walk: 6 stops, cycles
 1. Enable CXP server switch on
 2. CXP port edit 54325
 3. Request attention on cross-probe switch on
 4. Broadcast selection automatically switch on
-5. Learn more text
+5. Bring the target forward on a directed cross-probe switch on
+6. Learn more text
