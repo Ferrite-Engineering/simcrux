@@ -81,7 +81,7 @@ void main() {
       () async {
         final pubspec = File('pubspec.yaml').readAsStringSync();
         final version = RegExp(
-          r'^version:\s*([0-9]+\.[0-9]+\.[0-9]+)',
+          r'^version:\s*([^+\s]+)',
           multiLine: true,
         ).firstMatch(pubspec)!.group(1);
         expect(await cli().run(['--version']), FlowExitCode.met);
