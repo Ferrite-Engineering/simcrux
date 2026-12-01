@@ -21,7 +21,7 @@ Results are findings, not signoff.
 
 A LibreLane run directory is read too, by the reader for the release its
 `resolved.json` names. A release the readers are not
-[verified for](flow-librelane.md#reading) is labelled **reader not verified**,
+[verified for](flow-librelane.md#reading) is labeled **reader not verified**,
 read best-effort, and said so before its verdict.
 
 ## In the app {#app}

@@ -31,9 +31,9 @@ waveform hand-off. The view of which port differs at which cycle, and the
   comparison across two would be noise.
 - **The netlist as LibreLane wrote it.** `final/nl/<top>.nl.v` by default, or
   `final/pnl/<top>.pnl.v` with `netlist: pnl`, whose power pins SimCrux ties
-  from a generated second top module. SimCrux never synthesises and never
+  from a generated second top module. SimCrux never synthesizes and never
   reshapes a netlist.
-- **Your testbench, unedited.** The design sources the run synthesised are
+- **Your testbench, unedited.** The design sources the run synthesized are
   replaced by the netlist and the cell models; the testbench sources are kept.
   A generated module, written into SimCrux's own scratch directory and never
   into the run or the project, dumps the design's top-level ports.
@@ -123,7 +123,7 @@ Simulation** in the app picks the entry the same way.
 | `0` | Every test that ran is equal, or X-asymmetry only without `--strict-x` (the count is still printed). |
 | `1` | A test differs, or is X-asymmetry only under `--strict-x`. |
 | `2` | No test could run: the netlist or models are missing, the ports do not bind, or every test fails at RTL. |
-| `64` | The command line could not be honoured. |
+| `64` | The command line could not be honored. |
 | `65` | A run record or port dump could not be read. |
 
 `--json` and `--junit` carry each test's outcome and both counts. Results go to
@@ -153,7 +153,7 @@ result, read on the [Flow Runs panel](flow-runs.md).
 | Outcome | Meaning |
 |---|---|
 | **Matches RTL with delays** | The testbench passes and no port differs between RTL and the delay-annotated gates. A port that is X in the RTL and known in the gates is counted apart, as in the functional simulation. |
-| **Behaviour differs with delays** | The testbench fails, or a port is known on both sides and unequal, or the gates are X where the RTL is known. A finding about the run's behaviour with these delays. |
+| **Behavior differs with delays** | The testbench fails, or a port is known on both sides and unequal, or the gates are X where the RTL is known. A finding about the run's behavior with these delays. |
 | **No result** | The delays could not be annotated, so nothing was compared. |
 
 Each result also states how much of the delay file was annotated: **full**,
@@ -219,14 +219,14 @@ without `--sdf` is the free functional simulation above.
 
 | Exit code | Meaning |
 |---|---|
-| `0` | The behaviour matches RTL with delays |
-| `1` | The behaviour differs with delays (`behaviour_differs_with_delays` in `--json`) |
+| `0` | The behavior matches RTL with delays |
+| `1` | The behavior differs with delays (`behaviour_differs_with_delays` in `--json`) |
 | `2` | No result: the delays could not be annotated, or no test could run |
-| `64` | The command line could not be honoured, including a corner the run has no delay file for |
+| `64` | The command line could not be honored, including a corner the run has no delay file for |
 | `65` | The delay file exists and cannot be read |
-| `77` | The licence does not include delay-annotated simulation |
+| `77` | The license does not include delay-annotated simulation |
 
-A partial annotation exits on the behaviour, `0` or `1`, with what was not
+A partial annotation exits on the behavior, `0` or `1`, with what was not
 annotated on stderr and in `--json`.
 
 ## What it does not do {#limits}

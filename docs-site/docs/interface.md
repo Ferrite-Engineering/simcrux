@@ -47,7 +47,7 @@ Details, and ++cmd+shift+arrow-up++ / ++ctrl+shift+arrow-up++ grows the Log pane
 
 The toolbar runs full width across the top of the tab, directly under the tab
 bar: the same layout as the other EDACrux apps. Buttons that do not apply
-right now are greyed out; the overflow menu at the end holds every menu command.
+right now are grayed out; the overflow menu at the end holds every menu command.
 
 | Button | Shortcut | Action |
 |---|---|---|
@@ -100,7 +100,7 @@ and status; click it to select the test.
 The **Details** panel docks on the right and reflects the selected test:
 
 - **Actions**: **Open full log**, **Re-run**, **Re-run with waveform**,
-  **Open testbench source** (in your editor) and **Debug in WaveCrux**.
+  **Open testbench source** (in your editor) and **Open in WaveCrux**.
 - **Details**: **Suite**, **Simulator**, **Duration**, **Exit code**,
   **Started**, **Working dir** and, when one was captured, **Waveform**.
 - **Recent log**: the last 50 lines of output (change the count with
@@ -177,7 +177,7 @@ counts, last run wall time), **Simulator backend** (the registered drivers) and
 **Scheduler state** (total tests, completed, finished), with **Copy tab
 diagnostics report**.
 
-In release builds **Tab Diagnostics…** is greyed out until you turn on
+In release builds **Tab Diagnostics…** is grayed out until you turn on
 **Settings → General → Enable diagnostics**.
 
 The **Cross-Probe** panel lists connected suite peers and recent cross-probe

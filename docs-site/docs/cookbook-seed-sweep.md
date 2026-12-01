@@ -51,7 +51,7 @@ records the seed but does not pass it to the testbench.
 
 5. **Reproduce one seed deterministically.** Right-click a failing instance →
    **Re-run with seed N** to run exactly that seed again. Then click
-   **Debug in WaveCrux** on the result to trace it: a fully reproducible failure
+   **Open in WaveCrux** on the result to trace it: a fully reproducible failure
    to debug against.
 
 !!! tip "Keep the sweep cheap"

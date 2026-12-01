@@ -68,7 +68,7 @@ break.
 
 A test that passed and then began failing, with a single pass-to-fail step and
 no flipping back, is reported as **BROKEN** (a regression), not as flaky. Only
-pass and fail runs count towards flips; skipped and cancelled runs are ignored.
+pass and fail runs count towards flips; skipped and canceled runs are ignored.
 With two or more flips the score above decides.
 
 - **Flaky Tests panel**: **Tools → Show Flaky Tests…** lists every scored test,

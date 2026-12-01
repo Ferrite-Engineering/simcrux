@@ -15,7 +15,7 @@ finish. Columns:
 | Column | Contents |
 |---|---|
 | *(check box)* | Adds the row to the multi-selection. |
-| Status | An icon for **Pass**, **Fail**, **Timeout**, **Cancelled**, **Unknown** and the other [statuses](pass-fail-detection.md#statuses). Hover for the status name. |
+| Status | An icon for **Pass**, **Fail**, **Timeout**, **Canceled**, **Unknown** and the other [statuses](pass-fail-detection.md#statuses). Hover for the status name. |
 | Suite | The suite the test belongs to. |
 | Test | The test name. Instances of a sweep share their template's name; their seed and parameter values are in the test id (`alu/random+WIDTH=8+seed=1`), which the name filter matches. |
 | Simulator | The simulator id: `icarus`, `verilator`, `ghdl`, `cocotb`, … |
@@ -93,7 +93,7 @@ Cell colors follow the active color theme.
 
 Selecting a row fills the **Details** panel (right; toggle with
 ++cmd+2++ / ++ctrl+2++): the actions **Open full log**, **Re-run**, **Re-run with
-waveform**, **Open testbench source** and **Debug in WaveCrux**; the details
+waveform**, **Open testbench source** and **Open in WaveCrux**; the details
 **Suite**, **Simulator**, **Duration**, **Exit code**, **Started**,
 **Working dir** and **Waveform**; the **Recent log**; and **Recent runs**, a
 sparkline of the test's last 10 results.

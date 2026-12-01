@@ -17,7 +17,7 @@ In the app, actions that need a paid tier carry a **PRO** badge in the command
 palette and a tier suffix in the menu bar. The simulator drivers, the
 detectors and the RISC-V compatibility verdict are never tier-gated, and from 1.2
 neither is any formal verdict or flow verdict: a result is correctness, and the
-paid screens only analyse what the free row already shows.
+paid screens only analyze what the free row already shows.
 
 ## What the badges mean {#badges}
 

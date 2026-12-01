@@ -40,11 +40,11 @@ also takes `--license-file <path>`:
 |---|---|
 | `compare` | A run against a baseline run: tests newly failing, newly passing, slower or faster by 20% or more, added and removed |
 
-Under a Pro licence `trend` also gives the test's flakiness class. The licence
+Under a Pro license `trend` also gives the test's flakiness class. The license
 is read on every `trend` and `compare` call: the `--license-file` given, then
-the `SIMCRUX_LICENSE_FILE` variable, then the organisation's policy file. Below
+the `SIMCRUX_LICENSE_FILE` variable, then the organization's policy file. Below
 Pro, `trend` answers the history and says it left the class out, and `compare`
-answers with a licence error and compares nothing.
+answers with a license error and compares nothing.
 
 Each tool is also a command, with the same inputs as flags and the same output
 with `--json`:

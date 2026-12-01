@@ -11,7 +11,7 @@ workspaces.
 CXP, the Cross-Tool eXchange Protocol, is the suite's localhost link between
 WaveCrux, NetCrux, LintCrux and SimCrux. Its specification is public at
 [edacrux.app/cxp](https://edacrux.app/cxp). Cross-probing is free on every
-tier: receiving, **Debug in WaveCrux**, and from 1.1 sending as well (1.0
+tier: receiving, **Open in WaveCrux**, and from 1.1 sending as well (1.0
 required Pro to send).
 
 ![Two EDACrux apps running side by side with their Cross-Probe panels open: NetCrux showing a schematic with its peer list, and WaveCrux showing waveform lanes with the same connected peers and a live cross-probe event.](img/CrossProbe.png)
@@ -40,7 +40,7 @@ Configure it in **Settings → CXP Cross-Probe**:
   this on. A broadcast selection never brings an app forward.
 - **Broadcast selection automatically**, on by default. Announces each test or
   source selection to connected peers as you make it. When off, only explicit
-  sends, **Debug in WaveCrux** and the panel's per-peer send, are shared.
+  sends, **Open in WaveCrux** and the panel's per-peer send, are shared.
 
 Changing the enable switch or the port restarts the server. Disabling it removes
 SimCrux's discovery manifest. The section's **CXP Status** row shows whether the
@@ -77,7 +77,7 @@ Panel**, the **Cross-Probe Panel** toolbar button, or
 - "Cross-probe server is offline." when the CXP server is not running.
 - **Connected peers**: every other tool's manifest, with a send button per peer
   that sends the selected test as a highlight request. A refusal, or an
-  acknowledgement that carries a reason, is shown as a notice.
+  acknowledgment that carries a reason, is shown as a notice.
 - **Unreachable peers**: peers whose manifest exists but whose socket could not
   be opened.
 - **Recent activity**: a rolling log of the last 50 events, inbound and
@@ -102,7 +102,7 @@ another SimCrux window. An app open in several windows lists each one, as
 **WaveCrux 1** and **WaveCrux 2**. Choosing one sends the row: WaveCrux receives
 the waveform the test captured, when it captured one, and NetCrux and LintCrux
 receive the test as a scope. A toast says how it went. With nothing running the
-item is greyed and reads **Cross-probe to (no peers running)**; hover it to see
+item is grayed and reads **Cross-probe to (no peers running)**; hover it to see
 what to start. It is free on every tier, and a build from the open-source
 repository alone has it too.
 
@@ -112,15 +112,15 @@ With one app running it sends at once. With several it opens the same list at
 the selection. With nothing selected, the server off, or no app running, a toast
 says which. While a text box has focus the shortcut stays with the box.
 
-## Debug in WaveCrux deep-link {#deep-link}
+## Open in WaveCrux deep-link {#deep-link}
 
-The Details panel's **Debug in WaveCrux** action is the headline CXP use: it
+The Details panel's **Open in WaveCrux** action is the headline CXP use: it
 hands the selected test's captured waveform to WaveCrux, with a hint about which
 signals matter, so you go from a red row to the waveform in one click. The full
 waveform workflow is on [Waveforms & debug](waveforms-and-debug.md).
 
 1. Run a regression and select a failing test in the dashboard.
-2. In the Details panel, press **Debug in WaveCrux**.
+2. In the Details panel, press **Open in WaveCrux**.
 
 SimCrux checks that the test has a waveform and that the file is still on disk,
 then finds the WaveCrux peer, it must both advertise `product_name: wavecrux`
@@ -131,16 +131,16 @@ in its manifest **and** be connected, and sends two messages:
    `crux.design_id`) in `metadata`. When the test has no curated signal list,
    the suggestion defaults to `['<top>.*']`.
 2. A `request_highlight` for that same waveform path, after which SimCrux waits
-   up to 5 seconds for WaveCrux's acknowledgement.
+   up to 5 seconds for WaveCrux's acknowledgment.
 
 You get one of these notices:
 
 | Notice | Meaning |
 | --- | --- |
-| "Sent to WaveCrux (…)." | WaveCrux acknowledged the request and acted on all of it. |
+| "Opened in WaveCrux." | WaveCrux acknowledged the request and acted on all of it. |
 | "WaveCrux opened the trace but could not land where it was asked to: …" | WaveCrux opened the waveform but could not do everything asked; its reason follows. |
 | "WaveCrux could not act on the request: …" | WaveCrux refused; its reason follows when it gave one. |
-| "Sent to WaveCrux, but it never confirmed it acted on the request." | No acknowledgement arrived within 5 seconds. |
+| "Sent to WaveCrux, but it never confirmed it acted on the request." | No acknowledgment arrived within 5 seconds. |
 | "WaveCrux is not connected. …" | No WaveCrux instance was discovered and connected. |
 | "Cross-probe is disabled. …" | Turn **Enable CXP server** on in **Settings → CXP Cross-Probe**. |
 | "This test did not capture a waveform. …" | The selected test has no dump: check the [capture policy](waveforms-and-debug.md#policy). |
@@ -165,8 +165,8 @@ extension. Worth knowing if you are writing a peer.
 | --- | --- | --- |
 | `notify_selection` | Test selection changes | Element of kind `test`, path = the test id |
 | `notify_selection` | An explicit source selection changes | Element of kind `source` |
-| `notify_selection` | **Debug in WaveCrux** | Element of kind `source` = the waveform path, plus `metadata["simcrux.suggested_signals"]` |
-| `request_highlight` | **Debug in WaveCrux** | Element of kind `source` = the waveform path |
+| `notify_selection` | **Open in WaveCrux** | Element of kind `source` = the waveform path, plus `metadata["simcrux.suggested_signals"]` |
+| `request_highlight` | **Open in WaveCrux** | Element of kind `source` = the waveform path |
 | `request_highlight` | The panel's per-peer send | Element of kind `test` = the selected test id, plus `metadata["crux.design_id"]` |
 | `request_highlight_ack`, `request_open_source_ack`, `request_open_artifact_ack` | Replying to inbound requests | `in_reply_to`, `honored`, optional `reason` |
 
@@ -190,7 +190,7 @@ and `request_open_artifact`. Anything else is ignored without throwing.
 | `marker`, `rule` | Refused: SimCrux does not own those element kinds | `honored: false` |
 | anything else | Refused, forward-compatibly | `honored: false` |
 
-When a `request_highlight` cannot be honoured as above but carries
+When a `request_highlight` cannot be honored as above but carries
 `metadata["crux.design_id"]`, SimCrux looks that design up in the shared
 workspace and, if a `source` artifact is recorded for it, opens that file in the
 editor and acks `honored: true`.
@@ -208,13 +208,13 @@ tier, and none of it carries a badge.
 | Direction | What | Detail |
 | --- | --- | --- |
 | Sends | A formal counterexample or cover trace | An element of kind `source` (the trace file) with the `formal.trace_step` coordinate, the step the solver reported, counting the initial state as step 0, plus `formal.property_kind` and, when the frontend kept one, `formal.property_label`. The step is absent, never guessed, when no property states one and for a task that checks more than one clock. An equivalence check's partition is the coordinate's `sub_id`, and each of its hand-offs carries `formal.eqy.gold_scope` and `formal.eqy.gate_scope`. |
-| Sends | **Show in NetCrux** on a failing property | A `signal` (the first signal the property reads) with `formal.property_kind` and the label, then the property itself as `<file>:<line>`. NetCrux needs one of those two keys to draw the fan-in. |
+| Sends | **Open in NetCrux** on a failing property | A `signal` (the first signal the property reads) with `formal.property_kind` and the label, then the property itself as `<file>:<line>`. NetCrux needs one of those two keys to draw the fan-in. |
 | Sends | A worst timing path | The mapped endpoint register as a `signal` for WaveCrux and NetCrux, a statement as a `source` for LintCrux, or the opaque `timing_path` when nothing else is known. A selection broadcast carries the whole path with `crux.mapping` as mapped. |
 | Receives | A `signal` that names its design with `crux.design_id` | In a project with `sby` tests, the results table shows only the formal rows with a property that reads it, under **Cross-probe** as "Properties that read `<signal>`". In a project with a `flow:` block, Flow Runs shows its **Worst paths** filtered to the paths that start or end at that register. |
 | Receives | `request_open_artifact` of kind `flow_run` | Answered with the run SimCrux holds for the design: the run the hint names when it is one of the project's own, else the selected run, else the newest. Flow Runs comes forward. Nothing is written. |
 | Receives | `request_open_artifact` of kind `project` | A `simcrux.yaml` or `<design>.crux-project` opens as a config tab. SimCrux publishes each open project as its design's `project` artifact. |
 
-No acknowledgement reason repeats a path, design id or kind that the sender
+No acknowledgment reason repeats a path, design id or kind that the sender
 supplied. A kind SimCrux does not open (`timing_report`, `waveform`, `netlist`) is
 answered `honored: false` with the reason `unsupported`. See
 [Formal verification](formal.md#cross-probe) and
@@ -224,7 +224,7 @@ answered `honored: false` with the reason `unsupported`. See
 
 | Symptom | Check |
 | --- | --- |
-| **Debug in WaveCrux** says "WaveCrux is not connected" | Is WaveCrux running? Is the CXP server enabled in both? Does the manifest directory for your platform (see [Discovery](#discovery)) contain a `wavecrux-*.json`? Is WaveCrux listed under **Unreachable peers**? |
+| **Open in WaveCrux** says "WaveCrux is not connected" | Is WaveCrux running? Is the CXP server enabled in both? Does the manifest directory for your platform (see [Discovery](#discovery)) contain a `wavecrux-*.json`? Is WaveCrux listed under **Unreachable peers**? |
 | Says "did not capture a waveform" | The test has no dump. Check `waveform.capture` for that test and whether its testbench dumps, or press **Re-run with waveform**. |
 | Says "no longer on disk" | The dump was pruned. Retained failure directories can be pinned with a `.simcrux-keep` marker file. |
 | Peer appears then vanishes | A manifest drops out of view after 5 minutes without its 30-second refresh; a crashed peer's file is deleted after a day. |

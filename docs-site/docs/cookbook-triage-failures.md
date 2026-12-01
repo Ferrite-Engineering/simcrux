@@ -9,7 +9,7 @@ real, and dropping into WaveCrux with the waveform loaded.
 | **Goal** | Triage a failing run: isolate real failures, get a waveform, and trace the bug. |
 | **Time** | About 10 minutes |
 | **Tier** | Open Core. The trend chart in step 2 is <span class="tier tier-pro">Pro</span>. |
-| **You will use** | [Filter chips](results-dashboard.md#filtering), the [trend chart](trends-and-flaky.md#trends), [Re-run with waveform](waveforms-and-debug.md#rerun), and [Debug in WaveCrux](waveforms-and-debug.md#debug). |
+| **You will use** | [Filter chips](results-dashboard.md#filtering), the [trend chart](trends-and-flaky.md#trends), [Re-run with waveform](waveforms-and-debug.md#rerun), and [Open in WaveCrux](waveforms-and-debug.md#debug). |
 
 ## Steps {#steps}
 
@@ -34,7 +34,7 @@ real, and dropping into WaveCrux with the waveform loaded.
    or error that marked the test failed. Note the simulation time it fired: you
    will navigate to it in the waveform.
 
-5. **Open it in WaveCrux.** With WaveCrux running, click **Debug in WaveCrux**.
+5. **Open it in WaveCrux.** With WaveCrux running, click **Open in WaveCrux**.
    WaveCrux opens the dump with the suggested signals. Jump to the failure time
    from the log and trace the bad value back to its driver.
 

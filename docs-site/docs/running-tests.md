@@ -9,13 +9,13 @@ how results and logs come back as the run progresses.
 | Action | Where | What it does |
 |---|---|---|
 | **Run Regression** | ++f5++, the toolbar run button, **Tools** | Re-reads `simcrux.yaml` and runs every test in the project. |
-| **Cancel Regression** | ++esc++, the same toolbar button while running, **Tools** | Stops starting new tests and terminates the running ones. Tests that were running end **Cancelled**; tests that had not started produce no result. |
+| **Cancel Regression** | ++esc++, the same toolbar button while running, **Tools** | Stops starting new tests and terminates the running ones. Tests that were running end **Canceled**; tests that had not started produce no result. |
 | **Re-run Selected Test** | ++cmd+shift+r++ / ++ctrl+shift+r++, toolbar, **Tools** | Re-runs only the selected test. |
 | **Re-run** / **Re-run with waveform** | Details panel | Re-runs the selected test; the second forces `waveform.capture` to `always`. |
 | **Re-run failures only** <span class="tier tier-pro">Pro</span> | Toolbar | Re-runs every test that ended **fail**, **timeout** or **unknown** in the latest run. |
 | **Re-run with seed N** / **Re-run all in this parameter group** <span class="tier tier-pro">Pro</span> | Results-row menu | Re-runs one seed, or every instance of a sweep. |
 
-Run and Re-run are greyed out while a regression is running; Cancel is greyed
+Run and Re-run are grayed out while a regression is running; Cancel is grayed
 out when none is.
 
 **Run Regression always runs the whole project.** The dashboard filters change
@@ -56,7 +56,7 @@ simcrux simcrux.yaml --ci --max-parallel 8
 ```
 
 A simulator's process tree is terminated as a whole, including cocotb's
-`make → python → simulator` grandchildren, so cancelling or timing out a test
+`make → python → simulator` grandchildren, so canceling or timing out a test
 does not leave orphans behind.
 
 ## Per-test timeouts {#timeouts}
@@ -111,9 +111,9 @@ the run in progress.
 ## File watching & auto-reload {#watching}
 
 SimCrux watches the source files the loaded tests declare. When one changes,
-the behaviour follows **Settings → General → Auto-reload**:
+the behavior follows **Settings → General → Auto-reload**:
 
-| Mode | Behaviour on change |
+| Mode | Behavior on change |
 |---|---|
 | **Prompt** (default) | A **Sources changed** notice asks whether to re-run the suite; **Re-run now** does. From 1.1 it is a banner across the top with **Ignore** and **Re-run now**, which stays until you choose; **Ignore** dismisses it without re-running. |
 | **Auto** | The regression re-runs immediately, reloading `simcrux.yaml` first. |
@@ -125,4 +125,4 @@ triggers one re-run.
 !!! tip "Edit-run-edit loop"
     With **Auto** on, the inner loop is tight: edit the RTL, read the result as
     it arrives, and on a failure click **Re-run with waveform** and then
-    **Debug in WaveCrux**.
+    **Open in WaveCrux**.

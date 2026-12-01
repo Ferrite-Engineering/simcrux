@@ -198,7 +198,7 @@ default is exactly wrong in the one place the shared database is most read.
 Attribution may resolve to nothing. **An unattributed run is accurate; a
 fabricated attribution is a name in a dashboard next to a failure that person
 never saw.** It is a string, not an identity: there is no user-management
-subsystem, no SSO, and nothing authorises against it.
+subsystem, no SSO, and nothing authorizes against it.
 
 ## Retention never touches this database {#retention-note}
 

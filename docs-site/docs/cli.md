@@ -25,7 +25,7 @@ want depends on whether a display exists:
   and Linux, or the `simcrux-cli-<version>-<platform>` archive (`.zip` on
   macOS and Windows, `.tar.gz` on Linux) from the release's download prefix.
   The archive holds `bin/simcrux`, the `lib/` folder of native libraries it
-  loads (SQLite among them) and the licence; keep `bin/` and `lib/` side by
+  loads (SQLite among them) and the license; keep `bin/` and `lib/` side by
   side, and run `bin/simcrux` or put `bin/` on `PATH`. `simcrux --version`
   prints the version it is. It can also be built from `bin/simcrux.dart` in the open-source tree
   with `tool/build_cli.sh` (`dart build cli`), landing at
@@ -63,7 +63,7 @@ nothing (see
 | `--fail-on-vacuous` | In `--ci` mode, also count tests classified `vacuous` (the testbench completed without exercising its checks) toward `--fail-threshold`. |
 | `--keep-failures <n>` | From 1.2. In `--ci` mode, how many failing tests' [work folders](#work-folders) to keep across runs. Defaults to `50`; a non-negative integer. The run's own failure folders are never removed and count toward `n`, so its results never point at a deleted counterexample; earlier runs' folders are removed oldest first, and each removal is listed on stderr. |
 | `--baseline <path>` | A `results.ndjson` from an earlier `--ci` run, used by `--fail-on-regression`. |
-| `--allow-project-tooling` | Honour the project file's tooling keys: `simulators.<id>.path` and `.env`; the `riscv` `target` / `riscof` / `compile` / `formal` `command:` lists; and the `riscv` executable paths `reference.path`, `toolchain.path`, `toolchain.prefix`, `riscof.binary` and `formal.sby_binary`. From 1.2 it also covers the [`formal:` block](formal.md#tooling)'s `command`, `extra_args`, `sby_binary`, `eqy_binary`, `ghdl_binary` and `tools`, and each [`flow:` entry](flow.md#flow-block)'s `launcher`, `librelane_binary`, `docker_image`, `fusesoc` (with `fusesoc.binary`), `extra_args` and `handoff`. Each of them chooses what this run executes or its environment, so without this flag a `command:` fails the load and the others are dropped with an advisory. It also lets `output.results_path` and `output.summary_path` point outside the project directory; without it such a path fails the load, because a `--ci` run creates and truncates those files. It also lets `simulators.<id>.options` values that `make` would expand (`$(`, `${`, a backtick), Verilator `options.args` that name a build tool (`-CFLAGS`, `-LDFLAGS`, `-MAKEFLAGS`, `--compiler`, `--make`, `--Mdir`, `--prefix`, `-o`, `-f`, `-F`) and cocotb `top` / `parameters` values with make expansions through; without it the options are dropped with an advisory and such a cocotb test does not load. Pass it only for project files you trust. The app takes the same decision in **Settings → Engines → Let project files choose simulator binaries and environment** (from 1.2; earlier versions call the category **Simulators**). See [Projects and simulators](projects-and-simulators.md#schema). |
+| `--allow-project-tooling` | Honor the project file's tooling keys: `simulators.<id>.path` and `.env`; the `riscv` `target` / `riscof` / `compile` / `formal` `command:` lists; and the `riscv` executable paths `reference.path`, `toolchain.path`, `toolchain.prefix`, `riscof.binary` and `formal.sby_binary`. From 1.2 it also covers the [`formal:` block](formal.md#tooling)'s `command`, `extra_args`, `sby_binary`, `eqy_binary`, `ghdl_binary` and `tools`, and each [`flow:` entry](flow.md#flow-block)'s `launcher`, `librelane_binary`, `docker_image`, `fusesoc` (with `fusesoc.binary`), `extra_args` and `handoff`. Each of them chooses what this run executes or its environment, so without this flag a `command:` fails the load and the others are dropped with an advisory. It also lets `output.results_path` and `output.summary_path` point outside the project directory; without it such a path fails the load, because a `--ci` run creates and truncates those files. It also lets `simulators.<id>.options` values that `make` would expand (`$(`, `${`, a backtick), Verilator `options.args` that name a build tool (`-CFLAGS`, `-LDFLAGS`, `-MAKEFLAGS`, `--compiler`, `--make`, `--Mdir`, `--prefix`, `-o`, `-f`, `-F`) and cocotb `top` / `parameters` values with make expansions through; without it the options are dropped with an advisory and such a cocotb test does not load. Pass it only for project files you trust. The app takes the same decision in **Settings → Engines → Let project files choose simulator binaries and environment** (from 1.2; earlier versions call the category **Simulators**). See [Projects and simulators](projects-and-simulators.md#schema). |
 | `--license-file <path>` | In `--ci` mode, the SimCrux license file to run under. See [License tier in CI](#license-in-ci). |
 | `--fail-on-regression` <span class="tier tier-pro">Pro</span> | Exit `1` when a test that passed in `--baseline` now fails. Exit `2`, with an `error: regression gate:` line on stderr, when the `--baseline` file is missing, unreadable or holds no results, or when the run's license does not include the gate (see [License tier in CI](#license-in-ci)). Only the desktop app's executable, and from 1.2 `simcrux-pro`, run the gate, with `--ci` and a Pro, EDU or Enterprise license. The standalone `simcrux` binary and open-source builds refuse it: exit `2` and an `error: regression gate:` line naming the desktop executable. Without `--baseline` it warns and leaves the exit code unchanged. See [Baseline comparison](baselines-ci-exports.md#baseline). |
 | `--import-fusesoc <core>` | Convert a FuseSoC `.core` file to `<name>.simcrux.yaml` next to it, print the output path and any warnings on stdout, and exit `0` (or `2` on failure). See [Importing FuseSoC files](fusesoc-import.md). |
@@ -242,7 +242,7 @@ own `--help`.
 | `simcrux import-eqy <file.eqy>` | From 1.2. Import an EQY file as one test. See [below](#import-eqy). |
 | `simcrux flow run\|ingest\|gate\|export` | From 1.2. Run, read, gate and export implementation runs. See [CI gate](flow-ci.md). |
 | `simcrux flow gls <run-dir>` | From 1.2. Rerun a LibreLane run's tests against its gate-level netlist, functional simulation under Icarus. Exit codes `0`, `1`, `2`, `64`, `65`. See [Gate-level simulation](flow-gate-level.md#cli). |
-| `simcrux-pro flow gls --sdf <corner> <run-dir>` | <span class="tier tier-pro">Pro</span> From 1.2. The same, with the delays of the run's SDF file and no timing checks; exit `77` without a Pro licence. See [Delay-annotated simulation](flow-gate-level.md#sdf). |
+| `simcrux-pro flow gls --sdf <corner> <run-dir>` | <span class="tier tier-pro">Pro</span> From 1.2. The same, with the delays of the run's SDF file and no timing checks; exit `77` without a Pro license. See [Delay-annotated simulation](flow-gate-level.md#sdf). |
 | `simcrux run <simcrux.yaml>` | From 2.0. Run a regression and describe each test, failures first. See [Reading results](#results-commands). |
 | `simcrux results <results.ndjson>` | From 2.0. Read a run already written; nothing is run. |
 | `simcrux test <results.ndjson> <suite/test>` | From 2.0. One test of a run: its row, seed, parameters and the end of its log. |
@@ -290,8 +290,8 @@ Every document carries an `outcome`, and the exit code follows it:
 | `failed_gate` | `1` | A test is `fail`, `timeout` or `unknown`. An `unknown` test counts as failed, since SimCrux could not tell whether it passed. |
 | `usage_error` | `64` | A bad flag or value, or a path the command may not read. Nothing ran. |
 | `input_error` | `65` | A project that does not load, a filter that selected no test, a file that is not a `results.ndjson`, or a test the run does not have. |
-| `engine_error` | `3` | No test produced a result, the run was cancelled, or a scheduled test never reported. |
-| `licence_error` | `77` | A licence file you gave cannot be read, or the command needs a Pro licence you do not have. Nothing was done. |
+| `engine_error` | `3` | No test produced a result, the run was canceled, or a scheduled test never reported. |
+| `licence_error` | `77` | A license file you gave cannot be read, or the command needs a Pro license you do not have. Nothing was done. |
 
 These exit codes belong to the four commands and `compare` only. The
 [table above](#exit-codes) is still the one for `--ci`, where a usage error is
@@ -324,7 +324,7 @@ repository.
 #### Pro: `compare` and the flakiness class {#compare}
 
 <span class="tier tier-pro">Pro</span> From 2.0, `simcrux-pro` runs the same
-four commands and `mcp`, and adds two things under a Pro licence:
+four commands and `mcp`, and adds two things under a Pro license:
 
 - `simcrux-pro compare <baseline.ndjson> <results.ndjson> [--license-file <path>] --json`
   compares a run with a baseline run and lists the tests newly failing, newly
@@ -336,7 +336,7 @@ four commands and `mcp`, and adds two things under a Pro licence:
   and the pass-to-fail flips it was read from. A test whose newest run failed
   after one flip is `consistentlyFailing`, a regression and not flakiness.
 
-The licence is found as for [`--ci`](#license-in-ci): `--license-file`, then
+The license is found as for [`--ci`](#license-in-ci): `--license-file`, then
 `SIMCRUX_LICENSE_FILE`, then the organization's policy file. Below Pro,
 `trend` answers the history and says it left the class out, and `compare`
 exits `77` and compares nothing. `simcrux-pro mcp` serves the same tools, with

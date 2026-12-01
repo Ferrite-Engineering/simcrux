@@ -8,7 +8,7 @@ a regression run next to your Verilog, VHDL and cocotb tests. It works with any
 This is from SimCrux 1.2. For the whole path from ROHD to SimCrux, see
 [ROHD + EDACrux](rohd-and-edacrux.md).
 
-This feature is labelled **ROHD 0.7 or later (source tracing)** because the
+This feature is labeled **ROHD 0.7 or later (source tracing)** because the
 source locations that Go to Source opens come from Dart's own stack traces and
 test declarations, and the companion features for generated SystemVerilog and
 waveforms read ROHD's source-trace files, which first ship with ROHD 0.7.
@@ -81,7 +81,7 @@ failing case it also shows the first ROHD-VF SEVERE log lines. Each case has a
 
 **Failures.** A ROHD-VF `Test` reports a failure by throwing
 `Exception: Test failed.` after the simulation, so `dart test` records it as an
-error rather than a failure. SimCrux recognises the `Test._checkAll` frame in
+error rather than a failure. SimCrux recognizes the `Test._checkAll` frame in
 that stack and shows the case as **Failed**, the same as a failed `expect`. An
 ordinary exception stays **Error**.
 

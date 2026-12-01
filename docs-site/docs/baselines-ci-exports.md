@@ -91,7 +91,7 @@ whatever the table is currently filtered to. Exporting is open core.
 
 | Format | `--export` id | For |
 |---|---|---|
-| JUnit XML | `junit` | Every CI system's test-report format. Failed and timed-out tests are `<failure>` elements; `unknown` and cancelled tests are `<error>` elements. |
+| JUnit XML | `junit` | Every CI system's test-report format. Failed and timed-out tests are `<failure>` elements; `unknown` and canceled tests are `<error>` elements. |
 | JSON | `json` | Programmatic consumption; the full structured result set. |
 | CSV | `csv` | Spreadsheets and ad-hoc analysis. |
 | HTML | `html` | A single self-contained page with sortable columns, status filters and search: archive it or attach it to a build. |
@@ -210,7 +210,7 @@ Webhook), **Repository** (`owner/repository`), **Pull request number**,
 **Access token** (stored in your system keychain) or **Receiver URL**, then
 **Save**. **Test connection** posts a test notice; **Forget target** clears it.
 Post the active run with **Tools → Dispatch PR Annotations**, or turn on
-**Post automatically when a run finishes** (off by default; cancelled runs are
+**Post automatically when a run finishes** (off by default; canceled runs are
 never posted).
 
 !!! note

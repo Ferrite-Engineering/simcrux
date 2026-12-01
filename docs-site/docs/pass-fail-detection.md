@@ -156,7 +156,7 @@ distinguishes:
 - **unknown**: SimCrux could not decide: the simulator binary could not be
   started, no driver is registered for the simulator id, or neither the detector
   nor the driver produced a verdict. Always counted as a failure in CI.
-- **cancelled**: the test was running when you cancelled the regression.
+- **cancelled**: the test was running when you canceled the regression.
 - **skipped**: reported by a driver that skips a test.
 - **vacuous** and **cover**, for results that completed without exercising
   their checks, or that record a coverage hit. No built-in detector or driver
@@ -174,7 +174,7 @@ files or report, and the scheduler's status follows that verdict:
   **fail**, and a bounded result stays "Proved over N steps". See
   [Verdicts](formal.md#verdicts).
 - A flow run is a **pass** only when its verdict is **Met**. **Violated**,
-  **Stopped**, **Did not run** and **Unrecognised** are all a **fail**. See
+  **Stopped**, **Did not run** and **Unrecognized** are all a **fail**. See
   [The verdict](flow.md#verdict).
 - **The exit code never decides.** It is recorded (`formal.process_exit_code`,
   `flow.process_exit_code`). An exit `0` under any result that is not a pass is

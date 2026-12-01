@@ -64,7 +64,7 @@ nextpnr writes its report.
 
 ## Worst paths are all unmapped {#unmapped}
 
-The run holds no synthesised netlist SimCrux can read, or holds more than one
+The run holds no synthesized netlist SimCrux can read, or holds more than one
 and SimCrux does not guess. Name the file with the entry's
 [`netlist:`](projects-and-simulators.md#flow-netlist) key. A `report.json`
 ingested on its own has no netlist at all, and the panel says so. See

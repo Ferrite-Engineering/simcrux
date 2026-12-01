@@ -137,7 +137,7 @@ what a result may claim.
 |---|---|---|
 | **Proved** | The property held. For a bounded check it held over the configured number of steps, and the row says so. | Pass |
 | **Counterexample** | The tool found a trace that breaks the property. | Fail |
-| **Inconclusive** | The tool learned nothing, or its own time or step budget ran out. Shown in a neutral colour, never error red. | Fail |
+| **Inconclusive** | The tool learned nothing, or its own time or step budget ran out. Shown in a neutral color, never error red. | Fail |
 | **Did not run** | A tooling problem, or no result line at all. | Fail |
 
 The words in the **Verdict** column:
@@ -166,7 +166,7 @@ When the task result and the per-property results disagree, the more
 conservative one is kept on every surface. A task that passed while a property
 did not is a failing row, and the row says that the two disagreed.
 
-A **Counterexample** row carries the trace the tool wrote. **Debug in
+A **Counterexample** row carries the trace the tool wrote. **Open in
 WaveCrux** and **Cross-probe to** send it to WaveCrux (see
 [Cross-probe](#cross-probe)).
 
@@ -293,7 +293,7 @@ of the one test, not a test of its own.
 
 Every send and receive below is free in every tier.
 
-- **A counterexample lands on its step.** **Debug in WaveCrux**, the row menu's
+- **A counterexample lands on its step.** **Open in WaveCrux**, the row menu's
   **Cross-probe to** and **Cross-Probe Selection** (++cmd+shift+enter++ /
   ++ctrl+shift+enter++) send the trace together with the step the solver
   reported, counting the trace's initial state as step 0. From WaveCrux 1.2 the
@@ -302,10 +302,10 @@ Every send and receive below is free in every tier.
   trace either way. See
   [Receiving a formal trace](https://docs.wavecrux.app/automation-and-collaboration#cxp-formal).
 - **One hand-off per failing partition.** For an equivalence check, the
-  inspector offers **Debug `<partition>` in WaveCrux** for each partition that
+  inspector offers **Open `<partition>` in WaveCrux** for each partition that
   ended with a counterexample (at most 8). WaveCrux groups the gold and gate
   scopes as a pair, with the miter's comparison signals on top.
-- **Show in NetCrux.** A row with a failing property offers it in the
+- **Open in NetCrux.** A row with a failing property offers it in the
   inspector. NetCrux selects the first signal the property reads and draws its
   fan-in. From NetCrux 1.2. See
   [Formal and implementation-flow results](https://docs.netcrux.app/integrations/cxp#formal-flow).
