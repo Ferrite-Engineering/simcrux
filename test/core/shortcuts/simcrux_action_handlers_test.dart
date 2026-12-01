@@ -761,21 +761,6 @@ void main() {
       );
     });
 
-    test('featureNameInProse drops one trailing ellipsis only', () {
-      expect(
-        SimcruxActionHandlers.featureNameInProse('Signed Coverage Report…'),
-        'Signed Coverage Report',
-      );
-      expect(
-        SimcruxActionHandlers.featureNameInProse('Compare Runs...'),
-        'Compare Runs',
-      );
-      expect(
-        SimcruxActionHandlers.featureNameInProse('Pin Project Tab'),
-        'Pin Project Tab',
-      );
-    });
-
     testWidgets(
       'open-core-tier actions with a null opener make no tier claim',
       (

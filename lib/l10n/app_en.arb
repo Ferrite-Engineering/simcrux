@@ -1930,28 +1930,6 @@
   "@tierBadgeEduSemantic": {
     "description": "Accessibility / screen reader label expanding the abbreviated EDU edition badge."
   },
-  "eduNoticeStatusLabel": "Non-commercial use",
-  "@eduNoticeStatusLabel": {
-    "description": "Status-bar text beside the EDU chip, shown only while an educational license is active. The holder's email follows it after a middle dot."
-  },
-  "eduNoticeStatusTooltip": "{hasEmail, select, true{Educational license for {email}} other{Educational license}}. For non-commercial teaching, learning and research only.{hasValidUntil, select, true{ Valid until {validUntil}.} other{}}",
-  "@eduNoticeStatusTooltip": {
-    "description": "Tooltip and screen-reader label of the status-bar educational-license chip. hasEmail / hasValidUntil are \"true\" or \"false\"; validUntil is a yyyy-MM-dd date.",
-    "placeholders": {
-      "hasEmail": {
-        "type": "String"
-      },
-      "email": {
-        "type": "String"
-      },
-      "hasValidUntil": {
-        "type": "String"
-      },
-      "validUntil": {
-        "type": "String"
-      }
-    }
-  },
   "aboutDialogTitle": "About SimCrux",
   "@aboutDialogTitle": {
     "description": "Title of the About dialog (shown in the header / app bar)."
@@ -4267,16 +4245,6 @@
   "inspectorActionShowInNetcruxTooltip": "Select the signal the failing property reads in NetCrux and show what drives it. Requires NetCrux to be running on this machine.",
   "@inspectorActionShowInNetcruxTooltip": {
     "description": "Tooltip of the Show in NetCrux button."
-  },
-  "handoffOpenedInProduct": "Opened in {product}.",
-  "@handoffOpenedInProduct": {
-    "description": "Shown when a hand-off to another product (Open in NetCrux) landed: the suite's one success sentence for a hand-off. {product} is the product's name, never translated.",
-    "placeholders": {
-      "product": {
-        "type": "String",
-        "example": "NetCrux"
-      }
-    }
   },
   "inspectorShowInNetcruxNoneInDesign": "none of the signals this property reads ({signals}) is in the design NetCrux has open. A signal declared only for formal verification, under ifdef FORMAL, is not part of the netlist NetCrux builds.",
   "@inspectorShowInNetcruxNoneInDesign": {

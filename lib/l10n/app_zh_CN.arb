@@ -1881,28 +1881,6 @@
   "@tierBadgeEduSemantic": {
     "description": "Accessibility / screen reader label expanding the abbreviated EDU edition badge."
   },
-  "eduNoticeStatusLabel": "非商业用途",
-  "@eduNoticeStatusLabel": {
-    "description": "Status-bar text beside the EDU chip, shown only while an educational license is active. The holder's email follows it after a middle dot."
-  },
-  "eduNoticeStatusTooltip": "{hasEmail, select, true{{email} 的教育版许可证} other{教育版许可证}}。仅限非商业的教学、学习和研究用途。{hasValidUntil, select, true{有效期至 {validUntil}。} other{}}",
-  "@eduNoticeStatusTooltip": {
-    "description": "Tooltip and screen-reader label of the status-bar educational-license chip. hasEmail / hasValidUntil are \"true\" or \"false\"; validUntil is a yyyy-MM-dd date.",
-    "placeholders": {
-      "hasEmail": {
-        "type": "String"
-      },
-      "email": {
-        "type": "String"
-      },
-      "hasValidUntil": {
-        "type": "String"
-      },
-      "validUntil": {
-        "type": "String"
-      }
-    }
-  },
   "aboutDialogTitle": "关于 SimCrux",
   "@aboutDialogTitle": {
     "description": "Title of the About dialog (shown in the header / app bar)."
@@ -3984,7 +3962,6 @@
   },
   "inspectorActionShowInNetcrux": "在 NetCrux 中打开",
   "inspectorActionShowInNetcruxTooltip": "在 NetCrux 中选中失败属性读取的信号，并显示驱动它的逻辑。需要本机正在运行 NetCrux。",
-  "handoffOpenedInProduct": "已在 {product} 中打开。",
   "inspectorShowInNetcruxNoneInDesign": "此属性读取的信号（{signals}）在 NetCrux 打开的设计中都不存在。仅为形式验证声明的信号（位于 ifdef FORMAL 之下）不属于 NetCrux 构建的网表。",
   "inspectorActionDebugPartitionInWavecrux": "在 WaveCrux 中打开 {partition}",
   "flowPathOpenStatement": "在编辑器中打开语句",

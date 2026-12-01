@@ -1226,24 +1226,11 @@ class SimcruxActionHandlers {
       context,
       action.requiredTier == LicenseTier.openCore
           ? l10n.snackActionUnavailableInThisBuild(label)
-          : l10n.snackFeatureRequiresPro(featureNameInProse(label)),
+          // A menu label's trailing ellipsis ("Signed Coverage Report…")
+          // means "more to come" on the control and is noise in prose:
+          // crux_license drops it, as its upgrade dialog does.
+          : l10n.snackFeatureRequiresPro(cruxFeatureNameInProse(label)),
     );
-  }
-
-  /// [label] as it reads quoted in a sentence: a menu label's trailing
-  /// ellipsis ("Signed Coverage Report…") means "more to come" on the
-  /// control and is noise in prose, so it is dropped, as the shared upgrade
-  /// dialog drops it.
-  @visibleForTesting
-  static String featureNameInProse(String label) {
-    final trimmed = label.trimRight();
-    if (trimmed.endsWith('…')) {
-      return trimmed.substring(0, trimmed.length - 1).trimRight();
-    }
-    if (trimmed.endsWith('...')) {
-      return trimmed.substring(0, trimmed.length - 3).trimRight();
-    }
-    return trimmed;
   }
 
   // There is deliberately no "not available yet" snack helper: every

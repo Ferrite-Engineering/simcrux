@@ -1881,28 +1881,6 @@
   "@tierBadgeEduSemantic": {
     "description": "Accessibility / screen reader label expanding the abbreviated EDU edition badge."
   },
-  "eduNoticeStatusLabel": "非商用",
-  "@eduNoticeStatusLabel": {
-    "description": "Status-bar text beside the EDU chip, shown only while an educational license is active. The holder's email follows it after a middle dot."
-  },
-  "eduNoticeStatusTooltip": "{hasEmail, select, true{{email} の教育版ライセンス} other{教育版ライセンス}}。非商用の教育、学習、研究に限り使用できます。{hasValidUntil, select, true{{validUntil} まで有効です。} other{}}",
-  "@eduNoticeStatusTooltip": {
-    "description": "Tooltip and screen-reader label of the status-bar educational-license chip. hasEmail / hasValidUntil are \"true\" or \"false\"; validUntil is a yyyy-MM-dd date.",
-    "placeholders": {
-      "hasEmail": {
-        "type": "String"
-      },
-      "email": {
-        "type": "String"
-      },
-      "hasValidUntil": {
-        "type": "String"
-      },
-      "validUntil": {
-        "type": "String"
-      }
-    }
-  },
   "aboutDialogTitle": "SimCrux について",
   "@aboutDialogTitle": {
     "description": "Title of the About dialog (shown in the header / app bar)."
@@ -3984,7 +3962,6 @@
   },
   "inspectorActionShowInNetcrux": "NetCrux で開く",
   "inspectorActionShowInNetcruxTooltip": "失敗したプロパティが読み取る信号を NetCrux で選択し、その駆動元を表示します。このマシンで NetCrux が実行中である必要があります。",
-  "handoffOpenedInProduct": "{product} で開きました。",
   "inspectorShowInNetcruxNoneInDesign": "このプロパティが読み取る信号（{signals}）は、NetCrux で開いている設計に存在しません。形式検証のためだけに宣言された信号（ifdef FORMAL の内側）は、NetCrux が構築するネットリストに含まれません。",
   "inspectorActionDebugPartitionInWavecrux": "{partition} を WaveCrux で開く",
   "flowPathOpenStatement": "エディターでステートメントを開く",

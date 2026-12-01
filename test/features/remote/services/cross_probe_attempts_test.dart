@@ -36,7 +36,7 @@ Future<void> _pumpSender(
   required List<CrossProbeSelection> attempts,
   required List<CrossProbeOutcome> outcome,
   String? allDeclinedReason,
-  String? landedMessage,
+  bool handoff = false,
   List<Override> extra = const <Override>[],
 }) async {
   await tester.pumpWidget(
@@ -58,7 +58,7 @@ Future<void> _pumpSender(
                   attempts: attempts,
                   label: 'NetCrux',
                   allDeclinedReason: allDeclinedReason,
-                  landedMessage: landedMessage,
+                  handoff: handoff,
                 ),
               ),
               child: const Text('send'),
@@ -192,8 +192,10 @@ void main() {
       expect(fake.sent.single.$2, isNull);
     });
 
-    testWidgets('a hand-off that landed says its own sentence, not the '
-        'shared "Cross-probed to"', (tester) async {
+    // The hand-off sentence is the suite's one (decision 4): "Opened in
+    // <Product>." for a send that landed, from crux_cxp_ui's strings.
+    testWidgets('a hand-off that landed says "Opened in", not the shared '
+        '"Cross-probed to"', (tester) async {
       final fake = FakeCrossProbeDispatcher();
       final outcome = <CrossProbeOutcome>[];
       await _pumpSender(
@@ -201,7 +203,7 @@ void main() {
         fake: fake,
         attempts: <CrossProbeSelection>[_signal('a')],
         outcome: outcome,
-        landedMessage: 'Opened in NetCrux.',
+        handoff: true,
       );
       expect(_paths(fake), <String>['a']);
       expect(outcome.single.kind, CrossProbeOutcomeKind.sent);
@@ -209,6 +211,45 @@ void main() {
         for (final a in tester.takeAnnouncements()) a.message,
       ];
       expect(spoken, <String>['Opened in NetCrux.']);
+    });
+
+    testWidgets('a hand-off that lands after a declined attempt says '
+        '"Opened in" once', (tester) async {
+      final fake = FakeCrossProbeDispatcher(
+        answer: (selection) => selection!.candidates.single.path == 'b'
+            ? const CrossProbeOutcome(CrossProbeOutcomeKind.sent)
+            : _declined,
+      );
+      final outcome = <CrossProbeOutcome>[];
+      await _pumpSender(
+        tester,
+        fake: fake,
+        attempts: <CrossProbeSelection>[_signal('a'), _signal('b')],
+        outcome: outcome,
+        handoff: true,
+      );
+      expect(_paths(fake), <String>['a', 'b']);
+      final spoken = <String>[
+        for (final a in tester.takeAnnouncements()) a.message,
+      ];
+      expect(spoken, <String>['Opened in NetCrux.']);
+    });
+
+    testWidgets('a plain send that landed still says "Cross-probed to"', (
+      tester,
+    ) async {
+      final fake = FakeCrossProbeDispatcher();
+      final outcome = <CrossProbeOutcome>[];
+      await _pumpSender(
+        tester,
+        fake: fake,
+        attempts: <CrossProbeSelection>[_signal('a'), _signal('b')],
+        outcome: outcome,
+      );
+      final spoken = <String>[
+        for (final a in tester.takeAnnouncements()) a.message,
+      ];
+      expect(spoken, isNot(contains('Opened in NetCrux.')));
     });
 
     testWidgets('a hand-off that did not land keeps the shared failure', (
@@ -224,7 +265,7 @@ void main() {
         fake: fake,
         attempts: <CrossProbeSelection>[_signal('a')],
         outcome: outcome,
-        landedMessage: 'Opened in NetCrux.',
+        handoff: true,
       );
       expect(outcome.single.kind, CrossProbeOutcomeKind.refused);
       expect(

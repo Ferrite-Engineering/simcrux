@@ -65,8 +65,8 @@ import 'package:simcrux/features/remote/providers/inbound_request_handler.dart';
 import 'package:simcrux/features/remote/providers/notify_selection_emitter.dart';
 import 'package:simcrux/features/remote/simcrux_cxp_binding.dart';
 import 'package:simcrux/features/remote/simcrux_cxp_overrides.dart';
+import 'package:simcrux/features/settings/open_license_settings.dart';
 import 'package:simcrux/features/settings/providers/app_settings_provider.dart';
-import 'package:simcrux/features/settings/screens/settings_screen.dart';
 import 'package:simcrux/features/telemetry/simcrux_telemetry_overrides.dart';
 import 'package:simcrux/features/update/providers/update_overrides.dart';
 import 'package:simcrux/features/workspace/domain/simcrux_tab_payload.dart';
@@ -846,12 +846,7 @@ class SimcruxApp extends ConsumerWidget {
                         final ctx =
                             router.routerDelegate.navigatorKey.currentContext;
                         if (ctx == null) return;
-                        unawaited(
-                          SettingsScreen.openAdaptive(
-                            ctx,
-                            initialCategoryId: kCruxLicenseCategoryId,
-                          ),
-                        );
+                        openLicenseSettings(ctx);
                       },
                       // The one mount of the policy-lock sentence, above the
                       // root navigator so a locked control in a dialog reads

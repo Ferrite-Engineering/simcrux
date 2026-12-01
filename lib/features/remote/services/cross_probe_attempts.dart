@@ -3,7 +3,6 @@
 
 import 'package:crux_cxp/crux_cxp.dart';
 import 'package:crux_cxp_ui/crux_cxp_ui.dart';
-import 'package:crux_ide_layout/crux_ide_layout.dart' show announceCrux;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,13 +19,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// user, already localised) replaces the last decline's reason, because the
 /// last one only describes the last attempt. Null keeps the peer's own.
 ///
-/// [landedMessage], when given, is what the user is told when the peer showed
-/// the selection, in place of the shared "Cross-probed to" sentence: a
-/// product's own hand-off button ("Open in NetCrux") says "Opened in
-/// NetCrux.", the suite's one hand-off success sentence. Every other end is
-/// reported as the shared surfaces report it.
+/// [handoff] marks a send from a product's own hand-off button ("Open in
+/// NetCrux"): a send the peer showed is announced as the shared
+/// `CruxCxpStrings.openedInProduct` ("Opened in NetCrux."), the suite's one
+/// hand-off success sentence, in place of "Cross-probed to". Every other end
+/// is reported as the shared surfaces report it.
 ///
-/// One attempt with no [landedMessage] is the ordinary [sendCrossProbe].
+/// One attempt is the ordinary [sendCrossProbe].
 Future<CrossProbeOutcome> sendCrossProbeAttempts(
   BuildContext context,
   WidgetRef ref, {
@@ -34,15 +33,16 @@ Future<CrossProbeOutcome> sendCrossProbeAttempts(
   required List<CrossProbeSelection> attempts,
   String? label,
   String? allDeclinedReason,
-  String? landedMessage,
+  bool handoff = false,
 }) async {
-  if (attempts.length <= 1 && landedMessage == null) {
+  if (attempts.length <= 1) {
     return await sendCrossProbe(
       context,
       ref,
       peer: peer,
       selection: attempts.isEmpty ? null : attempts.single,
       label: label,
+      handoff: handoff,
     );
   }
   // Read before any await: the surface that started the send may close.
@@ -68,10 +68,6 @@ Future<CrossProbeOutcome> sendCrossProbeAttempts(
     );
   }
   if (!context.mounted) return outcome;
-  if (landedMessage != null && outcome.kind == CrossProbeOutcomeKind.sent) {
-    announceCrux(context, landedMessage);
-  } else {
-    reportCrossProbeOutcome(context, outcome, strings);
-  }
+  reportCrossProbeOutcome(context, outcome, strings, handoff: handoff);
   return outcome;
 }

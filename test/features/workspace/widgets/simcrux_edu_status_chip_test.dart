@@ -144,9 +144,23 @@ void main() {
 
       final bar = tester.widget<CruxStatusBar>(find.byType(CruxStatusBar));
       expect(bar.trailing.last, isA<SimCruxEduStatusChip>());
+      // Mounted bare: the package chip's own inset is the one gap between
+      // the extension slot and the EDU badge.
+      final slotEnd = tester.getTopRight(find.byKey(_extensionMarker)).dx;
       expect(
         tester.getTopLeft(find.byType(CruxEduStatusChip)).dx,
-        greaterThan(tester.getTopRight(find.byKey(_extensionMarker)).dx),
+        greaterThanOrEqualTo(slotEnd),
+      );
+      expect(
+        tester
+            .getTopLeft(
+              find.descendant(
+                of: find.byType(CruxEduStatusChip),
+                matching: find.byType(EditionBadge),
+              ),
+            )
+            .dx,
+        greaterThanOrEqualTo(slotEnd + CruxEduStatusChip.inset.start),
       );
     });
 
@@ -305,7 +319,10 @@ void main() {
         await tester.pump();
 
         expect(find.text(label), findsOneWidget);
-        expect(find.byType(CruxEduStatusChip), findsNothing);
+        // The chip is mounted but draws nothing: no badge, no notice, no
+        // space.
+        expect(find.byType(EditionBadge), findsOneWidget);
+        expect(tester.getSize(find.byType(CruxEduStatusChip)), Size.zero);
         expect(find.textContaining('Non-commercial'), findsNothing);
       });
     }
@@ -317,9 +334,16 @@ void main() {
         await tester.pumpWidget(await _harness(_bar, status: status));
         await tester.pump();
 
-        expect(find.byType(CruxEduStatusChip), findsNothing);
+        // The chip is mounted but draws nothing: no badge, no notice.
+        expect(
+          find.descendant(
+            of: find.byType(CruxEduStatusChip),
+            matching: find.byType(EditionBadge),
+          ),
+          findsNothing,
+        );
         expect(find.textContaining('Non-commercial'), findsNothing);
-        // Weightless: the mount leaves no padding behind.
+        // Weightless: the bare mount leaves no padding behind.
         expect(
           tester.getSize(find.byType(SimCruxEduStatusChip)),
           Size.zero,
@@ -345,9 +369,12 @@ void main() {
         );
         await tester.pump();
 
-        final l10n = await L10N.delegate.load(locale);
+        // The notice's words are crux_license's, in the app's locale.
+        final strings = CruxEduNoticeStrings.forLanguage(
+          locale.toLanguageTag(),
+        );
         expect(
-          find.text('${l10n.eduNoticeStatusLabel} · $kTestEduEmail'),
+          find.text('${strings.statusLabel} · $kTestEduEmail'),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);

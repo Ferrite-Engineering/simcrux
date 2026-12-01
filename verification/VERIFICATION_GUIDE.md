@@ -1091,7 +1091,7 @@ half is in the overlay's guide).
 | GUI HTML export marked under EDU only; data formats unchanged | **Yes** | `test/features/export/export_results_flow_test.dart` |
 | CI HTML export marked at `LicenseTier.edu` only | **Yes** | `test/services/ci/ci_runner_test.dart` |
 | Shell footer escaped, absent without a mark | **Yes** | `test/services/export/edu_export_mark_test.dart` |
-| Strings in every locale; English matches the package | **Yes** | `test/core/license/simcrux_edu_notice_strings_test.dart` |
+| Notice in the app's locale (crux_license's own strings, every locale) | **Yes** | `test/features/workspace/widgets/simcrux_edu_status_chip_test.dart` (locale sweep) |
 
 ### 6.7 Auto-reload under multi-tab
 

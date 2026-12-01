@@ -1881,28 +1881,6 @@
   "@tierBadgeEduSemantic": {
     "description": "Accessibility / screen reader label expanding the abbreviated EDU edition badge."
   },
-  "eduNoticeStatusLabel": "비상업적 용도",
-  "@eduNoticeStatusLabel": {
-    "description": "Status-bar text beside the EDU chip, shown only while an educational license is active. The holder's email follows it after a middle dot."
-  },
-  "eduNoticeStatusTooltip": "{hasEmail, select, true{{email}의 교육용 라이선스} other{교육용 라이선스}}. 비상업적 교육, 학습 및 연구 용도로만 사용할 수 있습니다.{hasValidUntil, select, true{ {validUntil}까지 유효합니다.} other{}}",
-  "@eduNoticeStatusTooltip": {
-    "description": "Tooltip and screen-reader label of the status-bar educational-license chip. hasEmail / hasValidUntil are \"true\" or \"false\"; validUntil is a yyyy-MM-dd date.",
-    "placeholders": {
-      "hasEmail": {
-        "type": "String"
-      },
-      "email": {
-        "type": "String"
-      },
-      "hasValidUntil": {
-        "type": "String"
-      },
-      "validUntil": {
-        "type": "String"
-      }
-    }
-  },
   "aboutDialogTitle": "SimCrux 정보",
   "@aboutDialogTitle": {
     "description": "Title of the About dialog (shown in the header / app bar)."
@@ -3984,7 +3962,6 @@
   },
   "inspectorActionShowInNetcrux": "NetCrux에서 열기",
   "inspectorActionShowInNetcruxTooltip": "실패한 속성이 읽는 신호를 NetCrux에서 선택하고 그 신호를 구동하는 로직을 표시합니다. 이 컴퓨터에서 NetCrux가 실행 중이어야 합니다.",
-  "handoffOpenedInProduct": "{product}에서 열었습니다.",
   "inspectorShowInNetcruxNoneInDesign": "이 속성이 읽는 신호({signals})가 NetCrux에서 열린 설계에 없습니다. 형식 검증에만 선언된 신호(ifdef FORMAL 안)는 NetCrux가 만드는 넷리스트에 포함되지 않습니다.",
   "inspectorActionDebugPartitionInWavecrux": "WaveCrux에서 {partition} 열기",
   "flowPathOpenStatement": "편집기에서 구문 열기",

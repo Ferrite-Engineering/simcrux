@@ -237,9 +237,7 @@ class _FlowKeyboardTableState<C extends Enum>
       if (event is KeyRepeatEvent) return KeyEventResult.handled;
       widget.onActivate?.call(current);
     } else if (widget.contextMenuEntries != null &&
-        (key == LogicalKeyboardKey.contextMenu ||
-            (key == LogicalKeyboardKey.f10 &&
-                HardwareKeyboard.instance.isShiftPressed))) {
+        isCruxContextMenuKey(event)) {
       if (event is KeyRepeatEvent) return KeyEventResult.handled;
       _openContextMenu();
     } else {

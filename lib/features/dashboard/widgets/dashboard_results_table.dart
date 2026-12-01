@@ -49,12 +49,6 @@ const double _kStatusIconSize = 16;
 /// letters and the sort arrow, being a fixed 18 px, overflowed its cell.
 const double _kMinTableWidth = 780;
 
-/// Whether [key] (with [shiftPressed]) is the platform's keyboard request for
-/// a context menu: Shift+F10 or the Menu key.
-bool isContextMenuKey(LogicalKeyboardKey key, {required bool shiftPressed}) =>
-    (key == LogicalKeyboardKey.f10 && shiftPressed) ||
-    key == LogicalKeyboardKey.contextMenu;
-
 /// The dashboard's centerpiece results table.
 ///
 /// Virtualized `ListView.builder` so a 10,000-row regression stays
@@ -285,19 +279,16 @@ class _DashboardResultRow extends ConsumerWidget {
     // wrapper's platform fallback still enables long-press for a touch
     // browser reporting an iOS/Android TargetPlatform.
     //
-    // Shift+F10 and the Menu key, with focus anywhere in the row (its check
-    // box is the one focus stop), open the same menu under the focused
-    // control: the keyboard route to what right-click reaches.
+    // Shift+F10 and the Menu key (crux_ide_layout's isCruxContextMenuKey),
+    // with focus anywhere in the row (its check box is the one focus stop),
+    // open the same menu under the focused control: the keyboard route to
+    // what right-click reaches.
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
       includeSemantics: false,
       onKeyEvent: (_, event) {
-        if (event is! KeyDownEvent ||
-            !isContextMenuKey(
-              event.logicalKey,
-              shiftPressed: HardwareKeyboard.instance.isShiftPressed,
-            )) {
+        if (event is! KeyDownEvent || !isCruxContextMenuKey(event)) {
           return KeyEventResult.ignored;
         }
         final focused = FocusManager.instance.primaryFocus?.rect;
