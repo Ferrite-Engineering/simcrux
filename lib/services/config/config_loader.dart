@@ -1521,7 +1521,7 @@ class ConfigLoader {
                 'Test `$suiteName/$testName` would expand into $size '
                 'concrete specs (max $_maxExpansionSize). Reduce the seed '
                 'sweep / parameter sweep, or raise the ceiling in SimCrux '
-                'Pro at Settings → Test Execution — Parameterization → '
+                'Pro at Settings → Test Execution: Parameterization → '
                 'Max expansion size (desktop project loads only; `--ci` '
                 'always uses the default).',
           ),
