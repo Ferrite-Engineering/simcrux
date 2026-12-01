@@ -272,8 +272,10 @@ pinning, no registry) is open core.
 ## Sessions & workspaces on disk {#sessions}
 
 SimCrux saves the open tabs and pane layout automatically and restores them on
-the next launch; `--no-restore` skips that once, and `--reset` clears it (see
-[Command line & CI](cli.md#arguments)).
+the next launch unless **Settings → General → Restore tabs on launch** is off;
+`--no-restore` skips that once, and `--reset` clears it (see
+[Command line & CI](cli.md#arguments)). **File → Reset Workspace…** empties it
+from inside the app (see [The interface](interface.md#workspace)).
 
 | File | Status today |
 |---|---|

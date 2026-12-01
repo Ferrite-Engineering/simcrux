@@ -14,6 +14,16 @@ active tab with ++cmd+w++ / ++ctrl+w++; **Close Project**
 (++cmd+shift+w++ / ++ctrl+shift+w++) closes the same tab under its project
 label. **File → Close All Tabs** closes every tab after a confirmation.
 
+**File → Reset Workspace…** starts over: after a confirmation it closes every
+tab and replaces the auto-saved workspace with an empty one. Your project files
+stay on disk. It is free on every tier.
+
+At launch SimCrux reopens the tabs that were open when it last quit. Turn off
+**Settings → General → Restore tabs on launch** to start with an empty
+workspace instead; the saved session stays on disk, so turning the setting
+back on restores it. To skip the reopening for one launch only, start SimCrux
+with `--no-restore` (see [Command line & CI](cli.md#arguments)).
+
 Around the results table, each tab has three docked panels that toggle
 individually:
 
@@ -138,7 +148,7 @@ Open Settings with ++cmd+comma++ / ++ctrl+comma++. The sections:
 
 | Section | What it controls |
 |---|---|
-| General | **Auto-reload** (Prompt / Auto / Off), **Log preview lines**, **Run the regression when a config is opened**, **Automatically check for updates**, and in release builds **Enable diagnostics** (turns on **Tab Diagnostics…**; debug builds always have it). |
+| General | **Auto-reload** (Prompt / Auto / Off), **Log preview lines**, **Restore tabs on launch** (on by default), **Run the regression when a config is opened**, **Automatically check for updates**, and in release builds **Enable diagnostics** (turns on **Tab Diagnostics…**; debug builds always have it). |
 | Appearance | **Language**, color theme **Presets**, **Color overrides** and **Theme packs**. See [Appearance & themes](appearance-and-themes.md). |
 | Privacy | **Send anonymous usage statistics** and the **Installation ID** (shown only after usage statistics have been turned on). See [Usage statistics](integrations/updates-and-feedback.md#usage-statistics). |
 | Simulators | A **Binary path** per simulator id; **Simulator processes at once, across all tabs** (the shared budget every run draws from, default 4); **Let project files choose simulator binaries and environment**. |
