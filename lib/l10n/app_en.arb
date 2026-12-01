@@ -66,7 +66,7 @@
       }
     }
   },
-  "settingsShortcutConflictShadowed": "Won''t fire — shadowed by {winner}",
+  "settingsShortcutConflictShadowed": "Won''t fire: shadowed by {winner}",
   "@settingsShortcutConflictShadowed": {
     "description": "Conflict warning on a shadowed row whose shortcut will not fire; names the winning action",
     "placeholders": {
@@ -199,7 +199,7 @@
   "@runScreenTitle": {
     "description": "Title shown on the Run detail screen (placeholder route — populated in later phases)."
   },
-  "runScreenPlaceholder": "Open this run from the dashboard's run picker — the bookmarkable route surfaces the same data as the inspector pane in the main window.",
+  "runScreenPlaceholder": "Open this run from the dashboard's run picker. The bookmarkable route surfaces the same data as the inspector pane in the main window.",
   "@runScreenPlaceholder": {
     "description": "Body shown on the bookmarkable /projects/:id/runs/:id route when reached without context."
   },
@@ -207,7 +207,7 @@
   "@testDetailScreenTitle": {
     "description": "Title shown on the Test detail screen (placeholder route — populated in later phases)."
   },
-  "testDetailScreenPlaceholder": "Open this test from the dashboard's results table — the bookmarkable route surfaces the same data as the inspector pane in the main window.",
+  "testDetailScreenPlaceholder": "Open this test from the dashboard's results table. The bookmarkable route surfaces the same data as the inspector pane in the main window.",
   "@testDetailScreenPlaceholder": {
     "description": "Body shown on the bookmarkable /projects/:id/tests/:id route when reached without context."
   },
@@ -670,7 +670,7 @@
   "@inspectorActionRerunWithWaveform": {
     "description": "Button label that re-runs the selected test with waveform capture forced on."
   },
-  "inspectorActionDebugInWavecrux": "Debug in WaveCrux",
+  "inspectorActionDebugInWavecrux": "Open in WaveCrux",
   "@inspectorActionDebugInWavecrux": {
     "description": "Button label that dispatches the active waveform file to WaveCrux via the CXP cross-product cross-probe protocol."
   },
@@ -678,21 +678,15 @@
   "@inspectorActionDebugInWavecruxTooltip": {
     "description": "Tooltip on the Debug in WaveCrux button explaining the prerequisite of having WaveCrux running."
   },
-  "debugInWavecruxDispatched": "Sent to WaveCrux ({peerId}).",
+  "debugInWavecruxDispatched": "Opened in WaveCrux.",
   "@debugInWavecruxDispatched": {
-    "description": "Snackbar shown after a successful Debug in WaveCrux dispatch. peerId identifies which WaveCrux peer received the request.",
-    "placeholders": {
-      "peerId": {
-        "type": "String",
-        "example": "wavecrux-12345-1700000000000"
-      }
-    }
+    "description": "Shown after a successful Open in WaveCrux hand-off: the suite's one success sentence for every hand-off to another product."
   },
   "debugInWavecruxNoPeer": "WaveCrux is not connected. Launch WaveCrux on this machine and try again.",
   "@debugInWavecruxNoPeer": {
     "description": "Snackbar shown when a Debug in WaveCrux dispatch finds no connected WaveCrux peer."
   },
-  "debugInWavecruxServerDisabled": "Cross-probe is disabled. Enable it in Settings > CXP Cross-Probe to use Debug in WaveCrux.",
+  "debugInWavecruxServerDisabled": "Cross-probe is disabled. Enable it in Settings > CXP Cross-Probe to use Open in WaveCrux.",
   "@debugInWavecruxServerDisabled": {
     "description": "Snackbar shown when a Debug in WaveCrux dispatch is attempted with CXP disabled in settings."
   },
@@ -700,7 +694,7 @@
   "@debugInWavecruxNoWaveform": {
     "description": "Snackbar shown when the selected test result has no waveform path attached."
   },
-  "debugInWavecruxWaveformMissing": "This test's waveform is no longer on disk — it was cleaned up after the run. Re-run the test to regenerate it, then debug in WaveCrux.",
+  "debugInWavecruxWaveformMissing": "This test's waveform is no longer on disk: it was cleaned up after the run. Re-run the test to regenerate it, then open it in WaveCrux.",
   "@debugInWavecruxWaveformMissing": {
     "description": "Snackbar shown when the selected test result has a waveform path but the file no longer exists on disk."
   },
@@ -796,7 +790,7 @@
   "@inspectorTrendEmpty": {
     "description": "Placeholder under the trend heading when this test has no historical runs."
   },
-  "logViewerTitle": "Log — {testId}",
+  "logViewerTitle": "Log: {testId}",
   "@logViewerTitle": {
     "description": "Title of the built-in log viewer dialog.",
     "placeholders": {
@@ -877,7 +871,7 @@
   "@exportActionCancel": {
     "description": "Cancel button on the export dialog."
   },
-  "exportEmpty": "Nothing to export — run a regression first.",
+  "exportEmpty": "Nothing to export. Run a regression first.",
   "@exportEmpty": {
     "description": "Placeholder shown when the user opens the export dialog with no completed run."
   },
@@ -1184,7 +1178,7 @@
   "@diagnosticsTrendSchemaSection": {
     "description": "App Diagnostics dialog section: what the trend database records about its own schema (schema_meta and the migration ledger)."
   },
-  "diagnosticsTrendSchemaUnrecorded": "Not recorded — this database was written before schema v4.",
+  "diagnosticsTrendSchemaUnrecorded": "Not recorded: this database was written before schema v4.",
   "@diagnosticsTrendSchemaUnrecorded": {
     "description": "Shown in the App Diagnostics dialog's trend-schema section when the database was written before schema v4 and therefore records nothing about itself. Not an error."
   },
@@ -1226,7 +1220,7 @@
   "@diagnosticsTrendSchemaLedger": {
     "description": "App Diagnostics: label introducing the list of recent migration-ledger rows."
   },
-  "diagnosticsTrendSchemaLedgerRow": "v{version} · {when} · {appVersion} — {description}",
+  "diagnosticsTrendSchemaLedgerRow": "v{version} · {when} · {appVersion}: {description}",
   "@diagnosticsTrendSchemaLedgerRow": {
     "description": "App Diagnostics: one migration-ledger row. {version} = schema version produced, {when} = ISO 8601 UTC timestamp or the localized unknown label, {appVersion} = app version or the localized unknown label, {description} = the migration's own description.",
     "placeholders": {
@@ -1408,11 +1402,11 @@
       }
     }
   },
-  "webDashboardReadOnlyBanner": "Read-only view — exported regression results",
+  "webDashboardReadOnlyBanner": "Read-only view: exported regression results",
   "@webDashboardReadOnlyBanner": {
     "description": "Banner shown at the top of the web dashboard explaining it is a static export."
   },
-  "webInspectorTitle": "Test details — {testId}",
+  "webInspectorTitle": "Test details: {testId}",
   "@webInspectorTitle": {
     "description": "Title of the web dashboard's inspector dialog when a test row is selected.",
     "placeholders": {
@@ -1694,7 +1688,7 @@
       }
     }
   },
-  "emptyCanvasSuiteFooter": "A member of the EDACrux suite of products — edacrux.app",
+  "emptyCanvasSuiteFooter": "A member of the EDACrux suite of products: edacrux.app",
   "@emptyCanvasSuiteFooter": {
     "description": "Suite-membership line at the foot of the empty-canvas (welcome) screen. The whole line is a link to the EDACrux suite site. \"edacrux.app\" must appear verbatim — the widget splits the sentence around it to underline the domain — but a translation that drops it still renders and is still followable, just without an underlined segment. \"EDACrux\" is one word and is never translated."
   },
@@ -1831,7 +1825,7 @@
   "@workspaceResetConfirmTitle": {
     "description": "Title of the confirmation dialog shown before File > Reset Workspace empties every open tab."
   },
-  "workspaceResetConfirmBody": "All open tabs will be closed and the layout returns to its default. This cannot be undone, but your project files stay on disk.",
+  "workspaceResetConfirmBody": "All open tabs will be closed. The auto-saved workspace will be replaced with an empty workspace. This cannot be undone. Your project files stay on disk.",
   "@workspaceResetConfirmBody": {
     "description": "Body text of the confirmation dialog shown before File > Reset Workspace."
   },
@@ -1880,7 +1874,7 @@
   "@tierBadgeEnterpriseSemantic": {
     "description": "Accessibility / screen reader label expanding the abbreviated ENT tier badge."
   },
-  "editionMenuLine": "{edition} edition — {identity}",
+  "editionMenuLine": "{edition} edition: {identity}",
   "@editionMenuLine": {
     "description": "macOS application-menu line stating the edition in force and who it is licensed to. Shown disabled above About.",
     "placeholders": {
@@ -1894,7 +1888,7 @@
       }
     }
   },
-  "editionMenuLineOrganization": "{edition} edition — licensed by your organization",
+  "editionMenuLineOrganization": "{edition} edition: licensed by your organization",
   "@editionMenuLineOrganization": {
     "description": "macOS application-menu line when the licence names no individual — an Enterprise seat licensed from a policy file has no user email by construction.",
     "placeholders": {
@@ -2043,12 +2037,13 @@
       }
     }
   },
-  "snackActionRequiresPro": "{action} requires SimCrux Pro.",
-  "@snackActionRequiresPro": {
-    "description": "Snackbar shown when a Pro-tier action is invoked in an open-core build with no Pro overlay installed.",
+  "snackFeatureRequiresPro": "“{feature}” requires SimCrux Pro.",
+  "@snackFeatureRequiresPro": {
+    "description": "Shown when a Pro-tier action is invoked in an open-core build with no Pro overlay installed. {feature} is the action's label as the menu shows it, without a trailing ellipsis; the quotation marks follow the locale.",
     "placeholders": {
-      "action": {
-        "type": "String"
+      "feature": {
+        "type": "String",
+        "example": "Signed Coverage Report"
       }
     }
   },
@@ -2144,7 +2139,7 @@
   "@settingsAutoCheckUpdatesLabel": {
     "description": "Settings → General toggle controlling whether SimCrux checks for updates automatically at launch and periodically."
   },
-  "settingsAutoCheckUpdatesDescription": "Check the release manifest at launch and once a day. Only the app version and your operating system are sent — never project, design or result data.",
+  "settingsAutoCheckUpdatesDescription": "Check the release manifest at launch and once a day. Only the app version and your operating system are sent, never project, design or result data.",
   "@settingsAutoCheckUpdatesDescription": {
     "description": "Explanatory text under the Settings → General automatic-update-check toggle, stating what the check transmits."
   },
@@ -2208,7 +2203,7 @@
   "@issueReporterCategorySession": {
     "description": "Title of the toggleable issue-report category covering open projects, configured simulators, and run totals."
   },
-  "issueReporterCategorySessionDescription": "Counts, simulator names and versions only — never file paths or file contents.",
+  "issueReporterCategorySessionDescription": "Counts, simulator names and versions only, never file paths or file contents.",
   "@issueReporterCategorySessionDescription": {
     "description": "One-line summary of what the Session State issue-report category contributes, stressing that no paths are included."
   },
@@ -2240,7 +2235,7 @@
   "@issueReporterCancelButton": {
     "description": "Button that dismisses the beta issue reporter without filing an issue."
   },
-  "issueReporterOpenedToast": "GitHub issue opened — paste the report from your clipboard into the body.",
+  "issueReporterOpenedToast": "GitHub issue opened. Paste the report from your clipboard into the body.",
   "@issueReporterOpenedToast": {
     "description": "Snackbar shown after submitting when the report body did not fit in the GitHub URL and must be pasted from the clipboard."
   },
@@ -2435,6 +2430,20 @@
   "statusBarBusyRegression": "Running regression",
   "@statusBarBusyRegression": {
     "description": "Accessibility label on the status-bar busy indicator while a regression is running."
+  },
+  "statusBarCountSegment": "{label}: {count}",
+  "@statusBarCountSegment": {
+    "description": "A status-bar count: the count's name and its number, as 'Pass: 12'. The locale chooses the separator.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Pass"
+      },
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
   },
   "statusBarNoConfig": "No configuration open",
   "@statusBarNoConfig": {
@@ -2674,7 +2683,7 @@
   "@riscvGuidanceCrossCompilerLinux": {
     "description": "Remediation for a missing RISC-V cross-compiler on Linux."
   },
-  "riscvGuidanceCrossCompilerMacos": "Install it with brew tap riscv-software-src/riscv, then brew install riscv-gnu-toolchain. An app launched from Finder does not inherit your shell's PATH, so a Homebrew install can be invisible — relaunch SimCrux from a terminal or set riscv.toolchain.path.",
+  "riscvGuidanceCrossCompilerMacos": "Install it with brew tap riscv-software-src/riscv, then brew install riscv-gnu-toolchain. An app launched from Finder does not inherit your shell's PATH, so a Homebrew install can be invisible. Relaunch SimCrux from a terminal or set riscv.toolchain.path.",
   "@riscvGuidanceCrossCompilerMacos": {
     "description": "Remediation for a missing RISC-V cross-compiler on macOS."
   },
@@ -2706,7 +2715,7 @@
   "@riscvGuidanceRiscofWindows": {
     "description": "Remediation for a missing RISCOF on Windows."
   },
-  "riscvGuidanceFormalEngineLinux": "Install the OSS CAD Suite bundle — it ships Yosys, SymbiYosys and the SMT solvers together.",
+  "riscvGuidanceFormalEngineLinux": "Install the OSS CAD Suite bundle. It ships Yosys, SymbiYosys and the SMT solvers together.",
   "@riscvGuidanceFormalEngineLinux": {
     "description": "Remediation for a missing SymbiYosys on Linux."
   },
@@ -4251,13 +4260,23 @@
   "@diagnosticsTabRowFlowTools": {
     "description": "Tab Diagnostics row: the tool versions the run states."
   },
-  "inspectorActionShowInNetcrux": "Show in NetCrux",
+  "inspectorActionShowInNetcrux": "Open in NetCrux",
   "@inspectorActionShowInNetcrux": {
     "description": "Inspector button on a formal row with a failing property: sends the signal the property reads to NetCrux, which selects it and shows its fan-in."
   },
   "inspectorActionShowInNetcruxTooltip": "Select the signal the failing property reads in NetCrux and show what drives it. Requires NetCrux to be running on this machine.",
   "@inspectorActionShowInNetcruxTooltip": {
     "description": "Tooltip of the Show in NetCrux button."
+  },
+  "handoffOpenedInProduct": "Opened in {product}.",
+  "@handoffOpenedInProduct": {
+    "description": "Shown when a hand-off to another product (Open in NetCrux) landed: the suite's one success sentence for a hand-off. {product} is the product's name, never translated.",
+    "placeholders": {
+      "product": {
+        "type": "String",
+        "example": "NetCrux"
+      }
+    }
   },
   "inspectorShowInNetcruxNoneInDesign": "none of the signals this property reads ({signals}) is in the design NetCrux has open. A signal declared only for formal verification, under ifdef FORMAL, is not part of the netlist NetCrux builds.",
   "@inspectorShowInNetcruxNoneInDesign": {
@@ -4269,7 +4288,7 @@
       }
     }
   },
-  "inspectorActionDebugPartitionInWavecrux": "Debug {partition} in WaveCrux",
+  "inspectorActionDebugPartitionInWavecrux": "Open {partition} in WaveCrux",
   "@inspectorActionDebugPartitionInWavecrux": {
     "description": "Inspector button, one per failing EQY partition: opens that partition's counterexample in WaveCrux. {partition} is the partition's name as EQY wrote it, never translated.",
     "placeholders": {

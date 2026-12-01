@@ -3,6 +3,7 @@
 
 import 'package:crux_cxp/crux_cxp.dart';
 import 'package:crux_cxp_ui/crux_cxp_ui.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart' show announceCrux;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,7 +20,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// user, already localised) replaces the last decline's reason, because the
 /// last one only describes the last attempt. Null keeps the peer's own.
 ///
-/// One attempt is the ordinary [sendCrossProbe].
+/// [landedMessage], when given, is what the user is told when the peer showed
+/// the selection, in place of the shared "Cross-probed to" sentence: a
+/// product's own hand-off button ("Open in NetCrux") says "Opened in
+/// NetCrux.", the suite's one hand-off success sentence. Every other end is
+/// reported as the shared surfaces report it.
+///
+/// One attempt with no [landedMessage] is the ordinary [sendCrossProbe].
 Future<CrossProbeOutcome> sendCrossProbeAttempts(
   BuildContext context,
   WidgetRef ref, {
@@ -27,8 +34,9 @@ Future<CrossProbeOutcome> sendCrossProbeAttempts(
   required List<CrossProbeSelection> attempts,
   String? label,
   String? allDeclinedReason,
+  String? landedMessage,
 }) async {
-  if (attempts.length <= 1) {
+  if (attempts.length <= 1 && landedMessage == null) {
     return await sendCrossProbe(
       context,
       ref,
@@ -46,7 +54,8 @@ Future<CrossProbeOutcome> sendCrossProbeAttempts(
     return CrossProbeOutcome(CrossProbeOutcomeKind.denied, target: who);
   }
   var outcome = const CrossProbeOutcome(CrossProbeOutcomeKind.nothingSelected);
-  for (final attempt in attempts) {
+  for (final attempt
+      in attempts.isEmpty ? const <CrossProbeSelection?>[null] : attempts) {
     outcome = await dispatcher.send(peer, attempt, label: who);
     if (outcome.kind != CrossProbeOutcomeKind.refused) break;
   }
@@ -58,6 +67,11 @@ Future<CrossProbeOutcome> sendCrossProbeAttempts(
       reason: allDeclinedReason,
     );
   }
-  if (context.mounted) reportCrossProbeOutcome(context, outcome, strings);
+  if (!context.mounted) return outcome;
+  if (landedMessage != null && outcome.kind == CrossProbeOutcomeKind.sent) {
+    announceCrux(context, landedMessage);
+  } else {
+    reportCrossProbeOutcome(context, outcome, strings);
+  }
   return outcome;
 }

@@ -29,7 +29,7 @@ class GlowingAppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CruxGlowingAppIcon(
-      icon: SimcruxIconImage(size: size),
+      icon: SimCruxIconImage(size: size),
       palette: _palette,
       size: size,
     );

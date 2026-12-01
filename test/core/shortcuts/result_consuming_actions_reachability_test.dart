@@ -70,15 +70,34 @@ void main() {
       }
     });
 
-    test('every one has a home in the Tools menu layout', () {
+    test('every one has a home in the menu layout', () {
       // The menu-layout drift guard already checks this both ways for the
       // whole table; asserting it here too makes the failure name the
-      // feature rather than the invariant.
+      // feature rather than the invariant. Export writes files, so it is a
+      // File command (the suite's File order: Open/Import | Projects |
+      // Export | Close); the PR-annotation pair is Tools.
       final placed = cruxMenuLayoutActions(kMenuLayout);
       for (final action in _surfacedActions) {
-        expect(action.category, ActionCategory.tools);
+        expect(
+          action.category,
+          action == SimcruxAction.exportResults
+              ? ActionCategory.file
+              : ActionCategory.tools,
+        );
         expect(placed, contains(action));
       }
+      final file = kMenuLayout[ActionCategory.file]!;
+      final exportGroup = file.indexWhere(
+        (g) => g.contains(SimcruxAction.exportResults),
+      );
+      final projectsGroup = file.indexWhere(
+        (g) => g.contains(SimcruxAction.switchProject),
+      );
+      final closeGroup = file.indexWhere(
+        (g) => g.contains(SimcruxAction.closeTab),
+      );
+      expect(exportGroup, projectsGroup + 1);
+      expect(closeGroup, exportGroup + 1);
     });
 
     test('none is offered before there is a run to consume', () {

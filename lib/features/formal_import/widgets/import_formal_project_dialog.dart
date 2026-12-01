@@ -10,7 +10,6 @@ import 'package:path/path.dart' as p;
 import 'package:simcrux/core/help_urls.dart';
 import 'package:simcrux/domain/models/formal_import_result.dart';
 import 'package:simcrux/domain/models/sby_script.dart';
-import 'package:simcrux/features/dialogs/confirm_dialog.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 
 /// What the user asked File > Import Formal Project… to do.
@@ -210,8 +209,11 @@ class _ImportFormalProjectDialogState extends State<ImportFormalProjectDialog> {
       return;
     }
     final l10n = L10N.of(context);
-    final confirmed = await showConfirmDialog(
-      context: context,
+    final confirmed = await confirmCruxDestructiveAction(
+      context,
+      dialogKey: const Key('confirmDialog'),
+      cancelKey: const Key('confirmDialogCancel'),
+      confirmKey: const Key('confirmDialogConfirm'),
       title: l10n.importFormalDiscardTitle,
       body: l10n.importFormalDiscardBody,
       cancelLabel: l10n.importFormalDiscardKeep,

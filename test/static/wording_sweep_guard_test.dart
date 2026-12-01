@@ -66,6 +66,22 @@ void main() {
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
 
+  test('en: no user-visible string holds an em dash', () {
+    // The suite's copy rule: ": " where the second half explains the first,
+    // ", " for an aside, ". " between sentences, brackets for a qualifier.
+    // A value that is only the dash is a glyph (an unbound shortcut's empty
+    // cell), not prose, and stays.
+    final offenders = <String>[
+      for (final e in en.entries)
+        if (!e.key.startsWith('@') &&
+            e.value is String &&
+            e.value != '—' &&
+            (e.value as String).contains('—'))
+          e.key,
+    ];
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
+
   test('the American-English check finds each British form', () {
     for (final word in <String>[
       'Licence',

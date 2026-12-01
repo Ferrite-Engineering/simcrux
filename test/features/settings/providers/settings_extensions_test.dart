@@ -8,11 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/features/settings/providers/settings_extensions.dart';
 
 void main() {
-  group('extraSettingsSectionsProvider', () {
+  group('extraSettingsCategoriesProvider', () {
     test('open-core default is the empty list', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      expect(container.read(extraSettingsSectionsProvider), isEmpty);
+      expect(container.read(extraSettingsCategoriesProvider), isEmpty);
     });
 
     test('overrideWithValue replaces the registered list '
@@ -25,13 +25,13 @@ void main() {
       );
       final container = ProviderContainer(
         overrides: [
-          extraSettingsSectionsProvider.overrideWithValue(
+          extraSettingsCategoriesProvider.overrideWithValue(
             <CruxSettingsExtraCategory>[ext],
           ),
         ],
       );
       addTearDown(container.dispose);
-      final result = container.read(extraSettingsSectionsProvider);
+      final result = container.read(extraSettingsCategoriesProvider);
       expect(result, hasLength(1));
       expect(result.single.id, 'pro.test');
       expect(result.single.icon, Icons.extension);

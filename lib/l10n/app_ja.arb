@@ -667,7 +667,7 @@
   "@inspectorActionRerunWithWaveform": {
     "description": "Button label that re-runs the selected test with waveform capture forced on."
   },
-  "inspectorActionDebugInWavecrux": "WaveCrux でデバッグ",
+  "inspectorActionDebugInWavecrux": "WaveCrux で開く",
   "@inspectorActionDebugInWavecrux": {
     "description": "Button label that dispatches the active waveform file to WaveCrux via the CXP cross-product cross-probe protocol."
   },
@@ -675,15 +675,9 @@
   "@inspectorActionDebugInWavecruxTooltip": {
     "description": "Tooltip on the Debug in WaveCrux button explaining the prerequisite of having WaveCrux running."
   },
-  "debugInWavecruxDispatched": "WaveCrux（{peerId}）に送信しました。",
+  "debugInWavecruxDispatched": "WaveCrux で開きました。",
   "@debugInWavecruxDispatched": {
-    "description": "Snackbar shown after a successful Debug in WaveCrux dispatch. peerId identifies which WaveCrux peer received the request.",
-    "placeholders": {
-      "peerId": {
-        "type": "String",
-        "example": "wavecrux-12345-1700000000000"
-      }
-    }
+    "description": "Shown after a successful Open in WaveCrux hand-off: the suite's one success sentence for every hand-off to another product."
   },
   "debugInWavecruxNoPeer": "WaveCrux に接続されていません。WaveCrux を起動してから再試行してください。",
   "@debugInWavecruxNoPeer": {
@@ -697,7 +691,7 @@
   "@debugInWavecruxNoWaveform": {
     "description": "Snackbar shown when the selected test result has no waveform path attached."
   },
-  "debugInWavecruxWaveformMissing": "このテストの波形はディスク上に存在しません。実行後にクリーンアップされました。テストを再実行して波形を再生成してから、WaveCrux でデバッグしてください。",
+  "debugInWavecruxWaveformMissing": "このテストの波形はディスク上に存在しません。実行後にクリーンアップされました。テストを再実行して波形を再生成してから、WaveCrux で開いてください。",
   "@debugInWavecruxWaveformMissing": {
     "description": "Snackbar shown when the selected test result has a waveform path but the file no longer exists on disk."
   },
@@ -793,7 +787,7 @@
   "@inspectorTrendEmpty": {
     "description": "Placeholder under the trend heading when this test has no historical runs."
   },
-  "logViewerTitle": "ログ — {testId}",
+  "logViewerTitle": "ログ：{testId}",
   "@logViewerTitle": {
     "description": "Title of the built-in log viewer dialog.",
     "placeholders": {
@@ -1175,7 +1169,7 @@
   "@diagnosticsTrendSchemaSection": {
     "description": "App Diagnostics dialog section: what the trend database records about its own schema (schema_meta and the migration ledger)."
   },
-  "diagnosticsTrendSchemaUnrecorded": "記録なし — このデータベースはスキーマ v4 より前に作成されました。",
+  "diagnosticsTrendSchemaUnrecorded": "記録なし：このデータベースはスキーマ v4 より前に作成されました。",
   "@diagnosticsTrendSchemaUnrecorded": {
     "description": "Shown in the App Diagnostics dialog's trend-schema section when the database was written before schema v4 and therefore records nothing about itself. Not an error."
   },
@@ -1217,7 +1211,7 @@
   "@diagnosticsTrendSchemaLedger": {
     "description": "App Diagnostics: label introducing the list of recent migration-ledger rows."
   },
-  "diagnosticsTrendSchemaLedgerRow": "v{version} · {when} · {appVersion} — {description}",
+  "diagnosticsTrendSchemaLedgerRow": "v{version} · {when} · {appVersion}：{description}",
   "@diagnosticsTrendSchemaLedgerRow": {
     "description": "App Diagnostics: one migration-ledger row. {version} = schema version produced, {when} = ISO 8601 UTC timestamp or the localized unknown label, {appVersion} = app version or the localized unknown label, {description} = the migration's own description.",
     "placeholders": {
@@ -1399,11 +1393,11 @@
       }
     }
   },
-  "webDashboardReadOnlyBanner": "読み取り専用 — エクスポートされたリグレッション結果",
+  "webDashboardReadOnlyBanner": "読み取り専用：エクスポートされたリグレッション結果",
   "@webDashboardReadOnlyBanner": {
     "description": "Banner shown at the top of the web dashboard explaining it is a static export."
   },
-  "webInspectorTitle": "テスト詳細 — {testId}",
+  "webInspectorTitle": "テスト詳細：{testId}",
   "@webInspectorTitle": {
     "description": "Title of the web dashboard's inspector dialog when a test row is selected.",
     "placeholders": {
@@ -1685,7 +1679,7 @@
       }
     }
   },
-  "emptyCanvasSuiteFooter": "EDACrux 製品スイートの一員 — edacrux.app",
+  "emptyCanvasSuiteFooter": "EDACrux 製品スイートの一員：edacrux.app",
   "@emptyCanvasSuiteFooter": {
     "description": "Suite-membership line at the foot of the empty-canvas (welcome) screen. The whole line is a link to the EDACrux suite site. \"edacrux.app\" must appear verbatim — the widget splits the sentence around it to underline the domain — but a translation that drops it still renders and is still followable, just without an underlined segment. \"EDACrux\" is one word and is never translated."
   },
@@ -1822,7 +1816,7 @@
   "@workspaceResetConfirmTitle": {
     "description": "Title of the confirmation dialog shown before File > Reset Workspace empties every open tab."
   },
-  "workspaceResetConfirmBody": "開いているすべてのタブが閉じられ、レイアウトが既定に戻ります。元に戻すことはできませんが、プロジェクトファイルはディスク上に残ります。",
+  "workspaceResetConfirmBody": "開いているすべてのタブが閉じられ、自動保存されたワークスペースは空のワークスペースに置き換えられます。この操作は元に戻せません。プロジェクトファイルはディスク上に残ります。",
   "@workspaceResetConfirmBody": {
     "description": "Body text of the confirmation dialog shown before File > Reset Workspace."
   },
@@ -1871,8 +1865,8 @@
   "@tierBadgeEnterpriseSemantic": {
     "description": "Accessibility / screen reader label expanding the abbreviated ENT tier badge."
   },
-  "editionMenuLine": "{edition} エディション — {identity}",
-  "editionMenuLineOrganization": "{edition} エディション — 組織によるライセンス",
+  "editionMenuLine": "{edition} エディション：{identity}",
+  "editionMenuLineOrganization": "{edition} エディション：組織によるライセンス",
   "editionNameEducational": "教育",
   "editionNamePro": "Pro",
   "editionNameEnterprise": "Enterprise",
@@ -1994,12 +1988,13 @@
       }
     }
   },
-  "snackActionRequiresPro": "{action}には SimCrux Pro が必要です。",
-  "@snackActionRequiresPro": {
-    "description": "Snackbar shown when a Pro-tier action is invoked in an open-core build with no Pro overlay installed.",
+  "snackFeatureRequiresPro": "「{feature}」には SimCrux Pro が必要です。",
+  "@snackFeatureRequiresPro": {
+    "description": "Shown when a Pro-tier action is invoked in an open-core build with no Pro overlay installed. {feature} is the action's label as the menu shows it, without a trailing ellipsis; the quotation marks follow the locale.",
     "placeholders": {
-      "action": {
-        "type": "String"
+      "feature": {
+        "type": "String",
+        "example": "Signed Coverage Report"
       }
     }
   },
@@ -2185,7 +2180,7 @@
   "@issueReporterCancelButton": {
     "description": "Button that dismisses the beta issue reporter without filing an issue."
   },
-  "issueReporterOpenedToast": "GitHub の Issue を開きました — クリップボードからレポートを本文に貼り付けてください。",
+  "issueReporterOpenedToast": "GitHub の Issue を開きました。クリップボードからレポートを本文に貼り付けてください。",
   "@issueReporterOpenedToast": {
     "description": "Snackbar shown after submitting when the report body did not fit in the GitHub URL and must be pasted from the clipboard."
   },
@@ -2315,6 +2310,7 @@
   "actionOpenTabDiagnostics": "タブ診断…",
   "actionOpenAppDiagnostics": "アプリ診断…",
   "statusBarBusyRegression": "リグレッションを実行中",
+  "statusBarCountSegment": "{label}: {count}",
   "statusBarNoConfig": "構成が開かれていません",
   "dockTabDetails": "詳細",
   "dockTabCrossProbe": "クロスプローブ",
@@ -3986,10 +3982,11 @@
   "@diagnosticsTabRowFlowTools": {
     "description": "Tab Diagnostics row: the tool versions the run states."
   },
-  "inspectorActionShowInNetcrux": "NetCrux で表示",
+  "inspectorActionShowInNetcrux": "NetCrux で開く",
   "inspectorActionShowInNetcruxTooltip": "失敗したプロパティが読み取る信号を NetCrux で選択し、その駆動元を表示します。このマシンで NetCrux が実行中である必要があります。",
+  "handoffOpenedInProduct": "{product} で開きました。",
   "inspectorShowInNetcruxNoneInDesign": "このプロパティが読み取る信号（{signals}）は、NetCrux で開いている設計に存在しません。形式検証のためだけに宣言された信号（ifdef FORMAL の内側）は、NetCrux が構築するネットリストに含まれません。",
-  "inspectorActionDebugPartitionInWavecrux": "{partition} を WaveCrux でデバッグ",
+  "inspectorActionDebugPartitionInWavecrux": "{partition} を WaveCrux で開く",
   "flowPathOpenStatement": "エディターでステートメントを開く",
   "flowPathNoStatement": "このパスには既知のソースステートメントがありません。",
   "flowPathStatementNotInProject": "ステートメントのファイルがこのプロジェクト内にないため、開きませんでした。",

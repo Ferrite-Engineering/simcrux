@@ -59,7 +59,7 @@ class EmptyCanvasContent extends ConsumerWidget {
       primaryActions: [
         FilledButton.icon(
           onPressed: () => _openConfig(context, ref),
-          icon: const Icon(Icons.folder_open),
+          icon: const Icon(Icons.folder_open_outlined),
           label: Text(l10n.emptyCanvasOpenConfig),
         ),
       ],

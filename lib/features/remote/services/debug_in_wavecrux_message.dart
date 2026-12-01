@@ -4,9 +4,10 @@
 import 'package:simcrux/features/remote/services/debug_in_wavecrux_dispatcher.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 
-/// What the user is told after a "Debug in WaveCrux" dispatch: the one
+/// What the user is told after an "Open in WaveCrux" dispatch: the one
 /// sentence every surface that hands a waveform to WaveCrux shows (the
-/// inspector's button, Open Gate-Level Waveform).
+/// inspector's button, Open Gate-Level Waveform). Success is the suite's one
+/// hand-off sentence, "Opened in WaveCrux.".
 ///
 /// A peer's own explanation travels verbatim: nothing local could describe
 /// what WaveCrux found in the trace.
@@ -14,9 +15,7 @@ String debugInWaveCruxMessage(
   L10N l10n,
   DebugInWaveCruxResult result,
 ) => switch (result.outcome) {
-  DebugInWaveCruxOutcome.dispatched => l10n.debugInWavecruxDispatched(
-    result.targetPeerId ?? '',
-  ),
+  DebugInWaveCruxOutcome.dispatched => l10n.debugInWavecruxDispatched,
   DebugInWaveCruxOutcome.dispatchedWithLimitation =>
     l10n.debugInWavecruxPartial(result.reason ?? ''),
   DebugInWaveCruxOutcome.rejected => l10n.debugInWavecruxRejected(

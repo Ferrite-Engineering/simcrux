@@ -667,7 +667,7 @@
   "@inspectorActionRerunWithWaveform": {
     "description": "Button label that re-runs the selected test with waveform capture forced on."
   },
-  "inspectorActionDebugInWavecrux": "WaveCrux에서 디버그",
+  "inspectorActionDebugInWavecrux": "WaveCrux에서 열기",
   "@inspectorActionDebugInWavecrux": {
     "description": "Button label that dispatches the active waveform file to WaveCrux via the CXP cross-product cross-probe protocol."
   },
@@ -675,15 +675,9 @@
   "@inspectorActionDebugInWavecruxTooltip": {
     "description": "Tooltip on the Debug in WaveCrux button explaining the prerequisite of having WaveCrux running."
   },
-  "debugInWavecruxDispatched": "WaveCrux({peerId})로 전송했습니다.",
+  "debugInWavecruxDispatched": "WaveCrux에서 열었습니다.",
   "@debugInWavecruxDispatched": {
-    "description": "Snackbar shown after a successful Debug in WaveCrux dispatch. peerId identifies which WaveCrux peer received the request.",
-    "placeholders": {
-      "peerId": {
-        "type": "String",
-        "example": "wavecrux-12345-1700000000000"
-      }
-    }
+    "description": "Shown after a successful Open in WaveCrux hand-off: the suite's one success sentence for every hand-off to another product."
   },
   "debugInWavecruxNoPeer": "WaveCrux에 연결되지 않았습니다. 이 컴퓨터에서 WaveCrux를 실행한 후 다시 시도하세요.",
   "@debugInWavecruxNoPeer": {
@@ -697,7 +691,7 @@
   "@debugInWavecruxNoWaveform": {
     "description": "Snackbar shown when the selected test result has no waveform path attached."
   },
-  "debugInWavecruxWaveformMissing": "이 테스트의 파형이 더 이상 디스크에 없습니다. 실행 후 정리되었습니다. 테스트를 다시 실행하여 파형을 재생성한 후 WaveCrux에서 디버깅하세요.",
+  "debugInWavecruxWaveformMissing": "이 테스트의 파형이 더 이상 디스크에 없습니다. 실행 후 정리되었습니다. 테스트를 다시 실행하여 파형을 재생성한 후 WaveCrux에서 여세요.",
   "@debugInWavecruxWaveformMissing": {
     "description": "Snackbar shown when the selected test result has a waveform path but the file no longer exists on disk."
   },
@@ -793,7 +787,7 @@
   "@inspectorTrendEmpty": {
     "description": "Placeholder under the trend heading when this test has no historical runs."
   },
-  "logViewerTitle": "로그 — {testId}",
+  "logViewerTitle": "로그: {testId}",
   "@logViewerTitle": {
     "description": "Title of the built-in log viewer dialog.",
     "placeholders": {
@@ -1175,7 +1169,7 @@
   "@diagnosticsTrendSchemaSection": {
     "description": "App Diagnostics dialog section: what the trend database records about its own schema (schema_meta and the migration ledger)."
   },
-  "diagnosticsTrendSchemaUnrecorded": "기록 없음 — 이 데이터베이스는 스키마 v4 이전에 작성되었습니다.",
+  "diagnosticsTrendSchemaUnrecorded": "기록 없음: 이 데이터베이스는 스키마 v4 이전에 작성되었습니다.",
   "@diagnosticsTrendSchemaUnrecorded": {
     "description": "Shown in the App Diagnostics dialog's trend-schema section when the database was written before schema v4 and therefore records nothing about itself. Not an error."
   },
@@ -1217,7 +1211,7 @@
   "@diagnosticsTrendSchemaLedger": {
     "description": "App Diagnostics: label introducing the list of recent migration-ledger rows."
   },
-  "diagnosticsTrendSchemaLedgerRow": "v{version} · {when} · {appVersion} — {description}",
+  "diagnosticsTrendSchemaLedgerRow": "v{version} · {when} · {appVersion}: {description}",
   "@diagnosticsTrendSchemaLedgerRow": {
     "description": "App Diagnostics: one migration-ledger row. {version} = schema version produced, {when} = ISO 8601 UTC timestamp or the localized unknown label, {appVersion} = app version or the localized unknown label, {description} = the migration's own description.",
     "placeholders": {
@@ -1399,11 +1393,11 @@
       }
     }
   },
-  "webDashboardReadOnlyBanner": "읽기 전용 보기 — 내보낸 회귀 결과",
+  "webDashboardReadOnlyBanner": "읽기 전용 보기: 내보낸 회귀 결과",
   "@webDashboardReadOnlyBanner": {
     "description": "Banner shown at the top of the web dashboard explaining it is a static export."
   },
-  "webInspectorTitle": "테스트 상세 — {testId}",
+  "webInspectorTitle": "테스트 상세: {testId}",
   "@webInspectorTitle": {
     "description": "Title of the web dashboard's inspector dialog when a test row is selected.",
     "placeholders": {
@@ -1685,7 +1679,7 @@
       }
     }
   },
-  "emptyCanvasSuiteFooter": "EDACrux 제품군의 일원 — edacrux.app",
+  "emptyCanvasSuiteFooter": "EDACrux 제품군의 일원: edacrux.app",
   "@emptyCanvasSuiteFooter": {
     "description": "Suite-membership line at the foot of the empty-canvas (welcome) screen. The whole line is a link to the EDACrux suite site. \"edacrux.app\" must appear verbatim — the widget splits the sentence around it to underline the domain — but a translation that drops it still renders and is still followable, just without an underlined segment. \"EDACrux\" is one word and is never translated."
   },
@@ -1822,7 +1816,7 @@
   "@workspaceResetConfirmTitle": {
     "description": "Title of the confirmation dialog shown before File > Reset Workspace empties every open tab."
   },
-  "workspaceResetConfirmBody": "열려 있는 모든 탭이 닫히고 레이아웃이 기본값으로 돌아갑니다. 실행을 취소할 수 없지만 프로젝트 파일은 디스크에 그대로 남아 있습니다.",
+  "workspaceResetConfirmBody": "열려 있는 모든 탭이 닫히고 자동 저장된 워크스페이스가 빈 워크스페이스로 대체됩니다. 이 작업은 취소할 수 없습니다. 프로젝트 파일은 디스크에 그대로 남아 있습니다.",
   "@workspaceResetConfirmBody": {
     "description": "Body text of the confirmation dialog shown before File > Reset Workspace."
   },
@@ -1871,8 +1865,8 @@
   "@tierBadgeEnterpriseSemantic": {
     "description": "Accessibility / screen reader label expanding the abbreviated ENT tier badge."
   },
-  "editionMenuLine": "{edition} 에디션 — {identity}",
-  "editionMenuLineOrganization": "{edition} 에디션 — 조직에서 라이선스를 부여함",
+  "editionMenuLine": "{edition} 에디션: {identity}",
+  "editionMenuLineOrganization": "{edition} 에디션: 조직에서 라이선스를 부여함",
   "editionNameEducational": "교육용",
   "editionNamePro": "Pro",
   "editionNameEnterprise": "Enterprise",
@@ -1994,12 +1988,13 @@
       }
     }
   },
-  "snackActionRequiresPro": "{action}은(는) SimCrux Pro가 필요합니다.",
-  "@snackActionRequiresPro": {
-    "description": "Snackbar shown when a Pro-tier action is invoked in an open-core build with no Pro overlay installed.",
+  "snackFeatureRequiresPro": "“{feature}”에는 SimCrux Pro가 필요합니다.",
+  "@snackFeatureRequiresPro": {
+    "description": "Shown when a Pro-tier action is invoked in an open-core build with no Pro overlay installed. {feature} is the action's label as the menu shows it, without a trailing ellipsis; the quotation marks follow the locale.",
     "placeholders": {
-      "action": {
-        "type": "String"
+      "feature": {
+        "type": "String",
+        "example": "Signed Coverage Report"
       }
     }
   },
@@ -2185,7 +2180,7 @@
   "@issueReporterCancelButton": {
     "description": "Button that dismisses the beta issue reporter without filing an issue."
   },
-  "issueReporterOpenedToast": "GitHub 이슈가 열렸습니다 — 클립보드에서 보고서를 본문에 붙여넣으세요.",
+  "issueReporterOpenedToast": "GitHub 이슈가 열렸습니다. 클립보드에서 보고서를 본문에 붙여넣으세요.",
   "@issueReporterOpenedToast": {
     "description": "Snackbar shown after submitting when the report body did not fit in the GitHub URL and must be pasted from the clipboard."
   },
@@ -2315,6 +2310,7 @@
   "actionOpenTabDiagnostics": "탭 진단…",
   "actionOpenAppDiagnostics": "앱 진단…",
   "statusBarBusyRegression": "회귀 테스트 실행 중",
+  "statusBarCountSegment": "{label}: {count}",
   "statusBarNoConfig": "열린 구성 없음",
   "dockTabDetails": "세부 정보",
   "dockTabCrossProbe": "크로스 프로브",
@@ -3986,10 +3982,11 @@
   "@diagnosticsTabRowFlowTools": {
     "description": "Tab Diagnostics row: the tool versions the run states."
   },
-  "inspectorActionShowInNetcrux": "NetCrux에서 표시",
+  "inspectorActionShowInNetcrux": "NetCrux에서 열기",
   "inspectorActionShowInNetcruxTooltip": "실패한 속성이 읽는 신호를 NetCrux에서 선택하고 그 신호를 구동하는 로직을 표시합니다. 이 컴퓨터에서 NetCrux가 실행 중이어야 합니다.",
+  "handoffOpenedInProduct": "{product}에서 열었습니다.",
   "inspectorShowInNetcruxNoneInDesign": "이 속성이 읽는 신호({signals})가 NetCrux에서 열린 설계에 없습니다. 형식 검증에만 선언된 신호(ifdef FORMAL 안)는 NetCrux가 만드는 넷리스트에 포함되지 않습니다.",
-  "inspectorActionDebugPartitionInWavecrux": "WaveCrux에서 {partition} 디버그",
+  "inspectorActionDebugPartitionInWavecrux": "WaveCrux에서 {partition} 열기",
   "flowPathOpenStatement": "편집기에서 구문 열기",
   "flowPathNoStatement": "이 경로에 대해 알려진 소스 구문이 없습니다.",
   "flowPathStatementNotInProject": "구문의 파일이 이 프로젝트에 없으므로 열지 않았습니다.",

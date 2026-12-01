@@ -17,7 +17,7 @@ import 'package:simcrux/core/shortcuts/simcrux_action.dart';
 ///
 /// ## Canonical group order
 ///
-/// - **File** — Open/Import | Projects | Close
+/// - **File** — Open/Import | Projects | Export | Close | Reset
 /// - **View** — Command Palette | Panels | Result views | Panes | Appearance
 /// - **Navigate** — (empty until the focus actions ship)
 /// - **Search** — Find | Find across projects
@@ -55,6 +55,9 @@ const CruxMenuLayout<SimcruxAction> kMenuLayout = {
       SimcruxAction.clearRecentProjects,
       SimcruxAction.pinActiveProject,
     ],
+    // Export writes the active run's results to files: a File command, in
+    // the suite's File order (Open/Import | Projects | Export | Close).
+    [SimcruxAction.exportResults],
     // Close Tab (Cmd/Ctrl+W) leads the close group, mirroring WaveCrux
     // and LintCrux (suite keyboard-parity pass). SimCrux tabs *are*
     // projects, so Close Project closes the same active tab under its
@@ -162,11 +165,6 @@ const CruxMenuLayout<SimcruxAction> kMenuLayout = {
       SimcruxAction.dispatchPrAnnotations,
       SimcruxAction.configurePrAnnotationTarget,
     ],
-    // Export sits on its own: it consumes the run rather than analysing it,
-    // and it is the only open-core entry among the result-consuming groups.
-    // Not in File — this menu table exists because verbs kept accreting
-    // there, and "export" is a verb over the active run, not a file command.
-    [SimcruxAction.exportResults],
     [
       SimcruxAction.openPluginManager,
       SimcruxAction.reloadPlugins,

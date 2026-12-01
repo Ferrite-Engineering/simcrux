@@ -400,7 +400,7 @@ enum SimcruxAction implements CruxAction {
   /// Pro-tier feature; dispatched through the
   /// `pluginManagerOpenerProvider` seam. The Pro overlay's opener
   /// opens the Settings dialog whose Plugins section (contributed
-  /// via `extraSettingsSectionsProvider`) renders `SimCruxFeatureTierBadge`
+  /// via `extraSettingsCategoriesProvider`) renders `SimCruxFeatureTierBadge`
   /// and gates on `proFeatureUnlocked`. Open-core builds surface the
   /// Pro-gated snackbar (the opener default is null).
   openPluginManager,
@@ -592,6 +592,9 @@ enum SimcruxAction implements CruxAction {
       case SimcruxAction.closeAllProjects:
       case SimcruxAction.closeAllTabs:
       case SimcruxAction.resetWorkspace:
+      // Export writes files, so it is a File command, between the projects
+      // and the close group, as in NetCrux and LintCrux.
+      case SimcruxAction.exportResults:
         return ActionCategory.file;
       // Quit lives in the "App" category so it renders at the top of the
       // macOS application menu (the menu labelled with the app name), as
@@ -657,7 +660,6 @@ enum SimcruxAction implements CruxAction {
       case SimcruxAction.configurePrAnnotationTarget:
       case SimcruxAction.openPluginManager:
       case SimcruxAction.reloadPlugins:
-      case SimcruxAction.exportResults:
       // SimCrux has no Run menu: running and handing off a flow are Tools
       // verbs, beside Run Regression.
       case SimcruxAction.runFlowEntry:

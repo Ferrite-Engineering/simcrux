@@ -35,7 +35,6 @@ import 'package:simcrux/features/dashboard/providers/regression_runner.dart';
 import 'package:simcrux/features/dashboard/providers/seed_failure_heatmap_opener.dart';
 import 'package:simcrux/features/diagnostics/widgets/app_diagnostics_dialog.dart';
 import 'package:simcrux/features/diagnostics/widgets/tab_diagnostics_drawer.dart';
-import 'package:simcrux/features/dialogs/confirm_dialog.dart';
 import 'package:simcrux/features/export/export_results_flow.dart';
 import 'package:simcrux/features/flaky_detection/providers/flaky_tests_panel_opener.dart';
 import 'package:simcrux/features/flow/flow_actions.dart';
@@ -872,8 +871,11 @@ class SimcruxActionHandlers {
   ) async {
     if (context == null || !context.mounted) return;
     final l10n = L10N.of(context);
-    final confirmed = await showConfirmDialog(
-      context: context,
+    final confirmed = await confirmCruxDestructiveAction(
+      context,
+      dialogKey: const Key('confirmDialog'),
+      cancelKey: const Key('confirmDialogCancel'),
+      confirmKey: const Key('confirmDialogConfirm'),
       title: l10n.closeAllTabsConfirmTitle,
       body: l10n.closeAllTabsConfirmBody,
       cancelLabel: l10n.closeAllTabsConfirmCancel,
@@ -901,8 +903,11 @@ class SimcruxActionHandlers {
   ) async {
     if (context == null || !context.mounted) return;
     final l10n = L10N.of(context);
-    final confirmed = await showConfirmDialog(
-      context: context,
+    final confirmed = await confirmCruxDestructiveAction(
+      context,
+      dialogKey: const Key('confirmDialog'),
+      cancelKey: const Key('confirmDialogCancel'),
+      confirmKey: const Key('confirmDialogConfirm'),
       title: l10n.workspaceResetConfirmTitle,
       body: l10n.workspaceResetConfirmBody,
       cancelLabel: l10n.workspaceResetConfirmCancel,
@@ -1221,8 +1226,24 @@ class SimcruxActionHandlers {
       context,
       action.requiredTier == LicenseTier.openCore
           ? l10n.snackActionUnavailableInThisBuild(label)
-          : l10n.snackActionRequiresPro(label),
+          : l10n.snackFeatureRequiresPro(featureNameInProse(label)),
     );
+  }
+
+  /// [label] as it reads quoted in a sentence: a menu label's trailing
+  /// ellipsis ("Signed Coverage Report…") means "more to come" on the
+  /// control and is noise in prose, so it is dropped, as the shared upgrade
+  /// dialog drops it.
+  @visibleForTesting
+  static String featureNameInProse(String label) {
+    final trimmed = label.trimRight();
+    if (trimmed.endsWith('…')) {
+      return trimmed.substring(0, trimmed.length - 1).trimRight();
+    }
+    if (trimmed.endsWith('...')) {
+      return trimmed.substring(0, trimmed.length - 3).trimRight();
+    }
+    return trimmed;
   }
 
   // There is deliberately no "not available yet" snack helper: every

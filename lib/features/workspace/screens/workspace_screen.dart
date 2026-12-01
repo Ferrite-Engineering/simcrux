@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_window_chrome/crux_window_chrome.dart'
+    show windowChromeLeftResizeEdge;
 import 'package:crux_workspace/crux_workspace.dart' as crux;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,6 +83,9 @@ class WorkspaceScreen extends ConsumerWidget {
                   // dead buttons that no-op on click (the strip is already
                   // fully visible).
                   autoHideScrollChevrons: true,
+                  // The first tab clears the window's left resize edge on a
+                  // custom-chrome desktop, as in the other three products.
+                  tabBarLeadingInset: windowChromeLeftResizeEdge,
                   // Full-path hover tooltip + monospace context-menu header +
                   // "Reveal in Finder/Explorer/Files" (suite tab-bar canon).
                   tabFilePath: (tab) => tab.payload.configPath.isEmpty

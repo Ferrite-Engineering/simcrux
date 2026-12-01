@@ -8,12 +8,14 @@ import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/remote/services/cross_probe_attempts.dart';
+import 'package:simcrux/l10n/generated/app_localizations.dart';
 
 /// Sends [selection] to the running [productName], for a product's own
-/// labelled button ("Show in NetCrux") rather than the "Cross-probe to"
-/// menu: with one window it sends at once; with several it opens a menu of
-/// windows at [anchor]; with none it says what to start. Every send reports
-/// its outcome.
+/// labelled hand-off button ("Open in NetCrux") rather than the "Cross-probe
+/// to" menu: with one window it sends at once; with several it opens a menu
+/// of windows at [anchor]; with none it says what to start. Every send
+/// reports its outcome; one that landed says "Opened in NetCrux.", the
+/// suite's one hand-off success sentence.
 ///
 /// [attempts] are tried in order until the product shows one (see
 /// [sendCrossProbeAttempts]); [allDeclinedReason] is what the user is told
@@ -34,6 +36,11 @@ Future<void> crossProbeToProduct(
   );
   final toSend = attempts ?? <CrossProbeSelection>[?selection];
   final strings = cruxCxpStringsOf(context, ref.read);
+  final landed = L10N
+      .of(
+        context,
+      )
+      .handoffOpenedInProduct(cruxCxpDisplayName(productName));
   CrossProbeTarget? target;
   for (final t in ref.read(crossProbeTargetsProvider)) {
     if (t.productName == productName) target = t;
@@ -54,6 +61,7 @@ Future<void> crossProbeToProduct(
       attempts: toSend,
       label: target.label,
       allDeclinedReason: allDeclinedReason,
+      landedMessage: landed,
     );
     return;
   }
@@ -80,6 +88,7 @@ Future<void> crossProbeToProduct(
               attempts: toSend,
               label: strings.instanceLabel(target!.label, i + 1),
               allDeclinedReason: allDeclinedReason,
+              landedMessage: landed,
             ),
           ),
         ),

@@ -163,9 +163,30 @@ void main() {
         expect(find.text('Skipped: 2'), findsOneWidget);
         expect(find.text('Timed out: 1'), findsOneWidget);
         expect(find.text('Error: 2'), findsOneWidget);
-        // …and a zero one still stays away.
-        expect(find.textContaining('Running'), findsOneWidget);
-        expect(find.text('Running: 0'), findsOneWidget);
+        // Running is zero-suppressed like the other optional counts: a
+        // finished run has nothing running to report.
+        expect(find.textContaining('Running'), findsNothing);
+      });
+
+      testWidgets('a count joins its name the way the locale does', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _harness(
+            const RegressionStatusBar(configPath: '/work/cpu/simcrux.yaml'),
+            locale: const Locale('zh'),
+            totals: Stream<DashboardTotals>.value(
+              DashboardTotals(
+                total: 4,
+                byStatus: const <TestStatus, int>{TestStatus.pass: 4},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        // zh separates with a full-width colon, never "label: n".
+        expect(find.textContaining('：4'), findsWidgets);
+        expect(find.textContaining(': 4'), findsNothing);
       });
     });
 

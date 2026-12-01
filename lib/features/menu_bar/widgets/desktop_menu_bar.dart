@@ -83,7 +83,7 @@ class DesktopMenuBar extends ConsumerWidget {
         ref.watch(licenseStatusProvider),
         SimCruxEditionLineStrings(l10n),
       ),
-      logo: const SimcruxIconImage(size: 18),
+      logo: const SimCruxIconImage(size: 18),
       child: child,
     );
   }

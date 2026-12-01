@@ -312,7 +312,7 @@
 - [ ] **Containment (CXP §11):** a `request_open_source` path, a `request_open_artifact` record or path hint, or a highlight's `crux.design_id` fallback that lies outside the directories the user has opened (every tab's config directory, every recent project's directory, the active config's source and include directories) acks honored:false with a reason that never repeats the path, and no editor opens — `[Coverage: AUTOMATED — inbound_request_handler_test.dart "CXP §11 containment" group (the handler's own check, mutation-verified), simcrux_cxp_conformance_test.dart (refused through the production binding), cxp_open_artifact_test.dart, cxp_workspace_link_test.dart (the roots)]`
 - [ ] **Peer auth:** a peer whose `hello` does not carry the token SimCrux published in its discovery manifest is refused `unauthorized` — `[Coverage: AUTOMATED — crux_cxp_ui cxp_lifecycle_test.dart, simcrux_cxp_conformance_test.dart]`
 
-### "Debug in WaveCrux" originator flow
+### "Open in WaveCrux" originator flow
 - [ ] Button appears on selected test result rows; tooltip explains WaveCrux must be running — `[Coverage: MANUAL — visual]`
 - [ ] Click with connected WaveCrux peer → snackbar "Sent to WaveCrux (<peerId>)." + WaveCrux opens the waveform — `[Coverage: PARTIAL — dispatcher logic AUTOMATED; WaveCrux opens-waveform MANUAL]`
 - [ ] `NotifySelection` carrying `simcrux.suggested_signals` metadata precedes the `RequestHighlight` — `[Coverage: AUTOMATED — debug_in_wavecrux_dispatcher_test.dart]`
@@ -338,7 +338,7 @@
 - [ ] A recent-projects list saved by an older build (a JSON string) is read on first launch and survives later settings changes — `[Coverage: AUTOMATED — app_settings_provider_test.dart, simcrux_settings_codec_test.dart]`
 
 ### Cross-suite end-to-end
-- [ ] With SimCrux + WaveCrux running, a failing-test "Debug in WaveCrux" opens the .vcd in WaveCrux and the cursor lands on a sensible default — `[Coverage: MANUAL — two running apps]`
+- [ ] With SimCrux + WaveCrux running, a failing-test "Open in WaveCrux" opens the .vcd in WaveCrux and the cursor lands on a sensible default — `[Coverage: MANUAL — two running apps]`
 
 ## Pro re-run + heatmap seams
 
@@ -351,7 +351,7 @@
 ### Action toolbar (§8.3.1) + `extraDashboardActionsProvider` (open-core)
 - [ ] `SimcruxToolbar` shows the curated open-core buttons (Run / Stop / Re-run Selected / Search) at the top of the dashboard; each dispatches the same action as its menu/palette equivalent (tooltips = localized action labels); scrolls horizontally when narrow — `[Coverage: WIDGET — simcrux_toolbar_test.dart]` + `[Coverage: MANUAL]` (Run actually starts a regression)
 - [ ] **Re-run Selected runs exactly one test** on a multi-suite project — not the selected test plus every other suite — and a subsequent plain Run Regression still runs the full config (`activeConfigProvider` was never narrowed) — `[Coverage: WIDGET — simcrux_action_handlers_test.dart]` + `[Coverage: MANUAL]` (real simulator)
-- [ ] **Close All Tabs confirms first**: the dialog appears; Cancel and barrier-dismiss both leave every tab open; Confirm closes every open workspace tab; no registry involvement, no PRO badge; dialog copy translated in all five ARB files — `[Coverage: WIDGET — simcrux_action_handlers_test.dart, confirm_dialog_test.dart]`
+- [ ] **Close All Tabs confirms first**: the dialog appears; Cancel and barrier-dismiss both leave every tab open; Confirm closes every open workspace tab; no registry involvement, no PRO badge; dialog copy translated in all five ARB files — `[Coverage: WIDGET — simcrux_action_handlers_test.dart; the dialog is crux-shared's confirmCruxDestructiveAction]`
 - [ ] **No silent no-ops**: Run / Stop / Re-run Selected / Close Project / Close All Tabs with no project open each show the "no project is open" snack; Re-run Selected with no selection shows the "no test is selected" snack — `[Coverage: WIDGET — simcrux_action_handlers_test.dart]`
 - [ ] **Snacks match badges**: an absent opener produces "requires SimCrux Pro"; the Pro-tier multi-project actions (`switchProject`, `reopenRecentProject`, `closeAllProjects`) each render a PRO badge **and** show the Pro-gated snack — no action shows an info snack that contradicts its badge — `[Coverage: WIDGET — simcrux_action_handlers_test.dart, simcrux_action_test.dart]`
 - [ ] `extraDashboardActionsProvider` default returns an empty list (open-core toolbar shows only the four general buttons) — `[Coverage: AUTOMATED — dashboard_actions_extensions_test.dart]`
@@ -819,7 +819,7 @@ Tests: `test/domain/models/sby_outcome_test.dart`,
 
 See VERIFICATION_GUIDE.md §18.7. `riscvStreamCoordinateFor` turns a
 `TestResult` into the optional `coordinate` payload field CXP §9.9
-(`https://edacrux.app/cxp#sec-9-9`) defines, so "Debug in WaveCrux" can say
+(`https://edacrux.app/cxp#sec-9-9`) defines, so "Open in WaveCrux" can say
 *open this trace **at step 7***. Pure, and ungated. `RiscvResultKind` is the
 open-core home of the compatibility and formal row discriminators, which the
 Pro rollups delegate to.
@@ -1161,7 +1161,7 @@ flutter build windows --release --dart-define=TELEMETRY_DEV=true   # or: build l
 - [ ] Settings > Engines > Formal tools > Check formal tools lists every tool in words, Verific yes or no, and per-platform advice for what is missing — `[Coverage: WIDGET]` (`settings_formal_tools_check_test.dart`, `formal_toolchain_probe_test.dart`)
 - [ ] The probe finds every tool of a real OSS CAD Suite beside its `sby`, without Verific, and an imported corpus job file loads and runs to every expected verdict — `[Coverage: INTEGRATION — needs OSS CAD Suite]` (`formal_toolchain_probe_live_test.dart`)
 - [ ] The Verdict column renders every bucket at Open Core with the beta period off: a BMC pass is "Proved over N steps", never a bare "Proved"; Inconclusive is never error red; the verdict is in the row's spoken label — `[Coverage: WIDGET]` (`dashboard_formal_verdict_test.dart`)
-- [ ] An `sby` row's counterexample goes to WaveCrux as a `source` element through Cross-probe Selection, and Debug in WaveCrux records `origin: formal` — `[Coverage: UNIT]` (`formal_handoff_test.dart`)
+- [ ] An `sby` row's counterexample goes to WaveCrux as a `source` element through Cross-probe Selection, and Open in WaveCrux records `origin: formal` — `[Coverage: UNIT]` (`formal_handoff_test.dart`)
 - [ ] `formal.run.completed` (per run per tool, mode and engine, six properties), `formal.assertions.disabled` and `formal.import.completed` are recorded on the real paths and match the catalog — `[Coverage: UNIT]` (`formal_events_test.dart`, `telemetry_catalog_conformance_test.dart`)
 - [ ] View > Formal Properties… is a Pro action that answers "requires SimCrux Pro" in open core; the four formal opener seams are null at every tier — `[Coverage: UNIT]` (`simcrux_action_handlers_test.dart`, `formal_openers_test.dart`)
 - [ ] The engine canary is capped at 60 minutes, runs monthly and on dispatch on a pinned OSS CAD Suite from 2026-10-21 or newer, and fails on a missing tool — `[Coverage: UNIT]` (`workflow_timeout_guard_test.dart`); green on dispatch — `[Coverage: CI]` (`engine-canary.yml`)
@@ -1206,7 +1206,7 @@ flutter build windows --release --dart-define=TELEMETRY_DEV=true   # or: build l
 - [ ] The corpus is the one WaveCrux pins: 27 traces, the same FNV-1a digest — `[Coverage: UNIT]` (`formal_stream_coordinate_test.dart`)
 - [ ] The row selection offers the trace as `source`, never a `signal`, with `formal.property_kind` and the label; WaveCrux receives the trace — `[Coverage: UNIT]` (`formal_handoff_test.dart`), `[Coverage: INTEGRATION]` (`simcrux_cxp_conformance_test.dart`)
 - [ ] One "Debug `<partition>` in WaveCrux" per failing EQY partition, `sub_id` the partition, the step from its own summary or none; gold and gate scopes on every EQY hand-off — `[Coverage: UNIT]` (`formal_stream_coordinate_test.dart`, `eqy_workdir_reader_test.dart`), `[Coverage: WIDGET]` (`inspector_actions_test.dart`)
-- [ ] Show in NetCrux sends each signal the failing property reads, nearest first, with the `formal.` keys, until NetCrux shows one, then the property; the property alone when no signal is known; when NetCrux has none of the signals (one declared under `ifdef FORMAL` is not in its design) the message says so; free, no badge — `[Coverage: UNIT]` (`formal_handoff_test.dart`), `[Coverage: WIDGET]` (`inspector_actions_test.dart`, `cross_probe_attempts_test.dart`)
+- [ ] Open in NetCrux sends each signal the failing property reads, nearest first, with the `formal.` keys, until NetCrux shows one, then the property; the property alone when no signal is known; when NetCrux has none of the signals (one declared under `ifdef FORMAL` is not in its design) the message says so; free, no badge — `[Coverage: UNIT]` (`formal_handoff_test.dart`), `[Coverage: WIDGET]` (`inspector_actions_test.dart`, `cross_probe_attempts_test.dart`)
 - [ ] What each property reads, from the RTL: through `$past`, stopping at registers, never the clock or an internal name — `[Coverage: UNIT]` (`pretrace_detector_test.dart`)
 - [ ] A peer's signal with its design filters the formal rows to the properties that read it, shown as a chip under Cross-probe and cleared by Clear filters; without a design the test-name filter applies — `[Coverage: UNIT]` (`cxp_receive_filters_test.dart`, `dashboard_providers_test.dart`)
 - [ ] Two separately signed copies of SimCrux (a second bundle identifier, re-signed) see and cross-probe each other — `[Coverage: MANUAL]` (guide §26.12)

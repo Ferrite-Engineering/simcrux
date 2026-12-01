@@ -71,7 +71,7 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Test details — axi/burst'), findsOneWidget);
+      expect(find.text('Test details: axi/burst'), findsOneWidget);
       expect(find.text('Status'), findsOneWidget);
       expect(find.byType(WebStatusChip), findsOneWidget);
       expect(find.text('Runtime'), findsOneWidget);

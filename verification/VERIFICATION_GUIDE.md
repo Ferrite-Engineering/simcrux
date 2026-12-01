@@ -1163,9 +1163,9 @@ The combined process count across tabs is `[Coverage: MANUAL]`.
 
 ## 7. Cross-Probing & CXP Integration
 
-CXP is the suite-wide cross-product cross-probe protocol shipped in the `crux_cxp` package under `crux-shared` and specified at `https://edacrux.app/cxp`. SimCrux is one of the four reference implementations. The implementation lives entirely in open-core; receivers and the "Debug in WaveCrux" originator both ride the v1 message vocabulary.
+CXP is the suite-wide cross-product cross-probe protocol shipped in the `crux_cxp` package under `crux-shared` and specified at `https://edacrux.app/cxp`. SimCrux is one of the four reference implementations. The implementation lives entirely in open-core; receivers and the "Open in WaveCrux" originator both ride the v1 message vocabulary.
 
-**Design constraint — v1 vocabulary only.** v1 CXP does not define a `request_open_waveform` message kind. SimCrux's "Debug in WaveCrux" flow models the waveform-open semantics through `ElementKind.source` with a waveform file extension (`.vcd` / `.fst` / `.ghw` / `.wavecrux`); receivers disambiguate via `SimCruxNameResolver.looksLikeWaveformPath`. The original-design custom messages (`notify_test_failed`, `request_filter_to_test`, `request_filter_to_failures_in`, `request_open_waveform`) are not part of CXP v1 and are not implemented.
+**Design constraint — v1 vocabulary only.** v1 CXP does not define a `request_open_waveform` message kind. SimCrux's "Open in WaveCrux" flow models the waveform-open semantics through `ElementKind.source` with a waveform file extension (`.vcd` / `.fst` / `.ghw` / `.wavecrux`); receivers disambiguate via `SimCruxNameResolver.looksLikeWaveformPath`. The original-design custom messages (`notify_test_failed`, `request_filter_to_test`, `request_filter_to_failures_in`, `request_open_waveform`) are not part of CXP v1 and are not implemented.
 
 ### 7.1 CXP server lifecycle
 
@@ -1216,7 +1216,7 @@ CXP is the suite-wide cross-product cross-probe protocol shipped in the `crux_cx
 3. Choose a product. The row is sent to it: WaveCrux receives the waveform the test captured (when it did; otherwise the test as a scope), NetCrux and LintCrux the test as a scope. A toast reports the outcome.
 4. Select a test and press Cmd/Ctrl+Shift+Enter (or View → Cross-probe Selection…, or the command palette). With one peer running the test is sent at once; with several, the same target menu opens. With nothing selected, the server off, or no peer running, a toast says which; the command never does nothing silently.
 5. With a text field focused (the search box, a settings field), Cmd/Ctrl+Shift+Enter belongs to the field and sends nothing.
-6. "Debug in WaveCrux" in the inspector is unchanged (§7.6).
+6. "Open in WaveCrux" in the inspector is unchanged (§7.6).
 
 **Tier-gate scenarios.** Free on every tier and in every beta state: the menu item, the command and the panel's send carry no badge and never show an upgrade dialog.
 
@@ -1280,21 +1280,21 @@ Every mutation targets the ACTIVE tab's provider scope (the handler resolves the
 
 **Automation assessment.** Both paths covered by stub-launcher tests in `inbound_request_handler_test.dart` and `simcrux_cxp_conformance_test.dart`. Containment: the "CXP §11 containment" group in `inbound_request_handler_test.dart` (the handler's own check on open-source, open-artifact record and hint, and the highlight fallback; mutation-verified), the conformance suite's outside-path case (the production binding's floor on a real runtime), `cxp_open_artifact_test.dart` (a project open held to the floor, an editor launch to the roots), and `cxp_workspace_link_test.dart` (the roots, and that the store carries the rooted rule while the binding carries the floor). Peer auth: the shared runtime's lifecycle test in `crux-shared/packages/crux_cxp_ui/test/cxp_lifecycle_test.dart` and the conformance suite's token case. Acknowledgement and attention: `inbound_request_handler_test.dart` ("acknowledgement and attention belong to the runtime": exactly one ack per request, one dock bounce per honoured request, none for a refusal or with "Request attention" off). Manual sign-off recommended for the actual editor handoff (which the stub cannot exercise), and for a real cross-probe into a design SimCrux has never opened (refused).
 
-### 7.6 "Debug in WaveCrux" originator flow
+### 7.6 "Open in WaveCrux" originator flow
 
-**The marquee cross-probe flow.** From the inspector, clicking "Debug in WaveCrux" dispatches the active test's captured waveform file to a connected WaveCrux peer via v1 vocabulary.
+**The marquee cross-probe flow.** From the inspector, clicking "Open in WaveCrux" dispatches the active test's captured waveform file to a connected WaveCrux peer via v1 vocabulary.
 
 **Setup.** Open a project, run a regression that produces a `.vcd` or `.fst` for at least one test. Launch WaveCrux on the same machine (CXP server enabled on port 54322). Open SimCrux's cross-probe panel and confirm WaveCrux appears in the peer list.
 
 **Steps & expected behavior.**
-1. Click the test result in the dashboard. The "Debug in WaveCrux" button in the inspector becomes enabled (assuming the test captured a waveform).
+1. Click the test result in the dashboard. The "Open in WaveCrux" button in the inspector becomes enabled (assuming the test captured a waveform).
 2. Click the button. Snackbar: "Sent to WaveCrux (wavecrux-<pid>-<ts>)."
 3. WaveCrux opens the waveform file and (optionally) pre-loads the suggested signals.
 4. The cross-probe panel records two outbound events: a `NotifySelection` (carrying the `simcrux.suggested_signals` metadata) and a `RequestHighlight` (the imperative open).
 
 **Edge cases.**
 - No WaveCrux connected → snackbar: "WaveCrux is not connected. Launch WaveCrux on this machine and try again." No outbound events recorded.
-- CXP disabled in settings → snackbar: "Cross-probe is disabled. Enable it in Settings > CXP Cross-Probe to use Debug in WaveCrux." No outbound events.
+- CXP disabled in settings → snackbar: "Cross-probe is disabled. Enable it in Settings > CXP Cross-Probe to use Open in WaveCrux." No outbound events.
 - Test has no captured waveform → button enabled but click produces snackbar: "This test did not capture a waveform. Re-run with waveform capture enabled."
 
 **Tier-gate scenarios.** Open-core feature; no tier gating applies. Unrestricted regardless of `kBetaPeriod`.
@@ -1372,7 +1372,7 @@ These open-core seams ship behind the Pro re-run and seed-failure-heatmap UI. Th
 
 **Re-run Selected runs exactly one test.** `reRunSelected` submits the selected `TestSpec` through `RegressionRunner.submitSpecs`, which runs precisely the specs it is handed and leaves `activeConfigProvider` untouched. The earlier implementation narrowed the *config* — shrinking only the selected test's suite — and dispatched `start()`, which flattens every suite; on a multi-suite project that ran the selected test **plus every test of every other suite** at concurrency 1, and republished the narrowed config so the next plain "Run Regression" silently ran a subset until the project was reloaded.
 
-**Close All Tabs confirms first.** `closeAllTabs` is the open-core tab-closing capability: no project registry, no pinning, no recents — it closes every open workspace tab and nothing else. The action is destructive and has no undo, so it opens a confirmation dialog (`showConfirmDialog`) before touching anything. Cancelling — or dismissing via the barrier — changes nothing. Confirming closes every tab.
+**Close All Tabs confirms first.** `closeAllTabs` is the open-core tab-closing capability: no project registry, no pinning, no recents — it closes every open workspace tab and nothing else. The action is destructive and has no undo, so it opens the suite's destructive confirmation (`confirmCruxDestructiveAction`) before touching anything. Cancelling — or dismissing via the barrier — changes nothing. Confirming closes every tab.
 
 Its registry-aware sibling `closeAllProjects` ("close all **except pinned**") is a Pro-tier action — see the tier classification below — and is verified in the Pro overlay's guide.
 
@@ -1403,7 +1403,7 @@ Its registry-aware sibling `closeAllProjects` ("close all **except pinned**") is
 - Dismissing the close-all dialog with the barrier (click outside) must behave as Cancel, never as Confirm.
 - Re-run Selected on a test whose spec is missing from the loaded config is a no-op with the "no test is selected" snack — never a full-config run.
 
-**Coverage.** `[Coverage: WIDGET]` — `test/core/shortcuts/simcrux_action_handlers_test.dart`: a table test pinned against `SimcruxAction.values` (a new action fails the test until its dispatch behaviour is declared), plus per-group behavioural tests for snack selection, the no-project snacks (4-locale sweep), the single-pane `closePane` / `moveTabToOtherPane` guards, the registry info snacks, the close-all confirm/cancel paths, and the multi-suite Re-run Selected regression (exactly one test runs; `activeConfigProvider` unchanged). `test/features/dialogs/confirm_dialog_test.dart` covers the dialog primitive including barrier dismissal and the 4-locale sweep. Step 3's cross-run "the config is still whole" check is also asserted in the widget test; `[Coverage: MANUAL]` remains for the real-simulator end-to-end.
+**Coverage.** `[Coverage: WIDGET]` — `test/core/shortcuts/simcrux_action_handlers_test.dart`: a table test pinned against `SimcruxAction.values` (a new action fails the test until its dispatch behaviour is declared), plus per-group behavioural tests for snack selection, the no-project snacks (4-locale sweep), the single-pane `closePane` / `moveTabToOtherPane` guards, the registry info snacks, the close-all confirm/cancel paths, and the multi-suite Re-run Selected regression (exactly one test runs; `activeConfigProvider` unchanged). The dialog primitive, barrier dismissal included, is crux-shared's `confirmCruxDestructiveAction` and is tested there. Step 3's cross-run "the config is still whole" check is also asserted in the widget test; `[Coverage: MANUAL]` remains for the real-simulator end-to-end.
 
 ### 8.4 `seedFailureHeatmapOpenerProvider` open-core default
 
@@ -3760,7 +3760,7 @@ formal **verdict** is open core. A build with no license, post-`kBetaPeriod`,
 still runs `riscv_formal`, still reads `sby`'s `DONE (…)` line rather than its
 exit code, still classifies every bounded proof, still records the whole
 `riscv.formal.*` metric set, and still hands the counterexample VCD to
-`TestResult.waveformPath` — which is what "Debug in WaveCrux" and the CXP
+`TestResult.waveformPath` — which is what "Open in WaveCrux" and the CXP
 producer consume, both of them open core. A proof that says a property does
 **not** hold is a correctness result, and correctness is free. Only the
 *analysis* screen — check-set
@@ -3791,7 +3791,7 @@ coverage, the proof-depth pair, the per-property table — is Pro.
 (`lib/services/remote/cxp/riscv_stream_coordinate.dart`) turns a `TestResult`
 into the optional `coordinate` payload field CXP §9.9
 (`https://edacrux.app/cxp#sec-9-9`) defines, so the
-"Debug in WaveCrux" hand-off can say *open this trace **at step 7*** rather
+"Open in WaveCrux" hand-off can say *open this trace **at step 7*** rather
 than only *open this trace*. It is pure and has no tier gate anywhere on the
 path.
 
@@ -3826,7 +3826,7 @@ there is still exactly one definition of "is this a formal row".
 
 1. Run a `mode: demo` formal project (§18.3's corpus) in an **unlicensed**
    build, post-`kBetaPeriod`. Open the inspector on the
-   `insn_sub_counterexample` row and press **Debug in WaveCrux** with a
+   `insn_sub_counterexample` row and press **Open in WaveCrux** with a
    WaveCrux peer running.
 2. In WaveCrux's cross-probe panel, confirm the received `request_highlight`
    carries a `coordinate` of `riscv.formal.trace_step`, `sequence_index` 7,
@@ -5111,7 +5111,7 @@ simulation rows last.
 `TestResult.waveformPath`, so the row's Cross-probe to submenu and
 Cross-probe Selection (Cmd/Ctrl+Shift+Enter) send it to WaveCrux as a
 `source` element, element only, as they do a simulation dump. The
-inspector's Debug in WaveCrux records `debug_in_wavecrux.used` with
+inspector's Open in WaveCrux records `debug_in_wavecrux.used` with
 `origin` `formal` (or `eqy`, or `test` for a simulation row).
 
 **The counters.** At the end of a run (the GUI runner and the desktop
@@ -5526,13 +5526,13 @@ values. The partition explorer is a separate Pro screen.
 | Both registries, the sub-command, the importer's callers | `[Coverage: UNIT]` | `test/static/eqy_driver_reachability_test.dart` |
 | Every corpus run, the VHDL gold through a real `ghdl --synth`, and the import-load-run round trip against a real eqy | `[Coverage: INTEGRATION — needs OSS CAD Suite]` | `test/integration/eqy_driver_live_test.dart` |
 
-### 26.12 Formal cross-probes: the counterexample step, Show in NetCrux, and the property filter
+### 26.12 Formal cross-probes: the counterexample step, Open in NetCrux, and the property filter
 
 **What it covers.** What a formal row sends a peer, and what a peer's signal
 does to the formal rows. Everything here is free on every tier, and no send or
 receive surface carries a badge.
 
-- **A counterexample lands on its step.** "Debug in WaveCrux", the row menu's
+- **A counterexample lands on its step.** "Open in WaveCrux", the row menu's
   "Cross-probe to" and Cross-probe Selection (Cmd/Ctrl+Shift+Enter) send a
   formal row's trace as a `source` element. With it goes the
   `formal.trace_step` coordinate (CXP 9.9.3): the step the solver reported
@@ -5553,7 +5553,7 @@ receive surface carries a badge.
   summary states none is sent with no coordinate. Every EQY hand-off carries
   `formal.eqy.gold_scope` `gold` and `formal.eqy.gate_scope` `gate`, the
   scopes EQY gives the two designs in its miter.
-- **Show in NetCrux.** A row with a failing property offers it in the
+- **Open in NetCrux.** A row with a failing property offers it in the
   inspector. A cross-probe carries one element and SimCrux cannot see which
   signals NetCrux's design has, so it tries them in turn. It sends each signal
   the property reads, nearest first, as a `signal` with `formal.property_kind`
@@ -5584,13 +5584,13 @@ this app and of WaveCrux and NetCrux 1.2, an OSS CAD Suite, and the corpus's
 
 **Expected behaviour.**
 
-1. Run `prove_bug`; select the row; Debug in WaveCrux. WaveCrux opens the
+1. Run `prove_bug`; select the row; Open in WaveCrux. WaveCrux opens the
    trace with its cursor at step 6, where `f_wait` is 3 one step before.
 2. Run `alu_fail.eqy`; the inspector offers "Debug alu.z in WaveCrux" and
    "Debug alu.r in WaveCrux". The first lands on step 1 with gold and gate
    grouped; the second opens its trace at the start, because its summary
    states no step.
-3. On `prove_bug`, Show in NetCrux: `f_wait` is declared under
+3. On `prove_bug`, Open in NetCrux: `f_wait` is declared under
    `` `ifdef FORMAL ``, so NetCrux, which elaborates without `FORMAL`, has no
    `f_wait` and declines it. SimCrux then sends the next signal the property
    reads, if it recorded one (the reset `rst`, for example), and NetCrux
@@ -5620,11 +5620,11 @@ what its Pro cone needs.
 | Test | Coverage | File |
 |---|---|---|
 | The coordinate on the corpus: the hand-expected step, which the trace's own `smt_step` counts to; no step, another trace, multiclock, demo; EQY `sub_id`, partition traces, gold and gate; the corpus digest WaveCrux pins | `[Coverage: UNIT]` | `test/services/remote/cxp/formal_stream_coordinate_test.dart` |
-| The row selection (coordinate, keys, no signal, WaveCrux gets the trace) and Show in NetCrux (each signal in turn, property last or alone) | `[Coverage: UNIT]` | `test/features/remote/services/formal_handoff_test.dart` |
+| The row selection (coordinate, keys, no signal, WaveCrux gets the trace) and Open in NetCrux (each signal in turn, property last or alone) | `[Coverage: UNIT]` | `test/features/remote/services/formal_handoff_test.dart` |
 | What each property reads, from the RTL | `[Coverage: UNIT]` | `test/services/formal/pretrace_detector_test.dart` |
 | The partition step from its summary | `[Coverage: UNIT]` | `test/services/formal/eqy_workdir_reader_test.dart` |
 | `multiclock on` per task | `[Coverage: UNIT]` | `test/domain/models/sby_script_test.dart` |
-| The inspector's partition hand-offs and Show in NetCrux, including a signal NetCrux declines because it exists only under `ifdef FORMAL` | `[Coverage: WIDGET]` | `test/features/inspector/widgets/inspector_actions_test.dart` |
+| The inspector's partition hand-offs and Open in NetCrux, including a signal NetCrux declines because it exists only under `ifdef FORMAL` | `[Coverage: WIDGET]` | `test/features/inspector/widgets/inspector_actions_test.dart` |
 | Trying selections in turn: the first shown ends it, a decline moves on, all declined says why, a gate that refuses stops it | `[Coverage: WIDGET]` | `test/features/remote/services/cross_probe_attempts_test.dart` |
 | The receive filter, and the legacy filter without a design | `[Coverage: UNIT]` | `test/features/remote/providers/cxp_receive_filters_test.dart`, `test/features/dashboard/providers/dashboard_providers_test.dart` |
 | A counterexample crossing two shared runtimes | `[Coverage: INTEGRATION]` | `test/integration/remote/simcrux_cxp_conformance_test.dart` |

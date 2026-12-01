@@ -6,6 +6,7 @@ import 'package:crux_toolbar/crux_toolbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/core/shortcuts/action_category.dart';
+import 'package:simcrux/core/shortcuts/action_tier_label.dart';
 import 'package:simcrux/core/shortcuts/shortcut_bindings_provider.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action_context.dart';
@@ -56,26 +57,30 @@ class SimcruxToolbar extends ConsumerWidget {
     final crossProbeVisible = ref.watch(crossProbeShowingProvider);
     final peerCount = ref.watch(cruxCxpConnectedPeerCountProvider);
     final extraActions = ref.watch(extraDashboardActionsProvider);
+    // A button's tooltip names its tier as the menu does (" (PRO)"), so a
+    // gated action never reads as free.
+    String tip(SimcruxAction action, String label) =>
+        label + tierLabelSuffix(action.requiredTier, l10n);
 
     return CruxToolbar<SimcruxAction>(
       common: [
         CruxToolbarButtonItem(
           action: SimcruxAction.openProject,
           icon: Icons.folder_open_outlined,
-          tooltip: l10n.actionOpenProject,
+          tooltip: tip(SimcruxAction.openProject, l10n.actionOpenProject),
         ),
         // SimCrux has no session concept, so the canonical Save slot is
         // legitimately absent — the one hole in the common block.
         CruxToolbarButtonItem(
           action: SimcruxAction.closeProject,
           icon: Icons.close,
-          tooltip: l10n.actionCloseProject,
+          tooltip: tip(SimcruxAction.closeProject, l10n.actionCloseProject),
         ),
         const CruxToolbarSeparatorItem(),
         CruxToolbarButtonItem(
           action: SimcruxAction.openSearch,
           icon: Icons.search,
-          tooltip: l10n.actionOpenSearch,
+          tooltip: tip(SimcruxAction.openSearch, l10n.actionOpenSearch),
         ),
         CruxToolbarButtonItem(
           action: SimcruxAction.openCrossProbePanel,
@@ -83,19 +88,22 @@ class SimcruxToolbar extends ConsumerWidget {
           selectedIcon: Icons.sensors,
           isSelected: crossProbeVisible,
           badgeCount: peerCount,
-          tooltip: l10n.toolbarToggleCrossProbe,
+          tooltip: tip(
+            SimcruxAction.openCrossProbePanel,
+            l10n.toolbarToggleCrossProbe,
+          ),
         ),
         CruxToolbarButtonItem(
           action: SimcruxAction.openSettings,
           icon: Icons.settings_outlined,
-          tooltip: l10n.actionOpenSettings,
+          tooltip: tip(SimcruxAction.openSettings, l10n.actionOpenSettings),
         ),
       ],
       specific: [
         CruxToolbarButtonItem(
           action: SimcruxAction.importFusesoc,
           icon: Icons.note_add_outlined,
-          tooltip: l10n.actionImportFusesoc,
+          tooltip: tip(SimcruxAction.importFusesoc, l10n.actionImportFusesoc),
         ),
         const CruxToolbarSeparatorItem(),
         // One control that *is* the run state, replacing the Run and Cancel
@@ -110,7 +118,7 @@ class SimcruxToolbar extends ConsumerWidget {
         CruxToolbarButtonItem(
           action: SimcruxAction.reRunSelected,
           icon: Icons.replay,
-          tooltip: l10n.actionReRunSelected,
+          tooltip: tip(SimcruxAction.reRunSelected, l10n.actionReRunSelected),
         ),
         // Pro extension contributions. They arrive as widgets, so they cannot
         // be item-modelled; the Pro overlay renders them as icon buttons at
@@ -162,8 +170,12 @@ class _RunStopButton extends StatelessWidget {
     return CruxRunStopButton(
       state: ctx.runInProgress ? CruxRunState.running : CruxRunState.idle,
       metrics: CruxToolbarMetrics.desktop,
-      runTooltip: l10n.actionRunRegression,
-      cancelTooltip: l10n.actionCancelRegression,
+      runTooltip:
+          l10n.actionRunRegression +
+          tierLabelSuffix(SimcruxAction.runRegression.requiredTier, l10n),
+      cancelTooltip:
+          l10n.actionCancelRegression +
+          tierLabelSuffix(SimcruxAction.cancelRegression.requiredTier, l10n),
       onRun: isActionEnabled(SimcruxAction.runRegression, ctx)
           ? () => onAction(SimcruxAction.runRegression)
           : null,

@@ -36,6 +36,7 @@ Future<void> _pumpSender(
   required List<CrossProbeSelection> attempts,
   required List<CrossProbeOutcome> outcome,
   String? allDeclinedReason,
+  String? landedMessage,
   List<Override> extra = const <Override>[],
 }) async {
   await tester.pumpWidget(
@@ -57,6 +58,7 @@ Future<void> _pumpSender(
                   attempts: attempts,
                   label: 'NetCrux',
                   allDeclinedReason: allDeclinedReason,
+                  landedMessage: landedMessage,
                 ),
               ),
               child: const Text('send'),
@@ -188,6 +190,51 @@ void main() {
         outcome: outcome,
       );
       expect(fake.sent.single.$2, isNull);
+    });
+
+    testWidgets('a hand-off that landed says its own sentence, not the '
+        'shared "Cross-probed to"', (tester) async {
+      final fake = FakeCrossProbeDispatcher();
+      final outcome = <CrossProbeOutcome>[];
+      await _pumpSender(
+        tester,
+        fake: fake,
+        attempts: <CrossProbeSelection>[_signal('a')],
+        outcome: outcome,
+        landedMessage: 'Opened in NetCrux.',
+      );
+      expect(_paths(fake), <String>['a']);
+      expect(outcome.single.kind, CrossProbeOutcomeKind.sent);
+      final spoken = <String>[
+        for (final a in tester.takeAnnouncements()) a.message,
+      ];
+      expect(spoken, <String>['Opened in NetCrux.']);
+    });
+
+    testWidgets('a hand-off that did not land keeps the shared failure', (
+      tester,
+    ) async {
+      final fake = FakeCrossProbeDispatcher(
+        kind: CrossProbeOutcomeKind.refused,
+        reason: 'not in the design',
+      );
+      final outcome = <CrossProbeOutcome>[];
+      await _pumpSender(
+        tester,
+        fake: fake,
+        attempts: <CrossProbeSelection>[_signal('a')],
+        outcome: outcome,
+        landedMessage: 'Opened in NetCrux.',
+      );
+      expect(outcome.single.kind, CrossProbeOutcomeKind.refused);
+      expect(
+        find.text('Cross-probe to NetCrux: not in the design'),
+        findsOneWidget,
+      );
+      final spoken = <String>[
+        for (final a in tester.takeAnnouncements()) a.message,
+      ];
+      expect(spoken, isNot(contains('Opened in NetCrux.')));
     });
 
     testWidgets('a gate that refuses stops the whole sequence once', (

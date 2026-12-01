@@ -24,7 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// the active license tier and the `FeatureGate` check — surfacing
 /// them through a provider means the Settings screen rebuilds when
 /// the tier changes (e.g. when a license activates mid-session).
-final Provider<List<CruxSettingsExtraCategory>> extraSettingsSectionsProvider =
-    Provider<List<CruxSettingsExtraCategory>>(
-      (ref) => const <CruxSettingsExtraCategory>[],
-    );
+final Provider<List<CruxSettingsExtraCategory>>
+extraSettingsCategoriesProvider = Provider<List<CruxSettingsExtraCategory>>(
+  (ref) => const <CruxSettingsExtraCategory>[],
+);

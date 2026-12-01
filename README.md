@@ -28,7 +28,7 @@ Stable since 1.0. Implemented in this repository today:
 - A results dashboard, inspector, NDJSON/summary persistence, and a CI runner with
   `--ci`, `--export`, `--fail-threshold` and `--fail-on-vacuous`.
 - FuseSoC `.core` import, an exportable read-only static web dashboard, and CXP
-  cross-probe ("Debug in WaveCrux").
+  cross-probe ("Open in WaveCrux").
 - Update checks, the in-app issue reporter, and en/zh_CN/zh/ja/ko localization.
 
 ## Pattern reference

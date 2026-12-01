@@ -90,7 +90,7 @@ class SettingsBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10N.of(context);
     final asyncSettings = ref.watch(appSettingsProvider);
-    final extraSections = ref.watch(extraSettingsSectionsProvider);
+    final extraSections = ref.watch(extraSettingsCategoriesProvider);
     return asyncSettings.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text(l10n.settingsLoadFailed('$e'))),

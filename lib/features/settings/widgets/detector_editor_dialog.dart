@@ -7,7 +7,6 @@ import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:simcrux/domain/models/pass_fail_config_codec.dart';
-import 'package:simcrux/features/dialogs/confirm_dialog.dart';
 import 'package:simcrux/features/settings/widgets/detector_spec_editor.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 
@@ -68,8 +67,11 @@ class _DetectorEditorDialogState extends State<DetectorEditorDialog> {
       return;
     }
     final l10n = L10N.of(context);
-    final confirmed = await showConfirmDialog(
-      context: context,
+    final confirmed = await confirmCruxDestructiveAction(
+      context,
+      dialogKey: const Key('confirmDialog'),
+      cancelKey: const Key('confirmDialogCancel'),
+      confirmKey: const Key('confirmDialogConfirm'),
       title: l10n.settingsDetectorDiscardConfirmTitle,
       body: l10n.settingsDetectorDiscardConfirmBody,
       cancelLabel: l10n.settingsDetectorDiscardConfirmNo,

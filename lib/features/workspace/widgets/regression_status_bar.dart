@@ -22,8 +22,8 @@ import 'package:simcrux/plugins/status_bar_trailing_widgets_provider.dart';
 ///
 /// ## The count set
 ///
-/// Total / pass / fail / running render whenever there are results. Skipped,
-/// timeout and error render **only when non-zero**: they used to live in a
+/// Total / pass / fail render whenever there are results. Running, skipped,
+/// timeout and error render **only when non-zero**: the last three used to live in a
 /// second strip stacked directly above this one, and folding all seven in
 /// unconditionally would have made this the widest bar in the suite to show
 /// three zeroes in the common case. Suppressing them is the same rule WaveCrux
@@ -55,14 +55,36 @@ class RegressionStatusBar extends ConsumerWidget {
       segments: [
         if (configPath.isNotEmpty) CruxStatusSegment(p.basename(configPath)),
         if (totals != null) ...[
-          CruxStatusSegment('${l10n.dashboardTotalsTotal}: ${totals.total}'),
-          _count(l10n.dashboardTotalsPass, totals, TestStatus.pass),
-          _count(l10n.dashboardTotalsFail, totals, TestStatus.fail),
-          _count(l10n.dashboardTotalsRunning, totals, TestStatus.running),
-          // Zero-suppressed — see the class docs.
-          ?_countIfAny(l10n.dashboardTotalsSkipped, totals, TestStatus.skipped),
-          ?_countIfAny(l10n.dashboardTotalsTimeout, totals, TestStatus.timeout),
-          ?_countIfAny(l10n.dashboardTotalsError, totals, TestStatus.unknown),
+          CruxStatusSegment(
+            l10n.statusBarCountSegment(l10n.dashboardTotalsTotal, totals.total),
+          ),
+          _count(l10n, l10n.dashboardTotalsPass, totals, TestStatus.pass),
+          _count(l10n, l10n.dashboardTotalsFail, totals, TestStatus.fail),
+          // Zero-suppressed, see the class docs.
+          ?_countIfAny(
+            l10n,
+            l10n.dashboardTotalsRunning,
+            totals,
+            TestStatus.running,
+          ),
+          ?_countIfAny(
+            l10n,
+            l10n.dashboardTotalsSkipped,
+            totals,
+            TestStatus.skipped,
+          ),
+          ?_countIfAny(
+            l10n,
+            l10n.dashboardTotalsTimeout,
+            totals,
+            TestStatus.timeout,
+          ),
+          ?_countIfAny(
+            l10n,
+            l10n.dashboardTotalsError,
+            totals,
+            TestStatus.unknown,
+          ),
         ],
       ],
       // Suite grammar: progress first, then the Pro extension slot, then the
@@ -110,16 +132,21 @@ class RegressionStatusBar extends ConsumerWidget {
     ),
   );
 
+  /// "label: n", joined by the locale (zh uses a full-width colon).
   static CruxStatusSegment _count(
+    L10N l10n,
     String label,
     DashboardTotals totals,
     TestStatus status,
-  ) => CruxStatusSegment('$label: ${totals.countOf(status)}');
+  ) => CruxStatusSegment(
+    l10n.statusBarCountSegment(label, totals.countOf(status)),
+  );
 
   /// The segment for [status], or null when the count is zero.
   static CruxStatusSegment? _countIfAny(
+    L10N l10n,
     String label,
     DashboardTotals totals,
     TestStatus status,
-  ) => totals.countOf(status) == 0 ? null : _count(label, totals, status);
+  ) => totals.countOf(status) == 0 ? null : _count(l10n, label, totals, status);
 }

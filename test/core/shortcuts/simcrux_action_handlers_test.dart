@@ -70,7 +70,7 @@ import '../../support/cxp_test_overrides.dart';
 /// command palette, and an unclassified entry there is exactly how a
 /// primary toolbar action ships enabled-but-broken.
 enum _Dispatch {
-  /// Shows `snackActionRequiresPro` — a Pro-tier action whose
+  /// Shows `snackFeatureRequiresPro` — a Pro-tier action whose
   /// extension-point opener is null in open-core.
   proGatedSnack,
 
@@ -728,7 +728,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           snackText(tester),
-          l10n.snackActionRequiresPro(entry.key.label(l10n)),
+          l10n.snackFeatureRequiresPro(
+            entry.key.label(l10n).replaceFirst(RegExp(r'…$'), ''),
+          ),
           reason: '${entry.key} should surface the Pro-gated snack.',
         );
         expect(
@@ -743,6 +745,35 @@ void main() {
         ).removeCurrentSnackBar();
         await tester.pumpAndSettle();
       }
+    });
+
+    testWidgets('the feature is quoted without its menu ellipsis', (
+      tester,
+    ) async {
+      // The menu reads "Signed Coverage Report…"; in a sentence the ellipsis
+      // is noise (the shared upgrade dialog drops it the same way).
+      final harness = await pumpHarness(tester);
+      harness.handlers[SimcruxAction.openSignedReport]!();
+      await tester.pumpAndSettle();
+      expect(
+        snackText(tester),
+        '“Signed Coverage Report” requires SimCrux Pro.',
+      );
+    });
+
+    test('featureNameInProse drops one trailing ellipsis only', () {
+      expect(
+        SimcruxActionHandlers.featureNameInProse('Signed Coverage Report…'),
+        'Signed Coverage Report',
+      );
+      expect(
+        SimcruxActionHandlers.featureNameInProse('Compare Runs...'),
+        'Compare Runs',
+      );
+      expect(
+        SimcruxActionHandlers.featureNameInProse('Pin Project Tab'),
+        'Pin Project Tab',
+      );
     });
 
     testWidgets(
@@ -801,16 +832,13 @@ void main() {
           tester,
           extraOverrides: [projectRegistryProvider.overrideWithValue(registry)],
         );
-        final l10n = await L10N.delegate.load(const Locale('en'));
 
         harness.handlers[SimcruxAction.pinActiveProject]!();
         await tester.pumpAndSettle();
 
         expect(
           snackText(tester),
-          l10n.snackActionRequiresPro(
-            SimcruxAction.pinActiveProject.label(l10n),
-          ),
+          '“Pin Project Tab” requires SimCrux Pro.',
         );
         expect(registry.pinCalls, isEmpty);
       },
@@ -1274,7 +1302,7 @@ void main() {
 
         expect(
           snackText(tester),
-          l10n.snackActionRequiresPro(label),
+          l10n.snackFeatureRequiresPro(label.replaceFirst(RegExp(r'…$'), '')),
           reason:
               'The palette-driven dispatch for a Pro-gated action must '
               'reach the exact same snack the direct-call harness net '

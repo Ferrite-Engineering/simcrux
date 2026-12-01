@@ -2,7 +2,7 @@
 1. WaveCrux Open the waveform a failing run wrote. VCD, FST and GHW, on desktop, web and phone. link
 2. NetCrux Read the logic behind a failure. Hierarchical schematic browsing over the same sources. link
 3. LintCrux Find the bug before the regression does. Lint and CDC over the RTL the run compiles. link
-4. A member of the EDACrux suite of products — edacrux.app link
+4. A member of the EDACrux suite of products: edacrux.app link
 5. [Toolbar grouping] Open Config… (Ctrl+O) button
 6. Cross-Probe Panel (Ctrl+Shift+X) button
 7. Settings… (Ctrl+,) button

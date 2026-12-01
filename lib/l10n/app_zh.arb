@@ -66,7 +66,7 @@
       }
     }
   },
-  "settingsShortcutConflictShadowed": "不会触发 —— 被 {winner} 屏蔽",
+  "settingsShortcutConflictShadowed": "不会触发：被 {winner} 屏蔽",
   "@settingsShortcutConflictShadowed": {
     "description": "Conflict warning on a shadowed row whose shortcut will not fire; names the winning action",
     "placeholders": {
@@ -196,7 +196,7 @@
   "@runScreenTitle": {
     "description": "Title shown on the Run detail screen (placeholder route — populated in later phases)."
   },
-  "runScreenPlaceholder": "请在仪表板的运行选择器中打开该运行——可收藏的路由在主窗口的检查器中显示相同数据。",
+  "runScreenPlaceholder": "请在仪表板的运行选择器中打开该运行。可收藏的路由在主窗口的检查器中显示相同数据。",
   "@runScreenPlaceholder": {
     "description": "Body shown on /projects/:id/runs/:id route reached without context."
   },
@@ -204,7 +204,7 @@
   "@testDetailScreenTitle": {
     "description": "Title shown on the Test detail screen (placeholder route — populated in later phases)."
   },
-  "testDetailScreenPlaceholder": "请在仪表板的结果表中打开该测试——可收藏的路由在主窗口的检查器中显示相同数据。",
+  "testDetailScreenPlaceholder": "请在仪表板的结果表中打开该测试。可收藏的路由在主窗口的检查器中显示相同数据。",
   "@testDetailScreenPlaceholder": {
     "description": "Body shown on /projects/:id/tests/:id route reached without context."
   },
@@ -667,7 +667,7 @@
   "@inspectorActionRerunWithWaveform": {
     "description": "Button label that re-runs the selected test with waveform capture forced on."
   },
-  "inspectorActionDebugInWavecrux": "在 WaveCrux 中调试",
+  "inspectorActionDebugInWavecrux": "在 WaveCrux 中打开",
   "@inspectorActionDebugInWavecrux": {
     "description": "Button label that dispatches the active waveform file to WaveCrux via the CXP cross-product cross-probe protocol."
   },
@@ -675,15 +675,9 @@
   "@inspectorActionDebugInWavecruxTooltip": {
     "description": "Tooltip on the Debug in WaveCrux button explaining the prerequisite of having WaveCrux running."
   },
-  "debugInWavecruxDispatched": "已发送至 WaveCrux（{peerId}）。",
+  "debugInWavecruxDispatched": "已在 WaveCrux 中打开。",
   "@debugInWavecruxDispatched": {
-    "description": "Snackbar shown after a successful Debug in WaveCrux dispatch. peerId identifies which WaveCrux peer received the request.",
-    "placeholders": {
-      "peerId": {
-        "type": "String",
-        "example": "wavecrux-12345-1700000000000"
-      }
-    }
+    "description": "Shown after a successful Open in WaveCrux hand-off: the suite's one success sentence for every hand-off to another product."
   },
   "debugInWavecruxNoPeer": "未连接到 WaveCrux。请在本机启动 WaveCrux 后重试。",
   "@debugInWavecruxNoPeer": {
@@ -697,7 +691,7 @@
   "@debugInWavecruxNoWaveform": {
     "description": "Snackbar shown when the selected test result has no waveform path attached."
   },
-  "debugInWavecruxWaveformMissing": "此测试的波形已不在磁盘上——它在运行后被清理。请重新运行测试以重新生成波形，然后在 WaveCrux 中调试。",
+  "debugInWavecruxWaveformMissing": "此测试的波形已不在磁盘上：它在运行后被清理。请重新运行测试以重新生成波形，然后在 WaveCrux 中打开。",
   "@debugInWavecruxWaveformMissing": {
     "description": "Snackbar shown when the selected test result has a waveform path but the file no longer exists on disk."
   },
@@ -793,7 +787,7 @@
   "@inspectorTrendEmpty": {
     "description": "Placeholder under the trend heading when this test has no historical runs."
   },
-  "logViewerTitle": "日志 — {testId}",
+  "logViewerTitle": "日志：{testId}",
   "@logViewerTitle": {
     "description": "Title of the built-in log viewer dialog.",
     "placeholders": {
@@ -1175,7 +1169,7 @@
   "@diagnosticsTrendSchemaSection": {
     "description": "App Diagnostics dialog section: what the trend database records about its own schema (schema_meta and the migration ledger)."
   },
-  "diagnosticsTrendSchemaUnrecorded": "无记录 — 此数据库在架构 v4 之前写入。",
+  "diagnosticsTrendSchemaUnrecorded": "无记录：此数据库在架构 v4 之前写入。",
   "@diagnosticsTrendSchemaUnrecorded": {
     "description": "Shown in the App Diagnostics dialog's trend-schema section when the database was written before schema v4 and therefore records nothing about itself. Not an error."
   },
@@ -1217,7 +1211,7 @@
   "@diagnosticsTrendSchemaLedger": {
     "description": "App Diagnostics: label introducing the list of recent migration-ledger rows."
   },
-  "diagnosticsTrendSchemaLedgerRow": "v{version} · {when} · {appVersion} — {description}",
+  "diagnosticsTrendSchemaLedgerRow": "v{version} · {when} · {appVersion}：{description}",
   "@diagnosticsTrendSchemaLedgerRow": {
     "description": "App Diagnostics: one migration-ledger row. {version} = schema version produced, {when} = ISO 8601 UTC timestamp or the localized unknown label, {appVersion} = app version or the localized unknown label, {description} = the migration's own description.",
     "placeholders": {
@@ -1399,11 +1393,11 @@
       }
     }
   },
-  "webDashboardReadOnlyBanner": "只读视图 — 已导出的回归结果",
+  "webDashboardReadOnlyBanner": "只读视图：已导出的回归结果",
   "@webDashboardReadOnlyBanner": {
     "description": "Banner shown at the top of the web dashboard explaining it is a static export."
   },
-  "webInspectorTitle": "测试详情 — {testId}",
+  "webInspectorTitle": "测试详情：{testId}",
   "@webInspectorTitle": {
     "description": "Title of the web dashboard's inspector dialog when a test row is selected.",
     "placeholders": {
@@ -1685,7 +1679,7 @@
       }
     }
   },
-  "emptyCanvasSuiteFooter": "EDACrux 产品套件成员之一 — edacrux.app",
+  "emptyCanvasSuiteFooter": "EDACrux 产品套件成员之一：edacrux.app",
   "@emptyCanvasSuiteFooter": {
     "description": "Suite-membership line at the foot of the empty-canvas (welcome) screen. The whole line is a link to the EDACrux suite site. \"edacrux.app\" must appear verbatim — the widget splits the sentence around it to underline the domain — but a translation that drops it still renders and is still followable, just without an underlined segment. \"EDACrux\" is one word and is never translated."
   },
@@ -1822,7 +1816,7 @@
   "@workspaceResetConfirmTitle": {
     "description": "Title of the confirmation dialog shown before File > Reset Workspace empties every open tab."
   },
-  "workspaceResetConfirmBody": "所有已打开的标签页将被关闭，布局恢复默认。此操作无法撤销，但您的项目文件仍保留在磁盘上。",
+  "workspaceResetConfirmBody": "所有打开的标签页将被关闭，自动保存的工作区将被替换为空工作区。此操作无法撤销。您的项目文件仍保留在磁盘上。",
   "@workspaceResetConfirmBody": {
     "description": "Body text of the confirmation dialog shown before File > Reset Workspace."
   },
@@ -1871,8 +1865,8 @@
   "@tierBadgeEnterpriseSemantic": {
     "description": "Accessibility / screen reader label expanding the abbreviated ENT tier badge."
   },
-  "editionMenuLine": "{edition} 版 — {identity}",
-  "editionMenuLineOrganization": "{edition} 版 — 由您的组织授权",
+  "editionMenuLine": "{edition} 版：{identity}",
+  "editionMenuLineOrganization": "{edition} 版：由您的组织授权",
   "editionNameEducational": "教育",
   "editionNamePro": "Pro",
   "editionNameEnterprise": "Enterprise",
@@ -1994,12 +1988,13 @@
       }
     }
   },
-  "snackActionRequiresPro": "{action}需要 SimCrux Pro。",
-  "@snackActionRequiresPro": {
-    "description": "Snackbar shown when a Pro-tier action is invoked in an open-core build with no Pro overlay installed.",
+  "snackFeatureRequiresPro": "“{feature}”需要 SimCrux Pro。",
+  "@snackFeatureRequiresPro": {
+    "description": "Shown when a Pro-tier action is invoked in an open-core build with no Pro overlay installed. {feature} is the action's label as the menu shows it, without a trailing ellipsis; the quotation marks follow the locale.",
     "placeholders": {
-      "action": {
-        "type": "String"
+      "feature": {
+        "type": "String",
+        "example": "Signed Coverage Report"
       }
     }
   },
@@ -2185,7 +2180,7 @@
   "@issueReporterCancelButton": {
     "description": "Button that dismisses the beta issue reporter without filing an issue."
   },
-  "issueReporterOpenedToast": "已打开 GitHub 问题页 — 请从剪贴板粘贴报告到正文。",
+  "issueReporterOpenedToast": "已打开 GitHub 问题页。请从剪贴板粘贴报告到正文。",
   "@issueReporterOpenedToast": {
     "description": "Snackbar shown after submitting when the report body did not fit in the GitHub URL and must be pasted from the clipboard."
   },
@@ -2315,6 +2310,7 @@
   "actionOpenTabDiagnostics": "标签页诊断…",
   "actionOpenAppDiagnostics": "应用诊断…",
   "statusBarBusyRegression": "正在运行回归测试",
+  "statusBarCountSegment": "{label}：{count}",
   "statusBarNoConfig": "未打开配置",
   "dockTabDetails": "详情",
   "dockTabCrossProbe": "交叉探测",
@@ -2424,7 +2420,7 @@
   "@riscvGuidanceCrossCompilerLinux": {
     "description": "Remediation for a missing RISC-V cross-compiler on Linux."
   },
-  "riscvGuidanceCrossCompilerMacos": "先执行 brew tap riscv-software-src/riscv，再执行 brew install riscv-gnu-toolchain。从 Finder 启动的应用不会继承 shell 的 PATH，因此 Homebrew 安装的工具可能不可见 —— 请从终端重新启动 SimCrux，或设置 riscv.toolchain.path。",
+  "riscvGuidanceCrossCompilerMacos": "先执行 brew tap riscv-software-src/riscv，再执行 brew install riscv-gnu-toolchain。从 Finder 启动的应用不会继承 shell 的 PATH，因此 Homebrew 安装的工具可能不可见。请从终端重新启动 SimCrux，或设置 riscv.toolchain.path。",
   "@riscvGuidanceCrossCompilerMacos": {
     "description": "Remediation for a missing RISC-V cross-compiler on macOS."
   },
@@ -2456,7 +2452,7 @@
   "@riscvGuidanceRiscofWindows": {
     "description": "Remediation for a missing RISCOF on Windows."
   },
-  "riscvGuidanceFormalEngineLinux": "安装 OSS CAD Suite 套件 —— 它同时提供 Yosys、SymbiYosys 与各类 SMT 求解器。",
+  "riscvGuidanceFormalEngineLinux": "安装 OSS CAD Suite 套件。它同时提供 Yosys、SymbiYosys 与各类 SMT 求解器。",
   "@riscvGuidanceFormalEngineLinux": {
     "description": "Remediation for a missing SymbiYosys on Linux."
   },
@@ -3986,10 +3982,11 @@
   "@diagnosticsTabRowFlowTools": {
     "description": "Tab Diagnostics row: the tool versions the run states."
   },
-  "inspectorActionShowInNetcrux": "在 NetCrux 中显示",
+  "inspectorActionShowInNetcrux": "在 NetCrux 中打开",
   "inspectorActionShowInNetcruxTooltip": "在 NetCrux 中选中失败属性读取的信号，并显示驱动它的逻辑。需要本机正在运行 NetCrux。",
+  "handoffOpenedInProduct": "已在 {product} 中打开。",
   "inspectorShowInNetcruxNoneInDesign": "此属性读取的信号（{signals}）在 NetCrux 打开的设计中都不存在。仅为形式验证声明的信号（位于 ifdef FORMAL 之下）不属于 NetCrux 构建的网表。",
-  "inspectorActionDebugPartitionInWavecrux": "在 WaveCrux 中调试 {partition}",
+  "inspectorActionDebugPartitionInWavecrux": "在 WaveCrux 中打开 {partition}",
   "flowPathOpenStatement": "在编辑器中打开语句",
   "flowPathNoStatement": "此路径没有已知的源语句。",
   "flowPathStatementNotInProject": "该语句所在的文件不在此项目中，因此未打开。",
