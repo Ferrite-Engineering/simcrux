@@ -602,7 +602,7 @@
   "@testStatusTimeout": {
     "description": "Localized label for a timed-out test status."
   },
-  "testStatusCancelled": "Cancelled",
+  "testStatusCancelled": "Canceled",
   "@testStatusCancelled": {
     "description": "Localized label for a cancelled test status."
   },
@@ -1838,6 +1838,10 @@
   "workspaceResetConfirmAction": "Reset",
   "@workspaceResetConfirmAction": {
     "description": "Confirmation button label on the reset-workspace dialog."
+  },
+  "workspaceResetConfirmCancel": "Cancel",
+  "@workspaceResetConfirmCancel": {
+    "description": "Cancel button label on the reset-workspace dialog; leaves the workspace untouched."
   },
   "actionSearchAcrossProjects": "Search Across Projects…",
   "@actionSearchAcrossProjects": {
@@ -4095,7 +4099,7 @@
   "@flowVerdictNotRun": {
     "description": "Flow verdict: nothing ran."
   },
-  "flowVerdictUnrecognised": "Unrecognised",
+  "flowVerdictUnrecognised": "Unrecognized",
   "@flowVerdictUnrecognised": {
     "description": "Flow verdict: the run's records could not be read into a verdict."
   },
@@ -4555,7 +4559,7 @@
   "@glsReasonToolMissing": {
     "description": "Why a gate-level test did not run. Icarus is a product name. The menu path is spoken as written."
   },
-  "glsReasonCancelled": "The test was cancelled.",
+  "glsReasonCancelled": "The test was canceled.",
   "@glsReasonCancelled": {
     "description": "Why a gate-level test did not run."
   },
@@ -4585,7 +4589,7 @@
   "@glsNoteNetlistPnl": {
     "description": "Inspector line: which netlist was simulated. \"final/pnl\" is a literal path segment."
   },
-  "glsNoteDelays": "Functional simulation: every gate has a unit delay and there are no timing checks. The result is a finding about behaviour.",
+  "glsNoteDelays": "Functional simulation: every gate has a unit delay and there are no timing checks. The result is a finding about behavior.",
   "@glsNoteDelays": {
     "description": "Inspector line stating what a functional gate-level result is."
   },

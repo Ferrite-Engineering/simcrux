@@ -776,7 +776,7 @@ void main() {
         expect(outcome.exitCode, 2);
         expect(
           stderrLines.single,
-          contains('the run was cancelled before they finished'),
+          contains('the run was canceled before they finished'),
         );
       });
 

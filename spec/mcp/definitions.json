@@ -1,7 +1,7 @@
 [
   {
     "name": "run",
-    "description": "Run a regression from its simcrux.yaml and return each test's status, failure message, log and waveform, failures first. Writes what simcrux --ci writes for that config. Long; cancelling stops it.",
+    "description": "Run a regression from its simcrux.yaml and return each test's status, failure message, log and waveform, failures first. Writes what simcrux --ci writes for that config. Long; canceling stops it.",
     "inputSchema": {
       "type": "object",
       "properties": {

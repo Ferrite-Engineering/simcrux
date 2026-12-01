@@ -251,7 +251,7 @@ abstract class FlowProcessDriver extends ProcessBackedSimulatorDriver {
             '$detail.',
       FlowVerdict.notRun => 'Flow verdict: not run$detail.',
       FlowVerdict.unrecognised =>
-        'Flow verdict: unrecognised; the run could not be read$detail.',
+        'Flow verdict: unrecognized; the run could not be read$detail.',
     };
   }
 

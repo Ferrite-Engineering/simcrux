@@ -1,15 +1,16 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:crux_cxp/crux_cxp.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
 import 'package:simcrux/domain/models/dashboard_row.dart';
 import 'package:simcrux/domain/models/test_result.dart';
 import 'package:simcrux/features/remote/services/cross_probe_selection.dart';
 
-/// A time (CXP §9.3.3) survives SimCrux forwarding a test row as a
-/// cross-probe selection.
+/// SimCrux originates no time (CXP §9.3.3): a test row is not at a point in
+/// simulation time, and SimCrux forwards no selection it received. A peer
+/// that got a time from a SimCrux cross-probe would move its cursor to a
+/// time nobody chose.
 void main() {
   final row = DashboardRow(
     suiteName: 'cpu',
@@ -25,23 +26,7 @@ void main() {
     ),
   );
 
-  test('the selection carries the time unchanged', () {
-    final selection = crossProbeSelectionForRow(
-      row,
-      time: CxpTime.parse('41250ps'),
-    );
-
-    expect(selection.time?.toJson(), '41250ps');
-  });
-
-  test('a bare tick time stays a tick time', () {
-    final selection = crossProbeSelectionForRow(row, time: CxpTime.ticks(42));
-
-    expect(selection.time?.isTicks, isTrue);
-    expect(selection.time?.toJson(), '42');
-  });
-
-  test('without a time none is sent', () {
-    expect(crossProbeSelectionForRow(row).time, isNull);
+  test('a test row with a waveform sends no time', () {
+    expect(crossProbeSelectionForRow(row, designId: 'd').time, isNull);
   });
 }

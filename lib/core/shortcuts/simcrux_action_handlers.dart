@@ -905,7 +905,7 @@ class SimcruxActionHandlers {
       context: context,
       title: l10n.workspaceResetConfirmTitle,
       body: l10n.workspaceResetConfirmBody,
-      cancelLabel: l10n.closeAllTabsConfirmCancel,
+      cancelLabel: l10n.workspaceResetConfirmCancel,
       confirmLabel: l10n.workspaceResetConfirmAction,
     );
     if (!confirmed) return;

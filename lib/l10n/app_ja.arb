@@ -1830,6 +1830,10 @@
   "@workspaceResetConfirmAction": {
     "description": "Confirmation button label on the reset-workspace dialog."
   },
+  "workspaceResetConfirmCancel": "キャンセル",
+  "@workspaceResetConfirmCancel": {
+    "description": "Cancel button label on the reset-workspace dialog; leaves the workspace untouched."
+  },
   "actionSearchAcrossProjects": "プロジェクト横断検索…",
   "@actionSearchAcrossProjects": {
     "description": "Action label for the cross-project search dialog (Ctrl/Cmd+Shift+F). Searches test names, failure messages, and file paths across every open project in the multi-project workspace. Pro-tier feature."

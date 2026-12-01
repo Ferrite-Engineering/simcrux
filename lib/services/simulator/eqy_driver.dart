@@ -849,7 +849,7 @@ class EqyDriver extends ProcessBackedSimulatorDriver {
                 : _firstLines(stderr),
           VhdlLowerTimeout() =>
             'it did not finish within ${budget.inMinutes} minutes',
-          VhdlLowerCancelled() => 'the run was cancelled',
+          VhdlLowerCancelled() => 'the run was canceled',
         };
         if (why != null) {
           return '`ghdl --synth` could not lower `${read.line}` from '

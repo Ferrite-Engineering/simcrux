@@ -93,7 +93,7 @@ class FormalDesignReader {
         return (
           facts: null,
           note:
-              'the elaborated design is too large to analyse; the pre-trace '
+              'the elaborated design is too large to analyze; the pre-trace '
               'and dropped-property checks were skipped.',
         );
       }

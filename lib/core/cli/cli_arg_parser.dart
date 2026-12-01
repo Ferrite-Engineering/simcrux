@@ -129,8 +129,8 @@ class CliArgParser {
             'the standalone simcrux binary, refuse the gate with exit '
             'code 2. The desktop app runs the engine and exits with '
             'code 1 by default '
-            'on regression — override via SIMCRUX_REGRESSION_EXIT_CODE '
-            'env var when your CI system requires a specific code — '
+            'on regression (set SIMCRUX_REGRESSION_EXIT_CODE '
+            'when your CI system requires a specific code), '
             'and exits 2 when the --baseline file is missing, unreadable '
             'or empty.',
         negatable: false,
@@ -183,7 +183,7 @@ class CliArgParser {
         'reset-eula',
         help:
             "Testing aid. Forget this installation's acceptance of the "
-            'licence agreement so it is presented again at launch. The '
+            'license agreement so it is presented again at launch. The '
             'desktop app forgets the acceptance at startup whatever else is '
             'on the command line, --ci included; the standalone simcrux '
             'binary accepts the flag and does nothing with it. With '

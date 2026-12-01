@@ -58,8 +58,10 @@ final Provider<FormalScreenOpener?> eqyExplorerOpenerProvider =
 /// `SimcruxGatedFeature.signedReport`.
 ///
 /// Read by View > Signed Coverage Report…, which answers "requires SimCrux
-/// Pro" while this is null. The Pro opener asks for the file itself; it
-/// reads nothing from a tab, and a report's rows never enter the results
-/// table, the history or the regression comparison.
+/// Pro" while this is null. The Pro opener asks for the file itself. From
+/// the tab it reads only the active project's directory, the last place a
+/// report's relative source paths are looked for, and so it opens tab-modal.
+/// A report's rows never enter the results table, the history or the
+/// regression comparison.
 final Provider<FormalScreenOpener?> signedReportOpenerProvider =
     Provider<FormalScreenOpener?>((ref) => null);

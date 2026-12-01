@@ -770,7 +770,7 @@ class SimcruxCli {
         'license-file',
         valueHelp: 'path',
         help:
-            'A SimCrux licence file for run, read as --ci reads it. The '
+            'A SimCrux license file for run, read as --ci reads it. The '
             'four tools of this binary are free.',
       )
       ..addFlag('help', abbr: 'h', negatable: false, help: 'This text.');

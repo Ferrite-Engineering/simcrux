@@ -312,7 +312,7 @@ void main() {
         lines,
         contains(
           'Functional simulation: every gate has a unit delay and there are '
-          'no timing checks. The result is a finding about behaviour.',
+          'no timing checks. The result is a finding about behavior.',
         ),
       );
       expect(

@@ -85,7 +85,7 @@
     {
       "severity": "error",
       "code": "run.no_results",
-      "message": "No test produced a result: each of the 2 tests is unknown, cancelled or skipped, or never ran its simulator.",
+      "message": "No test produced a result: each of the 2 tests is unknown, canceled or skipped, or never ran its simulator.",
       "fix": "Read a test with simcrux test for its failure message and log; a simulator that is not installed is named there.",
       "location": null
     }

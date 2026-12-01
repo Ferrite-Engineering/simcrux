@@ -76,7 +76,7 @@ Commands:
                            to <file>, as the desktop app's License panel would.
 
 The fingerprint is read from the suite's shared file, which every EDACrux
-product on this account shares, so a suite licence counts this computer once.
+product on this account shares, so a suite license counts this computer once.
 No credential store and no network are used.''';
 
   final Map<String, String>? _environment;

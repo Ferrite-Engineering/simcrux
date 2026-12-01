@@ -67,9 +67,6 @@ class DesktopMenuBar extends ConsumerWidget {
           isActionVisibleIn(action, SimcruxActionSurface.menu, ctx),
       isEnabled: (action) => isActionEnabled(action, ctx),
       onAction: onAction,
-      // States the edition in force, disabled, above `About SimCrux`.
-      // Null at Open Core, so this is safe to pass unconditionally: the
-      // Pro overlay supplies the licence status that gives it a value.
       // The macOS Edit menu leads with Cut, Copy, Paste and Select All, so
       // Cmd+C reaches a selection instead of beeping. macOS only: the shared
       // menu bar renders nothing on Windows and Linux.
@@ -79,6 +76,9 @@ class DesktopMenuBar extends ConsumerWidget {
         pasteLabel: l10n.menuEditPaste,
         selectAllLabel: l10n.menuEditSelectAll,
       ),
+      // States the edition in force, disabled, above `About SimCrux`.
+      // Null at Open Core, so this is safe to pass unconditionally: the
+      // Pro overlay supplies the license status that gives it a value.
       editionLine: cruxLicenseEditionLine(
         ref.watch(licenseStatusProvider),
         SimCruxEditionLineStrings(l10n),

@@ -8,7 +8,7 @@
 7. Running button
 8. Skipped button
 9. Timeout button
-10. Cancelled button
+10. Canceled button
 11. Unknown button
 12. uart button
 13. spi button

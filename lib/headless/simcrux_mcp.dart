@@ -41,7 +41,7 @@ final McpTool kRunTool = McpTool(
   description:
       "Run a regression from its simcrux.yaml and return each test's status, "
       'failure message, log and waveform, failures first. Writes what '
-      'simcrux --ci writes for that config. Long; cancelling stops it.',
+      'simcrux --ci writes for that config. Long; canceling stops it.',
   fields: const <McpField>[
     McpField('config', kind: McpFieldKind.path),
     McpField(

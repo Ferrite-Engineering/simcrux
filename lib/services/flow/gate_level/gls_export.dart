@@ -7,7 +7,7 @@ import 'package:simcrux/services/flow/gate_level/gls_result.dart';
 /// The note `--json` carries: what a functional gate-level result is.
 const String kGlsFindingsNote =
     'Functional simulation with unit delays and no timing checks. '
-    'The results are findings about behaviour.';
+    'The results are findings about behavior.';
 
 /// The JSON document `--json` prints for `simcrux flow gls`: each test's
 /// outcome and both counts, the netlist and the delays, and the exit code.

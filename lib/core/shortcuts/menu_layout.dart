@@ -31,8 +31,10 @@ import 'package:simcrux/core/shortcuts/simcrux_action.dart';
 /// and `checkForUpdates` *are* here, under Help — their Windows/Linux home —
 /// and the macOS renderer hoists them into the application menu.
 ///
-/// `ActionCategory.edit` has no entry: SimCrux has no editing actions, so no
-/// Edit menu renders.
+/// `ActionCategory.edit` has no entry: SimCrux has no editing actions of its
+/// own. On Windows and Linux no Edit menu renders; on macOS the menu bar adds
+/// the shared Edit commands (Cut, Copy, Paste, Select All) through
+/// `editCommands`, outside this table.
 const CruxMenuLayout<SimcruxAction> kMenuLayout = {
   // ── File ──────────────────────────────────────────────────────────────────
   ActionCategory.file: [

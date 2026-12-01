@@ -155,7 +155,7 @@ class SimCommands {
           ..addOption(
             'license-file',
             valueHelp: 'path',
-            help: 'A SimCrux licence file, as for --ci.',
+            help: 'A SimCrux license file, as for --ci.',
           );
       case kResultsCommand:
         parser
@@ -573,7 +573,7 @@ class SimCommands {
       d.code,
       d.message,
       fix:
-          'SimCrux Pro gives it under a Pro licence; this command line '
+          'SimCrux Pro gives it under a Pro license; this command line '
           'holds no flakiness scoring.',
     );
   }

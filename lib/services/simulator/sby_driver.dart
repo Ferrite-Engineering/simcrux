@@ -682,7 +682,7 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
       );
     } on Object catch (e) {
       return FormalRunAnalysis(
-        notes: <String>['the task directory could not be analysed ($e).'],
+        notes: <String>['the task directory could not be analyzed ($e).'],
       );
     }
   }

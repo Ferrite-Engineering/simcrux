@@ -55,4 +55,55 @@ void main() {
     ];
     expect(offenders, isEmpty);
   });
+
+  test('en: every user-visible string is in American English', () {
+    final offenders = <String>[
+      for (final e in en.entries)
+        if (!e.key.startsWith('@') && e.value is String)
+          for (final m in kBritishSpelling.allMatches(e.value as String))
+            '${e.key}: ${m.group(0)}',
+    ];
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
+
+  test('the American-English check finds each British form', () {
+    for (final word in <String>[
+      'Licence',
+      'Organisation',
+      'Not analysed',
+      'analyse',
+      'behaviour',
+      'Colour scheme',
+      'cancelled',
+      'cancelling',
+      'catalogue',
+      'Unrecognised',
+      'judgement',
+      'honoured',
+    ]) {
+      expect(kBritishSpelling.hasMatch(word), isTrue, reason: word);
+    }
+    for (final word in <String>[
+      'License',
+      'Organization',
+      'analyses',
+      'behavior',
+      'canceled',
+      'catalog',
+      'Unrecognized',
+      'cancel',
+    ]) {
+      expect(kBritishSpelling.hasMatch(word), isFalse, reason: word);
+    }
+  });
 }
+
+/// British spellings of the words the suite's English strings use, which
+/// read in American English (License, Organization, analyzed, behavior,
+/// color, canceled, catalog). "analyses", a plural noun, is American too.
+final RegExp kBritishSpelling = RegExp(
+  r'\b(licences?|organis(e|ed|es|ing|ation|ations)|analys(e|ed|ing)|'
+  'behaviours?|colours?|coloured|cancell(ed|ing)|catalogues?|'
+  r'\w*recognis\w*|judgements?|honour(s|ed|ing)?|favour\w*)\b',
+  caseSensitive: false,
+);

@@ -177,7 +177,7 @@ SimRunVerdict classifySimRun(SimRunFacts facts) {
     return const SimRunVerdict(McpOutcome.engineError, <McpDiagnostic>[
       McpDiagnostic.error(
         'run.cancelled',
-        'The run was cancelled before every test finished, so its results '
+        'The run was canceled before every test finished, so its results '
             'do not cover the regression.',
       ),
     ]);
@@ -203,7 +203,7 @@ SimRunVerdict classifySimRun(SimRunFacts facts) {
       McpDiagnostic.error(
         'run.no_results',
         'No test produced a result: each of the ${rows.length} tests is '
-            'unknown, cancelled or skipped, or never ran its simulator.',
+            'unknown, canceled or skipped, or never ran its simulator.',
         fix:
             'Read a test with simcrux test for its failure message and log; '
             'a simulator that is not installed is named there.',

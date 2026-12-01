@@ -492,7 +492,7 @@ class CiRunner {
         ? ' and ${missing.length - _maxMissingIdsListed} more'
         : '';
     final why = cancelled
-        ? 'the run was cancelled before they finished'
+        ? 'the run was canceled before they finished'
         : 'the scheduler finished without them';
     stderrWriter(
       'error: ${missing.length} of $total submitted tests reported no '
