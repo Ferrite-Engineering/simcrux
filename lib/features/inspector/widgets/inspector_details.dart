@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_theme/crux_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:simcrux/features/inspector/providers/selected_test_provider.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
@@ -111,7 +112,8 @@ class InspectorDetails extends StatelessWidget {
   Widget _value(ThemeData theme, _DetailRow row) => SelectableText(
     row.value,
     style: theme.textTheme.bodySmall?.copyWith(
-      fontFamily: row.monospace ? 'monospace' : null,
+      fontFamily: row.monospace ? kCruxMonoFontFamily : null,
+      fontFamilyFallback: row.monospace ? kCruxMonoFontFamilyFallback : null,
     ),
   );
 

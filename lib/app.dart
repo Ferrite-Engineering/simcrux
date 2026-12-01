@@ -173,9 +173,14 @@ Future<bool> bootstrap({
   // Over X forwarding from XQuartz the engine reads Backspace, Escape, Return
   // and Tab as printable keys; this turns them back into the control keys.
   installLinuxKeyEventRepair();
-  // file_picker's Linux dialogs need a desktop session's DBus portal, which a
-  // remotely displayed host often lacks; the runner draws them with GTK.
-  useGtkFileDialogsOnLinux();
+  // File dialogs: on Windows each is owned by the app window, so it can never
+  // open behind it; on Linux the runner draws them with GTK, because
+  // file_picker's own dialogs need a desktop session's DBus portal, which a
+  // remotely displayed host often lacks. Elsewhere file_picker is unchanged.
+  useCruxFileDialogs();
+  // JetBrains Mono, the font technical values are drawn in, is bundled; its
+  // license goes on the app's license page.
+  cruxRegisterBundledFontLicenses();
 
   // `--reset-telemetry-consent` puts this installation back to "never
   // answered", so the one-time disclosure mounts again this launch rather than

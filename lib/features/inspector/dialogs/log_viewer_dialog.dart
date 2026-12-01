@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_theme/crux_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -296,7 +297,8 @@ class _LogLineRow extends StatelessWidget {
               (index + 1).toString(),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
-                fontFamily: 'monospace',
+                fontFamily: kCruxMonoFontFamily,
+                fontFamilyFallback: kCruxMonoFontFamilyFallback,
               ),
               textAlign: TextAlign.right,
             ),
@@ -307,7 +309,8 @@ class _LogLineRow extends StatelessWidget {
               entry.line,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: color,
-                fontFamily: 'monospace',
+                fontFamily: kCruxMonoFontFamily,
+                fontFamilyFallback: kCruxMonoFontFamilyFallback,
                 fontWeight: entry.fromStderr ? FontWeight.w600 : null,
               ),
               maxLines: 1,

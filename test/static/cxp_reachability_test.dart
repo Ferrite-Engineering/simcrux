@@ -110,8 +110,13 @@ void main() {
       final source = File(
         p.join('lib', 'features', 'remote', 'simcrux_cxp_overrides.dart'),
       ).readAsStringSync();
-      expect(source, contains('windowForegroundHandoff.yieldForegroundTo('));
-      expect(source, contains('windowForegroundHandoff.takeForeground('));
+      // The shared adapter over `windowForegroundHandoff` (crux_cxp_ui),
+      // returned on every desktop host.
+      expect(
+        source,
+        contains('cruxCxpForegroundHandoffProvider.overrideWith('),
+      );
+      expect(source, contains('cruxCxpDesktopForegroundHandoff()'));
       // The Dart side hands over through `crux_window_chrome/foreground`; a
       // runner that does not answer it degrades to "no hand-off" in silence.
       for (final runner in <String>[

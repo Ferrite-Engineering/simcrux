@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_theme/crux_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/inspector/providers/inspector_log_provider.dart';
@@ -104,7 +105,8 @@ class InspectorLogPreview extends ConsumerWidget {
                     line.line,
                     softWrap: true,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: 'monospace',
+                      fontFamily: kCruxMonoFontFamily,
+                      fontFamilyFallback: kCruxMonoFontFamilyFallback,
                       color:
                           _severityColor(line.line, theme) ??
                           theme.textTheme.bodySmall?.color,

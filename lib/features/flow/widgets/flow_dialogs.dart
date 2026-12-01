@@ -8,6 +8,7 @@ import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_flow/crux_flow.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_table/crux_table.dart';
+import 'package:crux_theme/crux_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/flow/flow_labels.dart';
@@ -158,7 +159,8 @@ class _FlowStepDetailDialogState extends ConsumerState<FlowStepDetailDialog> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                fontFamily: 'monospace',
+                                fontFamily: kCruxMonoFontFamily,
+                                fontFamilyFallback: kCruxMonoFontFamilyFallback,
                               ),
                             ),
                           ),

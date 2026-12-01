@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_theme/crux_theme.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -331,7 +332,8 @@ class _ResultsTable extends ConsumerWidget {
                     row.testId,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFamily: 'monospace',
+                      fontFamily: kCruxMonoFontFamily,
+                      fontFamilyFallback: kCruxMonoFontFamilyFallback,
                     ),
                   ),
                 ),
@@ -357,7 +359,8 @@ class _ResultsTable extends ConsumerWidget {
                     _formatDuration(row.runtime),
                     textAlign: TextAlign.right,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: 'monospace',
+                      fontFamily: kCruxMonoFontFamily,
+                      fontFamilyFallback: kCruxMonoFontFamilyFallback,
                     ),
                   ),
                 ),
@@ -404,7 +407,7 @@ class _StatusBar extends StatelessWidget {
           totals[TestStatus.timeout] ?? 0,
           totals[TestStatus.skipped] ?? 0,
         ),
-        style: theme.textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
+        style: theme.textTheme.bodySmall?.merge(kCruxTechnicalValueStyle),
       ),
     );
   }

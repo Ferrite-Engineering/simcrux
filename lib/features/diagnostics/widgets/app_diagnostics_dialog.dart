@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_issue_reporter/crux_issue_reporter.dart';
+import 'package:crux_theme/crux_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -172,7 +173,7 @@ class AppDiagnosticsDialog extends ConsumerWidget {
         children: [
           SelectableText(
             report,
-            style: const TextStyle(fontFamily: 'monospace'),
+            style: kCruxTechnicalValueStyle,
           ),
           // Renders nothing unless this session's trend database
           // was quarantined. It is here, above the RISC-V report,

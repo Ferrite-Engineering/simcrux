@@ -102,6 +102,13 @@ final _anyConstruction = RegExp(r'TelemetryEvent\(');
 const String _indirectConstructionSite =
     'lib/features/workspace/providers/workspace_provider.dart';
 
+/// The second, also by design: the CXP send observer, where crux_cxp_ui's
+/// `cruxCxpCrossProbeSendObserver` hands over its one event name,
+/// `kCruxCxpCrossProbeEvent` (`cxp.crossprobe`, in the catalog and still
+/// spelled as a literal by the inbound handler and the WaveCrux hand-off).
+const String _cxpObserverConstructionSite =
+    'lib/features/remote/simcrux_cxp_overrides.dart';
+
 /// Catalog entries that live in the Pro overlay and so cannot be found by a
 /// scan of this repository. The Pro repo runs the same rule-2 check over its
 /// own tree against the same catalog.
@@ -520,7 +527,8 @@ void main() {
   group('source scan', () {
     final recorded = <String, Set<String>>{};
     // Files holding a `TelemetryEvent(` the name scanner could not read a
-    // literal out of. Exactly one is expected, and it is the `_emit` wrapper.
+    // literal out of. Two are expected: the `_emit` wrapper and the CXP send
+    // observer.
     final opaqueConstructions = <String>[];
 
     final libDir = Directory('lib');
@@ -561,10 +569,13 @@ void main() {
       // The closure property that makes "every recorded name is in the
       // catalog" mean something: an event constructed from a variable is an
       // event this file cannot see, and so an event that could ship
-      // undocumented. One such indirection exists by design.
+      // undocumented. Two such indirections exist by design.
       expect(
         opaqueConstructions,
-        <String>[_indirectConstructionSite],
+        unorderedEquals(<String>[
+          _indirectConstructionSite,
+          _cxpObserverConstructionSite,
+        ]),
         reason:
             'A TelemetryEvent built from a non-literal name is invisible to '
             'the catalog check. Spell the name as a literal at the call site, '

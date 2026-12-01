@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_theme/crux_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:simcrux/features/dashboard/widgets/dashboard_status_icon.dart';
 import 'package:simcrux/features/inspector/providers/selected_test_provider.dart';
@@ -35,7 +36,8 @@ class InspectorHeader extends StatelessWidget {
                 selection.testId,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
-                  fontFamily: 'monospace',
+                  fontFamily: kCruxMonoFontFamily,
+                  fontFamilyFallback: kCruxMonoFontFamilyFallback,
                 ),
                 overflow: TextOverflow.ellipsis,
                 maxLines: 1,

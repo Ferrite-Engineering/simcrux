@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_theme/crux_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/web/web_results_document.dart';
@@ -42,7 +43,8 @@ class WebInspectorDialog extends StatelessWidget {
             value: Text(
               _formatDuration(row.runtime),
               style: theme.textTheme.bodyMedium?.copyWith(
-                fontFamily: 'monospace',
+                fontFamily: kCruxMonoFontFamily,
+                fontFamilyFallback: kCruxMonoFontFamilyFallback,
               ),
             ),
           ),
@@ -60,7 +62,8 @@ class WebInspectorDialog extends StatelessWidget {
               value: Text(
                 '${row.exitCode}',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  fontFamily: 'monospace',
+                  fontFamily: kCruxMonoFontFamily,
+                  fontFamilyFallback: kCruxMonoFontFamilyFallback,
                 ),
               ),
             ),
@@ -70,7 +73,8 @@ class WebInspectorDialog extends StatelessWidget {
               value: SelectableText(
                 row.failureMessage!,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  fontFamily: 'monospace',
+                  fontFamily: kCruxMonoFontFamily,
+                  fontFamilyFallback: kCruxMonoFontFamilyFallback,
                 ),
               ),
             ),
@@ -87,7 +91,8 @@ class WebInspectorDialog extends StatelessWidget {
                 child: Text(
                   '${e.key} = ${e.value}',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    fontFamily: 'monospace',
+                    fontFamily: kCruxMonoFontFamily,
+                    fontFamilyFallback: kCruxMonoFontFamilyFallback,
                   ),
                 ),
               ),

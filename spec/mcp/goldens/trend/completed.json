@@ -36,7 +36,7 @@
     {
       "severity": "warning",
       "code": "licence.withheld",
-      "message": "The flakiness class needs a Pro licence and was left out of this answer; the rest of the answer stands.",
+      "message": "The flakiness class needs a Pro license and was left out of this answer; the rest of the answer stands.",
       "fix": "SimCrux Pro gives it under a Pro license; this command line holds no flakiness scoring.",
       "location": null
     }

@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:crux_settings_ui/crux_settings_ui.dart';
+import 'package:crux_theme/crux_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/domain/models/app_settings.dart';
@@ -103,7 +104,8 @@ class _SettingsEditorSectionState extends ConsumerState<SettingsEditorSection> {
           _controller.text,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
-            fontFamily: 'monospace',
+            fontFamily: kCruxMonoFontFamily,
+            fontFamilyFallback: kCruxMonoFontFamilyFallback,
           ),
         ),
       ],
