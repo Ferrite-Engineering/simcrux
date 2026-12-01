@@ -24,6 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/core/shortcuts/action_category.dart';
 import 'package:simcrux/core/shortcuts/action_tier_label.dart';
+import 'package:simcrux/core/shortcuts/menu_layout.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action_context.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action_descriptor.dart';
@@ -520,6 +521,66 @@ void main() {
         expect(action.requiredTier, LicenseTier.pro, reason: '$action');
         expect(isActionEnabled(action, withTab), isTrue, reason: '$action');
         expect(paletteActionsFor(withTab), contains(action));
+      }
+    });
+  });
+
+  // ── Next Tab / Previous Tab ─────────────────────────────────────────────
+  group('Next Tab / Previous Tab', () {
+    const pair = [SimcruxAction.nextTab, SimcruxAction.previousTab];
+    const oneTab = SimcruxActionContext(
+      hasOpenTab: true,
+      tabCountInActivePane: 1,
+    );
+    const twoTabs = SimcruxActionContext(
+      hasOpenTab: true,
+      tabCountInActivePane: 2,
+    );
+
+    test('are open-core View commands on the menu and the palette, enabled '
+        'only with a second tab in the active pane', () {
+      for (final action in pair) {
+        expect(action.category, ActionCategory.view, reason: '$action');
+        expect(action.requiredTier, LicenseTier.openCore, reason: '$action');
+        expect(descriptorFor(action).surfaces, {
+          SimcruxActionSurface.menu,
+          SimcruxActionSurface.palette,
+        }, reason: '$action');
+        expect(isActionEnabled(action, oneTab), isFalse, reason: '$action');
+        expect(isActionEnabled(action, twoTabs), isTrue, reason: '$action');
+      }
+      expect(paletteActionsFor(twoTabs), containsAll(pair));
+      expect(paletteActionsFor(oneTab), isNot(contains(pair.first)));
+      expect(paletteActionsFor(oneTab), isNot(contains(pair.last)));
+    });
+
+    test('sit in their own View group, right after the pane group', () {
+      final view = kMenuLayout[ActionCategory.view]!;
+      final panes = view.indexWhere(
+        (g) => g.contains(SimcruxAction.moveTabToOtherPane),
+      );
+      expect(panes, isNonNegative);
+      expect(view[panes + 1], pair);
+    });
+
+    testWidgets('the menu bar lists them, enabled, under their labels', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          ctx: twoTabs,
+          home: const DesktopMenuBar(
+            onAction: _noop,
+            child: Scaffold(body: SizedBox.shrink()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final bar = tester.widget<PlatformMenuBar>(find.byType(PlatformMenuBar));
+      final byLabel = {for (final i in _leafItems(bar)) i.label: i};
+      for (final label in const ['Next Tab', 'Previous Tab']) {
+        expect(byLabel[label], isNotNull, reason: '$label missing');
+        expect(byLabel[label]!.onSelected, isNotNull, reason: label);
       }
     });
   });

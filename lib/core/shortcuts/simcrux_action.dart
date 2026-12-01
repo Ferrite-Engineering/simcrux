@@ -223,6 +223,15 @@ enum SimcruxAction implements CruxAction {
   /// target on the package's `ViewerTabBar`.
   moveTabToOtherPane,
 
+  /// Activate the next tab in the active pane, wrapping from the last tab
+  /// to the first. Default binding: Ctrl+Tab on every platform, as in
+  /// WaveCrux, NetCrux and LintCrux.
+  nextTab,
+
+  /// Activate the previous tab in the active pane, wrapping from the first
+  /// tab to the last. Default binding: Ctrl+Shift+Tab.
+  previousTab,
+
   /// Open the CXP cross-probe panel — shows currently-connected
   /// peers and a rolling log of recent cross-probe events.
   openCrossProbePanel,
@@ -554,6 +563,8 @@ enum SimcruxAction implements CruxAction {
       case SimcruxAction.closePane:
       case SimcruxAction.focusOtherPane:
       case SimcruxAction.moveTabToOtherPane:
+      case SimcruxAction.nextTab:
+      case SimcruxAction.previousTab:
       case SimcruxAction.openCrossProbePanel:
       case SimcruxAction.crossProbeSelection:
       case SimcruxAction.clearRecentProjects:
@@ -630,6 +641,9 @@ enum SimcruxAction implements CruxAction {
       case SimcruxAction.closePane:
       case SimcruxAction.focusOtherPane:
       case SimcruxAction.moveTabToOtherPane:
+      // Tab cycling sits in View beside the panes, as in LintCrux.
+      case SimcruxAction.nextTab:
+      case SimcruxAction.previousTab:
       // Appearance closes the View menu in every suite product.
       case SimcruxAction.toggleTheme:
         return ActionCategory.view;
@@ -747,6 +761,10 @@ extension SimcruxActionLabel on SimcruxAction {
         return l10n.actionFocusOtherPane;
       case SimcruxAction.moveTabToOtherPane:
         return l10n.actionMoveTabToOtherPane;
+      case SimcruxAction.nextTab:
+        return l10n.actionNextTab;
+      case SimcruxAction.previousTab:
+        return l10n.actionPreviousTab;
       case SimcruxAction.openCrossProbePanel:
         return l10n.actionOpenCrossProbePanel;
       case SimcruxAction.crossProbeSelection:

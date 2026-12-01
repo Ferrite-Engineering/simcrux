@@ -18,7 +18,8 @@ import 'package:simcrux/core/shortcuts/simcrux_action.dart';
 /// ## Canonical group order
 ///
 /// - **File** — Open/Import | Projects | Export | Close | Reset
-/// - **View** — Command Palette | Panels | Result views | Panes | Appearance
+/// - **View** — Command Palette | Panels | Result views | Panes | Tabs |
+///   Appearance
 /// - **Navigate** — (empty until the focus actions ship)
 /// - **Search** — Find | Find across projects
 /// - **Tools** — Run | Analysis | Plugins | Diagnostics (last)
@@ -96,6 +97,11 @@ const CruxMenuLayout<SimcruxAction> kMenuLayout = {
       SimcruxAction.closePane,
       SimcruxAction.focusOtherPane,
       SimcruxAction.moveTabToOtherPane,
+    ],
+    // Tab cycling, after the panes, as in LintCrux.
+    [
+      SimcruxAction.nextTab,
+      SimcruxAction.previousTab,
     ],
     // Appearance closes the View menu in every suite product.
     [

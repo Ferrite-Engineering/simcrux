@@ -237,6 +237,15 @@ SimcruxActionDescriptor descriptorFor(SimcruxAction action) => switch (action) {
     surfaces: _menuPalette,
     isEnabled: _requiresTabMultiPane,
   ),
+
+  // ── Tab navigation ────────────────────────────────────────────────
+  // Cycling needs a second tab in the active pane to move to; with one it
+  // would do nothing, so it greys out, as in LintCrux.
+  SimcruxAction.nextTab ||
+  SimcruxAction.previousTab => const SimcruxActionDescriptor(
+    surfaces: _menuPalette,
+    isEnabled: _requiresMultipleTabs,
+  ),
 };
 
 // ── derived selectors (the API every surface consumes) ───────────────────────
@@ -311,3 +320,5 @@ bool _canSplitPaneRight(SimcruxActionContext c) =>
     c.hasOpenTab && c.paneCount == 1 && c.tabCountInActivePane >= 2;
 bool _requiresTabMultiPane(SimcruxActionContext c) =>
     c.hasOpenTab && c.paneCount >= 2;
+bool _requiresMultipleTabs(SimcruxActionContext c) =>
+    c.tabCountInActivePane > 1;

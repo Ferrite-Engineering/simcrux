@@ -814,6 +814,11 @@ pointer.
   border accent.
 - Command palette → "Move Tab to Other Pane" moves the active
   tab without going through drag.
+- Ctrl+Tab (View → Next Tab) activates the next tab of the active
+  pane and Ctrl+Shift+Tab (View → Previous Tab) the previous one,
+  wrapping at either end; the other pane's active tab does not
+  change. Ctrl, not Cmd, on macOS too. Both grey out with one tab in
+  the active pane.
 
 **Edge cases.**
 - Closing the last tab in a non-active pane auto-collapses back

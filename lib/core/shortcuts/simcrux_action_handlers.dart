@@ -376,6 +376,8 @@ class SimcruxActionHandlers {
               .moveTabToPane(activeTabId, otherPane),
         );
       },
+      SimcruxAction.nextTab: () => unawaited(_cycleTab(ref, 1)),
+      SimcruxAction.previousTab: () => unawaited(_cycleTab(ref, -1)),
       // ── Navigate ──────────────────────────────────────────
       // No entries: the two focus stubs that lived here were removed with
       // their actions. F6 / Shift+F6 region traversal is the keyboard
@@ -892,6 +894,32 @@ class SimcruxActionHandlers {
     for (final tab in ws.tabs) {
       await notifier.closeTab(tab.id);
     }
+  }
+
+  /// View > Next Tab / Previous Tab: activates the tab [delta] places from
+  /// the active one in the active pane, wrapping at either end, as LintCrux
+  /// does. Only the active pane's tabs take part: the other pane of a split
+  /// keeps its own active tab. With fewer than two tabs in the pane there is
+  /// nothing to move to; when the active tab is not in the pane (it cannot
+  /// be, but a stale id must not throw) the pane's first tab is activated.
+  static Future<void> _cycleTab(WidgetRef ref, int delta) async {
+    final ws = ref.read(workspaceProvider).value;
+    if (ws == null) return;
+    final paneTabs = ws.tabsForPane(ws.activePaneId);
+    if (paneTabs.length < 2) return;
+    final activeTabId = ws.activeTabId;
+    final current = activeTabId == null
+        ? -1
+        : paneTabs.indexWhere((t) => t.id == activeTabId);
+    final notifier = ref.read(workspaceProvider.notifier);
+    if (current < 0) {
+      await notifier.setActiveTab(paneTabs.first.id);
+      return;
+    }
+    // Dart's % on an int is never negative for a positive divisor, so -1
+    // from the first tab lands on the last.
+    final next = (current + delta) % paneTabs.length;
+    await notifier.setActiveTab(paneTabs[next].id);
   }
 
   /// File > Reset Workspace… — confirms, then empties the workspace, as the

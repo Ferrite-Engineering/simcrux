@@ -206,6 +206,28 @@ void main() {
       expect(sa.meta || sa.control, isTrue);
     });
 
+    test('Next Tab / Previous Tab are Ctrl+Tab / Ctrl+Shift+Tab on every '
+        'platform, macOS included (suite parity)', () {
+      for (final platform in const [
+        TargetPlatform.macOS,
+        TargetPlatform.linux,
+        TargetPlatform.windows,
+      ]) {
+        debugDefaultTargetPlatformOverride = platform;
+        final bindings = defaultBindings();
+        debugDefaultTargetPlatformOverride = null;
+        final next = bindings[SimcruxAction.nextTab]! as SingleActivator;
+        final previous =
+            bindings[SimcruxAction.previousTab]! as SingleActivator;
+        for (final (sa, shift) in [(next, false), (previous, true)]) {
+          expect(sa.trigger, LogicalKeyboardKey.tab, reason: '$platform');
+          expect(sa.control, isTrue, reason: '$platform');
+          expect(sa.meta, isFalse, reason: '$platform');
+          expect(sa.shift, shift, reason: '$platform');
+        }
+      }
+    });
+
     test('App Diagnostics is Ctrl/Cmd+Shift+M (WaveCrux parity)', () {
       final sa =
           defaultBindings()[SimcruxAction.openAppDiagnostics]!

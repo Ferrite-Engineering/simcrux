@@ -12,6 +12,7 @@ import 'package:crux_settings/crux_settings.dart';
 import 'package:crux_theme/crux_theme.dart';
 import 'package:crux_workspace/crux_workspace.dart' as crux;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -20,6 +21,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simcrux/core/app_info/about_providers.dart';
 import 'package:simcrux/core/router/app_router.dart';
+import 'package:simcrux/core/shortcuts/shortcut_manager_widget.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action_context.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action_handlers.dart';
@@ -157,6 +159,10 @@ const Map<SimcruxAction, _Dispatch> _expectedDispatch = {
   SimcruxAction.closePane: _Dispatch.guardedNoOp,
   SimcruxAction.focusOtherPane: _Dispatch.mutatesState,
   SimcruxAction.moveTabToOtherPane: _Dispatch.guardedNoOp,
+  // Nothing to cycle with no tab open; the 'Next Tab / Previous Tab' group
+  // below drives them with three.
+  SimcruxAction.nextTab: _Dispatch.guardedNoOp,
+  SimcruxAction.previousTab: _Dispatch.guardedNoOp,
   // ── Navigate / Search ───────────────────────────────────────────
   // Search now opens the real per-tab search dialog; with no tab there
   // is nothing to search, so the handler silently no-ops.
@@ -435,7 +441,12 @@ class _Harness {
     return _Harness._(root, scoped, managers);
   }
 
-  Widget wrap({Locale locale = const Locale('en')}) {
+  /// [withShortcuts] mounts the app's [ShortcutManagerWidget] over the
+  /// handler map, as `app.dart` does, so a test can press the real keys.
+  Widget wrap({
+    Locale locale = const Locale('en'),
+    bool withShortcuts = false,
+  }) {
     return UncontrolledProviderScope(
       container: scoped,
       child: MaterialApp.router(
@@ -451,7 +462,12 @@ class _Harness {
         builder: (context, child) => Consumer(
           builder: (innerContext, ref, _) {
             handlers = SimcruxActionHandlers.build(innerContext, ref);
-            return child ?? const SizedBox.shrink();
+            final content = child ?? const SizedBox.shrink();
+            if (!withShortcuts) return content;
+            return ShortcutManagerWidget(
+              handlers: handlers,
+              child: Focus(autofocus: true, child: content),
+            );
           },
         ),
       ),
@@ -487,6 +503,7 @@ void main() {
     WidgetTester tester, {
     Locale locale = const Locale('en'),
     List<Override> extraOverrides = const <Override>[],
+    bool withShortcuts = false,
   }) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -494,7 +511,9 @@ void main() {
       tempDir: tempDir,
       extraOverrides: extraOverrides,
     );
-    await tester.pumpWidget(harness.wrap(locale: locale));
+    await tester.pumpWidget(
+      harness.wrap(locale: locale, withShortcuts: withShortcuts),
+    );
     await tester.pumpAndSettle();
     return harness;
   }
@@ -958,6 +977,111 @@ void main() {
       harness.handlers[SimcruxAction.closePane]!();
       await tester.pumpAndSettle();
       expect(harness.scoped.read(workspaceProvider).value!.panes.length, 1);
+      await settleWorkspace(tester);
+    });
+  });
+
+  group('Next Tab / Previous Tab', () {
+    /// Opens a, b and c in that order and returns their ids.
+    Future<List<crux.TabId>> openThree(
+      _Harness harness,
+      WidgetTester tester,
+    ) async {
+      final notifier = harness.scoped.read(workspaceProvider.notifier);
+      final ids = <crux.TabId>[];
+      for (final name in const ['a', 'b', 'c']) {
+        ids.add(
+          await notifier.openTab(
+            displayName: '$name.yaml',
+            payload: SimcruxTabPayload(configPath: '/proj/$name.yaml'),
+          ),
+        );
+      }
+      await tester.pumpAndSettle();
+      return ids;
+    }
+
+    crux.TabId? active(_Harness harness) =>
+        harness.scoped.read(workspaceProvider).value!.activeTabId;
+
+    /// Ctrl+Tab, or Ctrl+Shift+Tab with [shift], as a person presses it.
+    Future<void> ctrlTab(WidgetTester tester, {bool shift = false}) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets("Ctrl+Tab and Ctrl+Shift+Tab cycle the active pane's tabs, "
+        'wrapping at both ends', (tester) async {
+      final harness = await pumpHarness(tester, withShortcuts: true);
+      final ids = await openThree(harness, tester);
+      // Opening a tab activates it, so c is active.
+      expect(active(harness), ids[2]);
+
+      await ctrlTab(tester);
+      expect(active(harness), ids[0], reason: 'Next from the last wraps');
+      await ctrlTab(tester);
+      expect(active(harness), ids[1]);
+
+      await ctrlTab(tester, shift: true);
+      expect(active(harness), ids[0]);
+      await ctrlTab(tester, shift: true);
+      expect(active(harness), ids[2], reason: 'Previous from the first wraps');
+      await settleWorkspace(tester);
+    });
+
+    testWidgets('with one tab they change nothing', (tester) async {
+      final harness = await pumpHarness(tester);
+      final id = await harness.scoped
+          .read(workspaceProvider.notifier)
+          .openTab(
+            displayName: 'a.yaml',
+            payload: SimcruxTabPayload(configPath: '/proj/a.yaml'),
+          );
+      await tester.pumpAndSettle();
+
+      harness.handlers[SimcruxAction.nextTab]!();
+      harness.handlers[SimcruxAction.previousTab]!();
+      await tester.pumpAndSettle();
+
+      expect(active(harness), id);
+      expect(tester.takeException(), isNull);
+      await settleWorkspace(tester);
+    });
+
+    testWidgets('in a split they cycle the active pane only', (tester) async {
+      final harness = await pumpHarness(tester);
+      final ids = await openThree(harness, tester);
+      // Split Pane Right moves the active tab, c, into a new pane, which
+      // becomes the active pane: a and b stay behind in the first.
+      harness.handlers[SimcruxAction.splitPaneRight]!();
+      await tester.pumpAndSettle();
+      var ws = harness.scoped.read(workspaceProvider).value!;
+      expect(ws.panes.length, 2);
+      final left = ws.panes.firstWhere((p) => p.id != ws.activePaneId).id;
+      expect(ws.tabsForPane(left).map((t) => t.id), [ids[0], ids[1]]);
+
+      // Back to the first pane, whose active tab is one of a and b.
+      harness.handlers[SimcruxAction.focusOtherPane]!();
+      await tester.pumpAndSettle();
+      ws = harness.scoped.read(workspaceProvider).value!;
+      expect(ws.activePaneId, left);
+      final start = active(harness);
+      final other = start == ids[0] ? ids[1] : ids[0];
+
+      harness.handlers[SimcruxAction.nextTab]!();
+      await tester.pumpAndSettle();
+      expect(active(harness), other);
+      harness.handlers[SimcruxAction.nextTab]!();
+      await tester.pumpAndSettle();
+      expect(active(harness), start, reason: 'c is in the other pane');
+      expect(
+        harness.scoped.read(workspaceProvider).value!.activePaneId,
+        left,
+      );
       await settleWorkspace(tester);
     });
   });

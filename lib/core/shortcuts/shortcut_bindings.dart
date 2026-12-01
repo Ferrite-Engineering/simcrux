@@ -109,5 +109,18 @@ Map<SimcruxAction, ShortcutActivator> defaultBindings() {
     // menu-only). Move Tab to Other Pane is command-palette only by
     // design (the gesture equivalent is drag-tab-to-pane).
     SimcruxAction.splitPaneRight: mod(LogicalKeyboardKey.backslash),
+    // ── tabs ──────────────────────────────────────────────────────────────
+    // Ctrl+Tab / Ctrl+Shift+Tab on every platform, macOS included, as in
+    // WaveCrux, NetCrux and LintCrux: the browser and editor convention for
+    // cycling tabs. Cmd+Tab belongs to the macOS app switcher.
+    SimcruxAction.nextTab: const SingleActivator(
+      LogicalKeyboardKey.tab,
+      control: true,
+    ),
+    SimcruxAction.previousTab: const SingleActivator(
+      LogicalKeyboardKey.tab,
+      control: true,
+      shift: true,
+    ),
   };
 }

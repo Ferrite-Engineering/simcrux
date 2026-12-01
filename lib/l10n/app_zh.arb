@@ -402,6 +402,14 @@
   "@actionMoveTabToOtherPane": {
     "description": "Command palette label for the action that moves the active tab to the other pane."
   },
+  "actionNextTab": "下一个标签页",
+  "@actionNextTab": {
+    "description": "View menu and command palette label for the action that activates the next tab in the active pane (Ctrl+Tab)."
+  },
+  "actionPreviousTab": "上一个标签页",
+  "@actionPreviousTab": {
+    "description": "View menu and command palette label for the action that activates the previous tab in the active pane (Ctrl+Shift+Tab)."
+  },
   "actionOpenCrossProbePanel": "显示交叉探测面板",
   "@actionOpenCrossProbePanel": {
     "description": "Command palette / menu label that shows or hides the CXP cross-probe panel listing connected peers and recent cross-probe events."
