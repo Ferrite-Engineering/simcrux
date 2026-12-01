@@ -322,6 +322,24 @@ targets:
         expect(err.join('\n'), isNotEmpty);
       });
 
+      test('a missing included file exits 2 naming the includes: line', () async {
+        final config = writeConfig();
+        // Line 3 of the project names a file that does not exist.
+        File(config).writeAsStringSync(
+          "version: '1'\nincludes:\n  - nosuch.yaml\n"
+          '${File(config).readAsStringSync().substring("version: '1'\n".length)}',
+        );
+        final code = await run(<String>['--ci', config], cli: scriptedCli());
+        expect(code, 2);
+        expect(
+          err.join('\n'),
+          contains(
+            '$config:3:5: The file `nosuch.yaml` named in `includes:` does '
+            'not exist.',
+          ),
+        );
+      });
+
       // The ci.md recipe is `simcrux --ci --json … | jq .totals`. The JSON
       // used to be printed first and each export's `wrote … → …` line after
       // it, on the same stream, so jq failed on the second line as soon as

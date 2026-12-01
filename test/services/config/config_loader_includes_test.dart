@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/domain/models/config_loader_error.dart';
@@ -189,6 +191,88 @@ suites:
       expect(
         () => loader.load('/proj/a.yaml'),
         throwsA(isA<ConfigLoaderException>()),
+      );
+    });
+
+    test('a missing included file is a config error at its includes: '
+        'line', () async {
+      final loader = ConfigLoader(
+        readFile: (path) async {
+          if (p.basename(path) == 'simcrux.yaml') {
+            return '''
+version: "1"
+defaults:
+  simulator: icarus
+includes:
+  - blocks/uart.yaml
+  - blocks/missing.yaml
+suites:
+  s:
+    tests:
+      - { name: t, top: tb }
+''';
+          }
+          if (p.basename(path) == 'uart.yaml') return 'version: "1"\n';
+          throw PathNotFoundException(
+            path,
+            const OSError('No such file or directory', 2),
+          );
+        },
+      );
+      final error = await loader
+          .load('/proj/simcrux.yaml')
+          .then<ConfigLoaderException?>((_) => null)
+          .catchError((Object e) => e as ConfigLoaderException);
+      expect(error, isNotNull);
+      final only = error!.errors.single;
+      // The parent file, at the line and column of `- blocks/missing.yaml`
+      // (line 6, the entry's value starting at column 5).
+      expect(only.path, _abs('/proj/simcrux.yaml'));
+      expect(only.line, 6);
+      expect(only.column, 5);
+      expect(
+        only.message,
+        'The file `blocks/missing.yaml` named in `includes:` does not exist.',
+      );
+    });
+
+    test('an unreadable included file says why, at its includes: '
+        'line', () async {
+      final loader = ConfigLoader(
+        readFile: (path) async {
+          if (p.basename(path) == 'simcrux.yaml') {
+            return 'version: "1"\nincludes:\n  - locked.yaml\n';
+          }
+          throw FileSystemException(
+            'Cannot open file',
+            path,
+            const OSError('Permission denied', 13),
+          );
+        },
+      );
+      final error = await loader
+          .load('/proj/simcrux.yaml')
+          .then<ConfigLoaderException?>((_) => null)
+          .catchError((Object e) => e as ConfigLoaderException);
+      final only = error!.errors.single;
+      expect(only.line, 3);
+      expect(
+        only.message,
+        'The file `locked.yaml` named in `includes:` cannot be read: '
+        'Permission denied.',
+      );
+    });
+
+    test('a missing project file itself still throws as before', () async {
+      final loader = ConfigLoader(
+        readFile: (path) async => throw PathNotFoundException(
+          path,
+          const OSError('No such file or directory', 2),
+        ),
+      );
+      expect(
+        () => loader.load('/proj/simcrux.yaml'),
+        throwsA(isA<PathNotFoundException>()),
       );
     });
 

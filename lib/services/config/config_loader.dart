@@ -452,9 +452,12 @@ class ConfigLoader {
   /// detect cycles. The inherited-defaults parameters are propagated
   /// from the parent file so an included file without its own
   /// `defaults.simulator` still produces well-formed `TestSpec`s.
+  /// [includedAt] is the parent file and its `includes:` entry when
+  /// [absPath] was reached through one; a read failure is reported there.
   Future<RegressionConfig> _loadInternal(
     String absPath, {
     required Set<String> visited,
+    ({String parent, String entry, YamlNode node})? includedAt,
     String? inheritedSimulatorId,
     PassFailConfig? inheritedPassFail,
     WaveformPolicy? inheritedWaveform,
@@ -473,7 +476,29 @@ class ConfigLoader {
     }
     visited.add(absPath);
 
-    final content = await _readFile(absPath);
+    final String content;
+    if (includedAt == null) {
+      content = await _readFile(absPath);
+    } else {
+      // An included file that is missing or unreadable is the project's
+      // error, reported at the parent's `includes:` entry. Uncaught it
+      // escaped as a raw exception, which `run` answered as engine_error.
+      try {
+        content = await _readFile(absPath);
+      } on FileSystemException catch (e) {
+        throw ConfigLoaderException([
+          _error(
+            path: includedAt.parent,
+            node: includedAt.node,
+            message: e is PathNotFoundException
+                ? 'The file `${includedAt.entry}` named in `includes:` does '
+                      'not exist.'
+                : 'The file `${includedAt.entry}` named in `includes:` '
+                      'cannot be read: ${e.osError?.message ?? e.message}.',
+          ),
+        ]);
+      }
+    }
     final root = parse(
       content,
       absPath,
@@ -503,11 +528,12 @@ class ConfigLoader {
 
     final includeConfigs = <RegressionConfig>[];
     for (final inc in includes) {
-      final incAbs = p.normalize(p.join(p.dirname(absPath), inc));
+      final incAbs = p.normalize(p.join(p.dirname(absPath), inc.entry));
       includeConfigs.add(
         await _loadInternal(
           incAbs,
           visited: visited,
+          includedAt: (parent: absPath, entry: inc.entry, node: inc.node),
           inheritedSimulatorId: mergedSim,
           inheritedPassFail: mergedPassFail,
           inheritedWaveform: mergedWaveform,
@@ -535,14 +561,18 @@ class ConfigLoader {
   }
 
   /// Parses the `includes:` field from [content] (if present) into a
-  /// list of relative paths. Validates that it is a YAML list of
+  /// list of relative paths, each with its YAML node (for the line an
+  /// error about it points at). Validates that it is a YAML list of
   /// non-empty strings. Returns an empty list when the field is
   /// absent.
-  List<String> _readIncludesList(String content, String path) {
+  List<({String entry, YamlNode node})> _readIncludesList(
+    String content,
+    String path,
+  ) {
     final node = loadYamlNode(content, sourceUrl: Uri.file(path));
-    if (node is! YamlMap) return const <String>[];
+    if (node is! YamlMap) return const <({String entry, YamlNode node})>[];
     final inc = node.nodes['includes'];
-    if (inc == null) return const <String>[];
+    if (inc == null) return const <({String entry, YamlNode node})>[];
     if (inc is! YamlList) {
       throw ConfigLoaderException([
         _error(
@@ -552,8 +582,9 @@ class ConfigLoader {
         ),
       ]);
     }
-    final out = <String>[];
-    for (final entry in inc) {
+    final out = <({String entry, YamlNode node})>[];
+    for (final entryNode in inc.nodes) {
+      final entry = entryNode.value;
       if (entry is! String || entry.isEmpty) {
         throw ConfigLoaderException([
           _error(
@@ -565,7 +596,7 @@ class ConfigLoader {
           ),
         ]);
       }
-      out.add(entry);
+      out.add((entry: entry, node: entryNode));
     }
     return out;
   }

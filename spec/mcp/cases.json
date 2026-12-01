@@ -10,6 +10,7 @@
     {"golden": "run/completed.json", "tool": "run", "arguments": {"config": "allpass/simcrux.yaml"}, "exit": 0},
     {"golden": "run/engine_error.json", "tool": "run", "arguments": {"config": "nores/simcrux.yaml"}, "exit": 3},
     {"golden": "run/input_error.json", "tool": "run", "arguments": {"config": "broken/simcrux.yaml"}, "exit": 65},
+    {"golden": "run/input_error_include_missing.json", "tool": "run", "arguments": {"config": "include_missing/simcrux.yaml"}, "exit": 65},
     {"golden": "run/input_error_no_tests.json", "tool": "run", "arguments": {"config": "design/simcrux.yaml", "filter": "nomatch"}, "exit": 65},
     {"golden": "run/usage_error.json", "tool": "run", "arguments": {"config": "design/simcrux.yaml", "limit": 5000}, "exit": 64},
     {"golden": "run/usage_error_outside.json", "tool": "run", "arguments": {"config": "../outside/simcrux.yaml"}, "door": "mcp"},

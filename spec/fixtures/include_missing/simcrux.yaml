@@ -1,0 +1,16 @@
+# A project inside the root whose `includes:` names a file that does not
+# exist: an input error at the entry's line, not an engine error.
+version: '1'
+includes:
+  - blocks/missing.yaml
+defaults:
+  simulator: scripted
+  pass_fail:
+    type: exit_code
+suites:
+  smoke:
+    sources:
+      - ../design/rtl/alu.v
+    tests:
+      - name: a
+        top: alu
