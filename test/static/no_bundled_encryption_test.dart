@@ -1,9 +1,16 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:crux_guards/crux_guards.dart'
+    show CruxGuardSource, cruxAuditCipherSignatures;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 /// Guards the claim the suite's export-control position rests on:
 /// **open core calls TLS and hashes; it does not encrypt.**
@@ -35,6 +42,17 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// If a cipher genuinely belongs here, the export-control position is what
 /// needs revisiting first — do not simply delete an entry from the list below.
+///
+/// **Two halves.** The package list sees a cipher that arrives as a package
+/// with a known name. A cipher written out by hand, or vendored under another
+/// name, passes it, so the second half reads the text: every source file in
+/// this repository, in any language, and in every package the build resolves,
+/// through `cruxAuditCipherSignatures` (crux_guards), for constants no
+/// ChaCha20, Salsa20, AES or Poly1305 implementation can avoid. This
+/// repository's own sources allow nothing; the resolved packages allow
+/// exactly the carriers in `_knownCipherCarriers`, each recorded by the
+/// export-control position, and the password test holds the reason the one
+/// carrier is acceptable.
 void main() {
   test('SimCrux open core bundles no encryption implementation', () {
     final lock = File('pubspec.lock');
@@ -79,6 +97,218 @@ void main() {
           'submission when the key is absent.',
     );
   });
+
+  test('no source in this repository implements a cipher by hand', () {
+    final result = cruxAuditCipherSignatures(
+      sources: _sourcesUnder(Directory.current, label: '.'),
+    );
+    expect(
+      result.isClean,
+      isTrue,
+      reason:
+          'a hand-written cipher is in the open core:\n${result.describe()}\n\n'
+          'No package name gives it away, so only this check sees it. It '
+          "contradicts the suite's export-control position and owes an "
+          'EAR §742.15(b) notification for the published source. Nothing is '
+          'allow-listed: remove it, or settle the export-control position '
+          'first.',
+    );
+    // Not vacuous: the walk reached lib/, bin/, test/ and tool/.
+    expect(result.filesScanned, greaterThan(1000));
+  });
+
+  test('no package the build resolves implements a cipher by hand', () {
+    final root = Directory.current.path;
+    final config = File(p.join(root, '.dart_tool', 'package_config.json'));
+    expect(
+      config.existsSync(),
+      isTrue,
+      reason: 'run pub get: the resolved package set is unknown without it',
+    );
+    final packages =
+        (jsonDecode(config.readAsStringSync())
+                as Map<String, Object?>)['packages']!
+            as List<Object?>;
+    final sources = <CruxGuardSource>[];
+    var outside = 0;
+    for (final entry in packages.cast<Map<String, Object?>>()) {
+      final dir = Directory.fromUri(
+        config.uri.resolve(entry['rootUri']! as String),
+      );
+      // This repository's own sources are the test above.
+      if (p.isWithin(root, dir.path) || p.equals(root, dir.path)) continue;
+      if (!dir.existsSync()) continue;
+      outside++;
+      sources.addAll(_sourcesUnder(dir, label: entry['name']! as String));
+    }
+    final result = cruxAuditCipherSignatures(sources: sources);
+    final carriers = {
+      for (final finding in result.findings) p.split(finding.path).first,
+    };
+    expect(
+      carriers,
+      _knownCipherCarriers.keys.toSet(),
+      reason:
+          'the resolved packages that carry cipher constants changed:\n'
+          '${result.describe()}\n\n'
+          'A new one is a cipher under a name _encryptionPackages does not '
+          'know: run `flutter pub deps` to find who wants it, and settle the '
+          'export-control position before accepting it. One that left '
+          '_knownCipherCarriers is good news: remove its entry.',
+    );
+    expect(outside, greaterThan(20), reason: 'no third-party package read');
+  });
+
+  test('no file that imports package:archive passes it a password', () {
+    // `archive` is a known cipher carrier (below) only because its AES is
+    // unreachable: it runs when a caller passes `password:` to ZipEncoder,
+    // ZipFileEncoder, ZipDecoder.decodeBytes / decodeStream or the
+    // extract-to-disk helpers, and at no other time. The carrier set sees
+    // packages, not callers, so this test holds the other half: read the
+    // syntax tree of every lib/ and bin/ file that imports the package (a
+    // comment or a string is not an argument) and fail on any `password:`.
+    final offenders = <String>[];
+    var importers = 0;
+    for (final file in _dartFilesUnder(const ['lib', 'bin'])) {
+      final source = file.readAsStringSync();
+      final unit = parseString(
+        content: source,
+        path: file.absolute.path,
+        throwIfDiagnostics: false,
+      ).unit;
+      final importsArchive = unit.directives
+          .whereType<NamespaceDirective>()
+          .any(
+            (d) => d.uri.stringValue?.startsWith('package:archive/') ?? false,
+          );
+      if (!importsArchive) continue;
+      importers++;
+      final finder = _PasswordArgumentFinder();
+      unit.accept(finder);
+      for (final argument in finder.found) {
+        final line = unit.lineInfo.getLocation(argument.offset).lineNumber;
+        offenders.add('${file.path}:$line: ${argument.toSource()}');
+      }
+    }
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'a password reaches package:archive:\n${offenders.join('\n')}\n\n'
+          "That makes archive's ZIP AES reachable: the open core would encrypt "
+          "or decrypt with it, and the suite's export-control position (fourth "
+          'entry of 2026-11-30, which keeps the package on the ground that the '
+          'AES is never called) no longer holds. Settle the export-control '
+          'position before passing one.',
+    );
+    // Not vacuous: the flow archive extractor imports it.
+    expect(importers, greaterThanOrEqualTo(1));
+  });
+}
+
+/// Every `.dart` file under [roots] (relative to the package root), skipping
+/// generated build output.
+Iterable<File> _dartFilesUnder(List<String> roots) sync* {
+  for (final root in roots) {
+    final dir = Directory(root);
+    if (!dir.existsSync()) continue;
+    for (final entity in dir.listSync(recursive: true, followLinks: false)) {
+      if (entity is File && entity.path.endsWith('.dart')) yield entity;
+    }
+  }
+}
+
+/// Collects every named argument called `password`, whatever it is passed
+/// to: in a file that imports `package:archive` none is expected at all.
+class _PasswordArgumentFinder extends RecursiveAstVisitor<void> {
+  final found = <NamedExpression>[];
+
+  @override
+  void visitNamedExpression(NamedExpression node) {
+    if (node.name.label.name == 'password') found.add(node);
+    super.visitNamedExpression(node);
+  }
+}
+
+/// Resolved packages known to carry cipher constants, each with why it is
+/// here. An exact set: a new carrier fails the guard, and so does an entry
+/// that no longer matches anything.
+///
+/// These are not hand-written ciphers in this tree. They are recorded so the
+/// export-control position can rule on them by name, and so that a second
+/// one cannot arrive unseen.
+const _knownCipherCarriers = <String, String>{
+  'archive':
+      'ZIP reading for zipped CI artifacts, which the flow archive extractor '
+      'opens to import implementation-flow runs. The package also implements '
+      'ZIP AES for password-protected archives; SimCrux never passes a '
+      'password, so it neither encrypts nor decrypts with it (the password '
+      "test above holds that). Recorded in the suite's export-control "
+      'position, fourth entry of 2026-11-30: linked but unreachable, the '
+      'package kept and guarded.',
+};
+
+/// Source files in any language a cipher could be written in.
+const _sourceExtensions = <String>{
+  '.c',
+  '.cc',
+  '.cjs',
+  '.cpp',
+  '.cxx',
+  '.dart',
+  '.go',
+  '.h',
+  '.hh',
+  '.hpp',
+  '.java',
+  '.js',
+  '.kt',
+  '.m',
+  '.mjs',
+  '.mm',
+  '.py',
+  '.rs',
+  '.swift',
+  '.ts',
+};
+
+/// Build output, caches and checkouts of other repositories, never sources
+/// of this one. `crux-shared` is its own published repository, with its own
+/// copy of this guard.
+const _skippedDirectories = <String>{
+  '.dart_tool',
+  '.git',
+  '.idea',
+  '.symlinks',
+  'Pods',
+  'build',
+  'crux-shared',
+  'ephemeral',
+  'node_modules',
+  'target',
+};
+
+List<CruxGuardSource> _sourcesUnder(Directory dir, {required String label}) {
+  final found = <CruxGuardSource>[];
+  void walk(Directory d) {
+    for (final entity in d.listSync(followLinks: false)) {
+      final name = p.basename(entity.path);
+      if (entity is Directory) {
+        if (!_skippedDirectories.contains(name)) walk(entity);
+      } else if (entity is File &&
+          _sourceExtensions.contains(p.extension(name).toLowerCase())) {
+        found.add(
+          CruxGuardSource(
+            path: p.join(label, p.relative(entity.path, from: dir.path)),
+            source: utf8.decode(entity.readAsBytesSync(), allowMalformed: true),
+          ),
+        );
+      }
+    }
+  }
+
+  walk(dir);
+  return found;
 }
 
 /// Packages that implement a cipher, as opposed to hashing or calling the
