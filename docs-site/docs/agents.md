@@ -101,13 +101,18 @@ path as the command.
 
 === "VS Code"
 
-    With the EDACrux SimCrux extension installed, there is nothing to
-    configure. The extension registers the server with the editor for each
-    workspace folder you open, with that folder as `--root`, and the editor asks
-    you before it first runs. It needs a folder open in a trusted workspace.
-    It finds the Pro command or `simcrux` through the `edacrux.sim.executable`
-    setting, then your `PATH`. Turn registration off with the
-    `edacrux.sim.mcp.enabled` setting.
+    With the EDACrux SimCrux extension installed, the extension registers the
+    server with the editor for each workspace folder you open, with that folder
+    as `--root`, and the editor asks you before it first runs. It needs a folder
+    open in a trusted workspace. It finds the Pro command or `simcrux` through
+    the `edacrux.sim.executable` setting, then your `PATH`. Turn registration
+    off with the `edacrux.sim.mcp.enabled` setting.
+
+    The Pro tools need your license, and the server does not read the desktop
+    app's activation. Put the path of your license file in the
+    `edacrux.sim.mcp.licenseFile` setting, and the extension starts the server
+    with `SIMCRUX_LICENSE_FILE` set to it; or set that variable in the
+    environment VS Code starts with.
 
     Without the extension, add the server to `.vscode/mcp.json` in the
     workspace (VS Code's own file uses `servers`, not `mcpServers`):
