@@ -191,6 +191,44 @@ void main() {
     });
   });
 
+  testWidgets('a licensed Yosys without its license says so, with the '
+      'license advice, instead of "built without Verific"', (tester) async {
+    await pump(
+      tester,
+      answers: {
+        ..._everyToolAnswers(),
+        'yosys -V': (exitCode: 0, lines: ['Yosys 0.71']),
+        'yosys -q -p verific -cfg': (
+          exitCode: 1,
+          lines: ['ERROR: No YOSYSHQ_LICENSE environment variable found!'],
+        ),
+      },
+    );
+    await tester.tap(find.byKey(const ValueKey('formalToolsCheck')));
+    await tester.pumpAndSettle();
+    final l10n = l10nOf(tester);
+    expect(
+      find.text(
+        l10n.settingsFormalToolsYosysVerificUnlicensed(
+          'yosys',
+          'Yosys 0.71',
+          'No YOSYSHQ_LICENSE environment variable found!',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        l10n.settingsFormalToolsYosysWithoutVerific('yosys', 'Yosys 0.71'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.text(l10n.settingsFormalToolsVerificLicenseHint),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('with every tool found there is no advice', (tester) async {
     await pump(
       tester,
@@ -202,6 +240,7 @@ void main() {
     final l10n = l10nOf(tester);
     expect(find.text(l10n.settingsFormalToolsGuidanceLinux), findsNothing);
     expect(find.text(l10n.settingsFormalToolsMissing('sby')), findsNothing);
+    expect(find.text(l10n.settingsFormalToolsVerificLicenseHint), findsNothing);
   });
 
   for (final locale in const [
@@ -214,7 +253,13 @@ void main() {
         'overflow', (tester) async {
       await pump(
         tester,
-        answers: const {},
+        answers: const {
+          'yosys -V': (exitCode: 0, lines: ['Yosys 0.71']),
+          'yosys -q -p verific -cfg': (
+            exitCode: 1,
+            lines: ['ERROR: License check failed.'],
+          ),
+        },
         platform: RiscvHostPlatform.windows,
         locale: locale,
       );
@@ -222,6 +267,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final l10n = l10nOf(tester);
+      expect(
+        find.text(l10n.settingsFormalToolsVerificLicenseHint),
+        findsOneWidget,
+      );
       expect(
         find.text(l10n.settingsFormalToolsGuidanceWindows),
         findsOneWidget,

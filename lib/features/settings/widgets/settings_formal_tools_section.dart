@@ -187,6 +187,15 @@ class _FormalToolchainCheckState extends ConsumerState<FormalToolchainCheck> {
                   ],
                 ),
               ),
+            if (report[FormalTool.yosys]?.verificLicenseError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.settingsFormalToolsVerificLicenseHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             if (report.missing.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
@@ -210,6 +219,14 @@ String formalToolLine(L10N l10n, FormalToolReport row) {
   if (!row.found) return l10n.settingsFormalToolsMissing(name);
   final version = row.version;
   if (row.tool == FormalTool.yosys && version != null) {
+    final licenseError = row.verificLicenseError;
+    if (licenseError != null) {
+      return l10n.settingsFormalToolsYosysVerificUnlicensed(
+        name,
+        version,
+        licenseError,
+      );
+    }
     return row.verific ?? false
         ? l10n.settingsFormalToolsYosysWithVerific(name, version)
         : l10n.settingsFormalToolsYosysWithoutVerific(name, version);

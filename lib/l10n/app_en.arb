@@ -3346,6 +3346,25 @@
       }
     }
   },
+  "settingsFormalToolsYosysVerificUnlicensed": "{tool}: {version}, built with Verific, but its license check failed: {error}",
+  "@settingsFormalToolsYosysVerificUnlicensed": {
+    "description": "Formal tools report line for a Yosys built with Verific whose license check failed (a licensed build such as Tabby CAD). {tool} is the program name; {error} is the license error Yosys printed, verbatim.",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFormalToolsVerificLicenseHint": "This Yosys is a licensed build such as Tabby CAD, and it reads its license file from the YOSYSHQ_LICENSE environment variable. An app opened from Finder or a desktop launcher does not read your shell profile. On macOS, run launchctl setenv YOSYSHQ_LICENSE followed by the license file's path, then reopen SimCrux. If the variable is set, check that the license has not expired and was issued for this machine.",
+  "@settingsFormalToolsVerificLicenseHint": {
+    "description": "Advice under the formal tools report when a licensed Yosys (Tabby CAD) failed its license check. YOSYSHQ_LICENSE and launchctl setenv are literal and not translated."
+  },
   "settingsFormalToolsGuidanceLinux": "The OSS CAD Suite ships Yosys, SymbiYosys, EQY, yosys-slang and the solvers together. Unpack it and set the path to its sby above, or put its bin directory on PATH. Every run needs sby and yosys; the others are needed only by the job files that name them.",
   "@settingsFormalToolsGuidanceLinux": {
     "description": "Advice under the formal tools report on Linux when a tool is missing."

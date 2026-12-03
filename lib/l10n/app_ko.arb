@@ -3068,6 +3068,25 @@
       }
     }
   },
+  "settingsFormalToolsYosysVerificUnlicensed": "{tool}: {version}, Verific 포함, 라이선스 확인 실패: {error}",
+  "@settingsFormalToolsYosysVerificUnlicensed": {
+    "description": "Formal tools report line for a Yosys built with Verific whose license check failed (a licensed build such as Tabby CAD). {tool} is the program name; {error} is the license error Yosys printed, verbatim.",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFormalToolsVerificLicenseHint": "이 Yosys는 Tabby CAD 같은 라이선스 빌드이며 라이선스 파일을 YOSYSHQ_LICENSE 환경 변수에서 읽습니다. Finder나 데스크톱 실행기에서 연 앱은 셸 프로필을 읽지 않습니다. macOS에서는 launchctl setenv YOSYSHQ_LICENSE 뒤에 라이선스 파일 경로를 붙여 실행한 다음 SimCrux를 다시 여세요. 변수를 이미 설정했다면 라이선스가 만료되지 않았는지, 이 컴퓨터용으로 발급되었는지 확인하세요.",
+  "@settingsFormalToolsVerificLicenseHint": {
+    "description": "Advice under the formal tools report when a licensed Yosys (Tabby CAD) failed its license check. YOSYSHQ_LICENSE and launchctl setenv are literal and not translated."
+  },
   "settingsFormalToolsGuidanceLinux": "OSS CAD Suite에는 Yosys, SymbiYosys, EQY, yosys-slang과 솔버가 함께 들어 있습니다. 압축을 풀고 위에서 sby 경로를 설정하거나 bin 디렉터리를 PATH에 추가하세요. 모든 실행에 sby와 yosys가 필요하며, 나머지는 이를 지정하는 작업 파일에만 필요합니다.",
   "@settingsFormalToolsGuidanceLinux": {
     "description": "Advice under the formal tools report on Linux when a tool is missing."

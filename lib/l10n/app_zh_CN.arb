@@ -3068,6 +3068,25 @@
       }
     }
   },
+  "settingsFormalToolsYosysVerificUnlicensed": "{tool}：{version}，包含 Verific，但许可证检查失败：{error}",
+  "@settingsFormalToolsYosysVerificUnlicensed": {
+    "description": "Formal tools report line for a Yosys built with Verific whose license check failed (a licensed build such as Tabby CAD). {tool} is the program name; {error} is the license error Yosys printed, verbatim.",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFormalToolsVerificLicenseHint": "此 Yosys 是 Tabby CAD 等需要许可证的版本，会从环境变量 YOSYSHQ_LICENSE 读取许可证文件。从访达或桌面启动器打开的应用不会读取 shell 配置文件。在 macOS 上，请运行 launchctl setenv YOSYSHQ_LICENSE 并附上许可证文件的路径，然后重新打开 SimCrux。如果已设置该变量，请检查许可证是否已过期，以及是否为本机签发。",
+  "@settingsFormalToolsVerificLicenseHint": {
+    "description": "Advice under the formal tools report when a licensed Yosys (Tabby CAD) failed its license check. YOSYSHQ_LICENSE and launchctl setenv are literal and not translated."
+  },
   "settingsFormalToolsGuidanceLinux": "OSS CAD Suite 一并提供 Yosys、SymbiYosys、EQY、yosys-slang 和求解器。解压后在上方设置其 sby 的路径，或将其 bin 目录加入 PATH。每次运行都需要 sby 和 yosys；其他工具仅在作业文件用到时才需要。",
   "@settingsFormalToolsGuidanceLinux": {
     "description": "Advice under the formal tools report on Linux when a tool is missing."

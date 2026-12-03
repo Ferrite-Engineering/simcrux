@@ -56,6 +56,7 @@ class FormalToolReport {
     required this.found,
     this.version,
     this.verific,
+    this.verificLicenseError,
   });
 
   /// The tool.
@@ -74,6 +75,13 @@ class FormalToolReport {
   /// (the commercial SystemVerilog front end). Null for every other tool,
   /// and when Yosys itself was not found.
   final bool? verific;
+
+  /// For [FormalTool.yosys] only: the license error a licensed build (Tabby
+  /// CAD) printed when asked about Verific, verbatim without its `ERROR:`
+  /// prefix. Such a build answers `-V` without a license but refuses
+  /// `verific -cfg`, so [verific] is false while Verific is in fact built
+  /// in. Null when the check passed or failed for any other reason.
+  final String? verificLicenseError;
 }
 
 /// The formal toolchain as the probe found it.

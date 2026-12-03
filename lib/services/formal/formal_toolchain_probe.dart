@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crux_io/crux_io.dart';
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/domain/enums/riscv_host_platform.dart';
 import 'package:simcrux/domain/models/formal_toolchain_report.dart';
@@ -17,7 +18,10 @@ typedef FormalProbeRun = ({int exitCode, List<String> lines});
 /// Runs `binary args` for the probe and returns what it printed, or null
 /// when it could not be started at all.
 typedef FormalProbeRunner =
-    Future<FormalProbeRun?> Function(String binary, List<String> args);
+    Future<FormalProbeRun?> Function(
+      String binary,
+      List<String> args,
+    );
 
 /// Locates the formal toolchain and says what to do about what is missing.
 ///
@@ -101,13 +105,17 @@ class FormalToolchainProbe {
             '-p',
             'verific -cfg',
           ]);
+          final withVerific = verific != null && verific.exitCode == 0;
           rows.add(
             FormalToolReport(
               tool: tool,
               binary: yosys,
               found: true,
               version: version.version,
-              verific: verific != null && verific.exitCode == 0,
+              verific: withVerific,
+              verificLicenseError: withVerific || verific == null
+                  ? null
+                  : licenseErrorIn(verific.lines),
             ),
           );
         case FormalTool.yosysSlang:
@@ -144,6 +152,27 @@ class FormalToolchainProbe {
       tools: List<FormalToolReport>.unmodifiable(rows),
     );
   }
+
+  /// The license error in a failed `verific -cfg` run's [lines], without
+  /// its `ERROR:` prefix, or null when the failure is not about a license.
+  ///
+  /// Tabby CAD prints `ERROR: No YOSYSHQ_LICENSE environment variable
+  /// found!` when the variable is unset and `ERROR: License check failed.`
+  /// for a missing, damaged or invalid file (both measured on build
+  /// 20261112). A Yosys built without Verific prints `ERROR: This version
+  /// of Yosys is built without Verific support.`, which names no license.
+  @visibleForTesting
+  static String? licenseErrorIn(List<String> lines) {
+    for (final line in lines) {
+      final at = line.indexOf('ERROR:');
+      if (at < 0) continue;
+      final message = line.substring(at + 'ERROR:'.length).trim();
+      if (_license.hasMatch(message)) return message;
+    }
+    return null;
+  }
+
+  static final RegExp _license = RegExp('licen[cs]e', caseSensitive: false);
 
   Future<FormalToolReport> _version(
     FormalTool tool,

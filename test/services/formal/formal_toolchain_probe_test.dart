@@ -76,6 +76,64 @@ void main() {
     expect(report.ready, isFalse, reason: 'sby is missing');
   });
 
+  // The three answers below are Tabby CAD's and the OSS CAD Suite's own
+  // words, measured on Tabby build 20261112 and OSS CAD Suite 20261013.
+  group('a licensed Yosys that fails its license check', () {
+    Future<FormalToolReport> probeWith(List<String> verificLines) async {
+      final script = _Script({
+        'yosys -V': _ok('Yosys 0.71 (git sha1 b4c586fd3, Release)'),
+        'yosys -q -p verific -cfg': (exitCode: 1, lines: verificLines),
+      });
+      final report = await FormalToolchainProbe(
+        runner: script.call,
+        platform: RiscvHostPlatform.macos,
+      ).probe();
+      return report[FormalTool.yosys]!;
+    }
+
+    test('with YOSYSHQ_LICENSE unset reports the license error, not '
+        '"without Verific"', () async {
+      final row = await probeWith(<String>[
+        'ERROR: No YOSYSHQ_LICENSE environment variable found!',
+      ]);
+      expect(row.found, isTrue, reason: '-V answers without a license');
+      expect(row.verific, isFalse);
+      expect(
+        row.verificLicenseError,
+        'No YOSYSHQ_LICENSE environment variable found!',
+      );
+    });
+
+    test('with a missing, damaged or invalid file reports the failed '
+        'check', () async {
+      final row = await probeWith(<String>['ERROR: License check failed.']);
+      expect(row.verificLicenseError, 'License check failed.');
+    });
+
+    test('a Yosys built without Verific has no license error', () async {
+      final row = await probeWith(<String>[
+        'ERROR: This version of Yosys is built without Verific support.',
+        'Use YosysHQ Tabby CAD Suite if you need Yosys+Verific.',
+        'https://www.yosyshq.com/',
+      ]);
+      expect(row.verific, isFalse);
+      expect(row.verificLicenseError, isNull);
+    });
+  });
+
+  test('a Yosys with Verific has no license error', () async {
+    final script = _Script({
+      'yosys -V': _ok('Yosys 0.71'),
+      'yosys -q -p verific -cfg': _ok('verific options'),
+    });
+    final report = await FormalToolchainProbe(
+      runner: script.call,
+      platform: RiscvHostPlatform.linux,
+    ).probe();
+    expect(report[FormalTool.yosys]!.verific, isTrue);
+    expect(report[FormalTool.yosys]!.verificLicenseError, isNull);
+  });
+
   test('a Settings path for sby makes the other tools come from beside '
       'it', () async {
     final bin = Directory(p.join(tmp.path, 'oss-cad-suite', 'bin'))
