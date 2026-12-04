@@ -199,7 +199,12 @@ class _FormalToolchainCheckState extends ConsumerState<FormalToolchainCheck> {
             if (report.missing.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                formalToolGuidance(l10n, probe.platform),
+                // Install advice only when a run cannot start. A missing
+                // optional tool (yosys-slang, which Homebrew Yosys and
+                // Tabby CAD do not ship) is not a broken setup.
+                report.ready
+                    ? l10n.settingsFormalToolsOptionalMissing
+                    : formalToolGuidance(l10n, probe.platform),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

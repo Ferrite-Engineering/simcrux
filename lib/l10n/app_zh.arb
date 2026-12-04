@@ -2796,6 +2796,7 @@
   "@formalSvaAdvice": {
     "description": "Last line of the unsupported-SVA explanation. $past and always are SystemVerilog keywords and are not translated."
   },
+  "formalDisagreementExplanation": "SymbiYosys 报告通过，但并非所有属性都已证明，因此 SimCrux 保留更保守的结果。",
   "formalDroppedExplanation": "源文件声明了此任务要检查的属性，但没有一个进入展开后的设计：前端丢弃了它们，因此什么都没有检查。",
   "@formalDroppedExplanation": {
     "description": "Inspector explanation for a formal row whose properties were dropped by the frontend."
@@ -3087,6 +3088,7 @@
   "@settingsFormalToolsVerificLicenseHint": {
     "description": "Advice under the formal tools report when a licensed Yosys (Tabby CAD) failed its license check. YOSYSHQ_LICENSE and launchctl setenv are literal and not translated."
   },
+  "settingsFormalToolsOptionalMissing": "已找到 SymbiYosys 和 Yosys，可以运行形式验证。标为未找到的工具仅在作业文件用到时才需要，例如用 read_slang 读取设计的作业需要 yosys-slang。",
   "settingsFormalToolsGuidanceLinux": "OSS CAD Suite 一并提供 Yosys、SymbiYosys、EQY、yosys-slang 和求解器。解压后在上方设置其 sby 的路径，或将其 bin 目录加入 PATH。每次运行都需要 sby 和 yosys；其他工具仅在作业文件用到时才需要。",
   "@settingsFormalToolsGuidanceLinux": {
     "description": "Advice under the formal tools report on Linux when a tool is missing."

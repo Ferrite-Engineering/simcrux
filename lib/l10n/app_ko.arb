@@ -2796,6 +2796,7 @@
   "@formalSvaAdvice": {
     "description": "Last line of the unsupported-SVA explanation. $past and always are SystemVerilog keywords and are not translated."
   },
+  "formalDisagreementExplanation": "SymbiYosys는 통과로 보고했지만 모든 속성이 증명되지는 않았으므로 SimCrux는 더 보수적인 결과를 유지합니다.",
   "formalDroppedExplanation": "소스에는 이 작업이 검사하는 종류의 속성이 선언되어 있지만 정교화된 설계에는 하나도 남지 않았습니다. 프런트엔드가 누락시켰으므로 아무것도 검사되지 않았습니다.",
   "@formalDroppedExplanation": {
     "description": "Inspector explanation for a formal row whose properties were dropped by the frontend."
@@ -3087,6 +3088,7 @@
   "@settingsFormalToolsVerificLicenseHint": {
     "description": "Advice under the formal tools report when a licensed Yosys (Tabby CAD) failed its license check. YOSYSHQ_LICENSE and launchctl setenv are literal and not translated."
   },
+  "settingsFormalToolsOptionalMissing": "SymbiYosys와 Yosys를 찾았으므로 형식 검증을 실행할 수 있습니다. 찾을 수 없다고 표시된 도구는 이를 지정하는 작업 파일에만 필요합니다. 예를 들어 yosys-slang은 read_slang으로 설계를 읽는 작업에 필요합니다.",
   "settingsFormalToolsGuidanceLinux": "OSS CAD Suite에는 Yosys, SymbiYosys, EQY, yosys-slang과 솔버가 함께 들어 있습니다. 압축을 풀고 위에서 sby 경로를 설정하거나 bin 디렉터리를 PATH에 추가하세요. 모든 실행에 sby와 yosys가 필요하며, 나머지는 이를 지정하는 작업 파일에만 필요합니다.",
   "@settingsFormalToolsGuidanceLinux": {
     "description": "Advice under the formal tools report on Linux when a tool is missing."

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:flutter/material.dart';
+import 'package:simcrux/domain/enums/formal_bucket.dart';
 import 'package:simcrux/domain/enums/formal_property_status.dart';
 import 'package:simcrux/domain/models/formal_diagnostic.dart';
 import 'package:simcrux/domain/models/formal_result_summary.dart';
@@ -37,6 +38,8 @@ class InspectorFormalNotes extends StatelessWidget {
       L10N.of(context),
       summary,
       partitions: FormalResultSummary.partitionsOf(metrics),
+      failureMessage: selection.result.failureMessage,
+      disagreement: metrics[kVerdictDisagreementKey] == '1',
     );
     if (lines.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
@@ -114,8 +117,18 @@ class _NoteLine extends StatelessWidget {
 /// every partition is still in the row's metrics and the run log.
 const int kInspectorMaxPartitionLines = 20;
 
+/// The metric that is `1` when the tool's task result and its per-property
+/// results disagreed and the more conservative one was kept.
+const String kVerdictDisagreementKey = 'formal.verdict_disagreement';
+
 /// The lines [InspectorFormalNotes] shows for [summary], in reading order.
 /// Empty when there is nothing to explain.
+///
+/// A row the notes would otherwise leave unexplained (simcrux#76) shows the
+/// run's [failureMessage]: a task result that [disagreement] with its
+/// properties is said in words first, and a row that did not run or was
+/// inconclusive for any reason other than a refused or dropped property
+/// carries the message itself, such as the frontend's `ERROR:` line.
 ///
 /// An EQY row lists its partitions ([partitions], from
 /// [FormalResultSummary.partitionsOf]): how many were proved equivalent,
@@ -126,6 +139,8 @@ List<({String text, bool title})> formalNoteLines(
   L10N l10n,
   FormalResultSummary summary, {
   List<FormalPartitionRow> partitions = const <FormalPartitionRow>[],
+  String? failureMessage,
+  bool disagreement = false,
 }) {
   final lines = <({String text, bool title})>[];
   if (partitions.isNotEmpty) {
@@ -205,6 +220,20 @@ List<({String text, bool title})> formalNoteLines(
     lines
       ..add((text: l10n.formalVerdictDidNotRunDropped, title: true))
       ..add((text: l10n.formalDroppedExplanation, title: false));
+  } else if (disagreement) {
+    lines.add((text: l10n.formalDisagreementExplanation, title: true));
+    if (failureMessage != null) {
+      lines.add((text: failureMessage, title: false));
+    }
+  } else if (lines.isEmpty &&
+      failureMessage != null &&
+      switch (summary.bucket) {
+        FormalBucket.didNotRun ||
+        FormalBucket.inconclusive ||
+        FormalBucket.unrecognised => true,
+        FormalBucket.proved || FormalBucket.counterexample => false,
+      }) {
+    lines.add((text: failureMessage, title: true));
   }
   final pretrace = summary.pretrace;
   if (pretrace != null) {

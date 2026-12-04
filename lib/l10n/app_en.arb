@@ -3074,6 +3074,10 @@
   "@formalSvaAdvice": {
     "description": "Last line of the unsupported-SVA explanation. $past and always are SystemVerilog keywords and are not translated."
   },
+  "formalDisagreementExplanation": "SymbiYosys reported a pass, but not every property ended proved, so SimCrux keeps the more conservative result.",
+  "@formalDisagreementExplanation": {
+    "description": "Inspector line for a formal row whose tool reported a pass while at least one property did not end proved (for example a liveness property a prove task never checked). SymbiYosys and SimCrux are product names."
+  },
   "formalDroppedExplanation": "The sources declare properties of the kind this task checks, but none reached the elaborated design: the frontend dropped them, so nothing was checked.",
   "@formalDroppedExplanation": {
     "description": "Inspector explanation for a formal row whose properties were dropped by the frontend."
@@ -3364,6 +3368,10 @@
   "settingsFormalToolsVerificLicenseHint": "This Yosys is a licensed build such as Tabby CAD, and it reads its license file from the YOSYSHQ_LICENSE environment variable. An app opened from Finder or a desktop launcher does not read your shell profile. On macOS, run launchctl setenv YOSYSHQ_LICENSE followed by the license file's path, then reopen SimCrux. If the variable is set, check that the license has not expired and was issued for this machine.",
   "@settingsFormalToolsVerificLicenseHint": {
     "description": "Advice under the formal tools report when a licensed Yosys (Tabby CAD) failed its license check. YOSYSHQ_LICENSE and launchctl setenv are literal and not translated."
+  },
+  "settingsFormalToolsOptionalMissing": "SymbiYosys and Yosys were found, so formal runs can start. The tools marked not found are needed only by the job files that name them, for example yosys-slang by a job that reads its design with read_slang.",
+  "@settingsFormalToolsOptionalMissing": {
+    "description": "Shown under the formal tools report instead of the install advice when sby and yosys were found and only optional tools are missing. yosys-slang and read_slang are literal and not translated."
   },
   "settingsFormalToolsGuidanceLinux": "The OSS CAD Suite ships Yosys, SymbiYosys, EQY, yosys-slang and the solvers together. Unpack it and set the path to its sby above, or put its bin directory on PATH. Every run needs sby and yosys; the others are needed only by the job files that name them.",
   "@settingsFormalToolsGuidanceLinux": {

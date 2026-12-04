@@ -101,7 +101,47 @@ void main() {
     );
     expect(find.text(l10n.settingsFormalToolsMissing('eqy')), findsOneWidget);
     expect(find.text(l10n.settingsFormalToolsMissing('z3')), findsOneWidget);
+    // sby and yosys answered, so a run can start: no install advice.
+    expect(find.text(l10n.settingsFormalToolsGuidanceMacos), findsNothing);
+    expect(find.text(l10n.settingsFormalToolsOptionalMissing), findsOneWidget);
+  });
+
+  testWidgets('without sby, the platform install advice', (tester) async {
+    await pump(
+      tester,
+      answers: {
+        'yosys -V': (exitCode: 0, lines: ['Yosys 0.70']),
+      },
+    );
+    await tester.tap(find.byKey(const ValueKey('formalToolsCheck')));
+    await tester.pumpAndSettle();
+    final l10n = l10nOf(tester);
+    expect(find.text(l10n.settingsFormalToolsMissing('sby')), findsOneWidget);
     expect(find.text(l10n.settingsFormalToolsGuidanceMacos), findsOneWidget);
+    expect(find.text(l10n.settingsFormalToolsOptionalMissing), findsNothing);
+  });
+
+  // simcrux#77: a Tabby CAD (or Homebrew) setup has everything but the
+  // yosys-slang plugin, and was told to install the OSS CAD Suite.
+  testWidgets('with only yosys-slang missing, no install advice', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      answers: {
+        ..._everyToolAnswers(),
+        'yosys -q -p verific -cfg': (exitCode: 0, lines: ['verific options']),
+      }..remove('yosys -q -m slang -p help read_slang'),
+    );
+    await tester.tap(find.byKey(const ValueKey('formalToolsCheck')));
+    await tester.pumpAndSettle();
+    final l10n = l10nOf(tester);
+    expect(
+      find.text(l10n.settingsFormalToolsMissing('yosys-slang')),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.settingsFormalToolsGuidanceMacos), findsNothing);
+    expect(find.text(l10n.settingsFormalToolsOptionalMissing), findsOneWidget);
   });
 
   testWidgets('the group has a help link to the formal tools docs', (
@@ -241,6 +281,7 @@ void main() {
     expect(find.text(l10n.settingsFormalToolsGuidanceLinux), findsNothing);
     expect(find.text(l10n.settingsFormalToolsMissing('sby')), findsNothing);
     expect(find.text(l10n.settingsFormalToolsVerificLicenseHint), findsNothing);
+    expect(find.text(l10n.settingsFormalToolsOptionalMissing), findsNothing);
   });
 
   for (final locale in const [

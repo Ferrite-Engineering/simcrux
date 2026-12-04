@@ -2796,6 +2796,7 @@
   "@formalSvaAdvice": {
     "description": "Last line of the unsupported-SVA explanation. $past and always are SystemVerilog keywords and are not translated."
   },
+  "formalDisagreementExplanation": "SymbiYosys は合格と報告しましたが、すべてのプロパティが証明されたわけではないため、SimCrux はより慎重な結果を採用します。",
   "formalDroppedExplanation": "ソースにはこのタスクが検査する種類のプロパティが宣言されていますが、展開後の設計にはひとつも残っていません。フロントエンドが破棄したため、何も検査されていません。",
   "@formalDroppedExplanation": {
     "description": "Inspector explanation for a formal row whose properties were dropped by the frontend."
@@ -3087,6 +3088,7 @@
   "@settingsFormalToolsVerificLicenseHint": {
     "description": "Advice under the formal tools report when a licensed Yosys (Tabby CAD) failed its license check. YOSYSHQ_LICENSE and launchctl setenv are literal and not translated."
   },
+  "settingsFormalToolsOptionalMissing": "SymbiYosys と Yosys が見つかったので、形式検証を実行できます。見つからないと表示されたツールは、それを指定するジョブファイルでのみ必要です。たとえば yosys-slang は、read_slang で設計を読み込むジョブで必要です。",
   "settingsFormalToolsGuidanceLinux": "OSS CAD Suite には Yosys、SymbiYosys、EQY、yosys-slang とソルバーがまとめて含まれています。展開して上でその sby のパスを設定するか、bin ディレクトリを PATH に追加してください。すべての実行に sby と yosys が必要で、その他はそれを指定するジョブファイルでのみ必要です。",
   "@settingsFormalToolsGuidanceLinux": {
     "description": "Advice under the formal tools report on Linux when a tool is missing."

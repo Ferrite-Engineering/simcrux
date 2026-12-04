@@ -647,6 +647,91 @@ void main() {
     });
   });
 
+  // simcrux#75. In `prove` mode the base case fails at step 6 while the
+  // induction engine logs steps up to the bound, so the deepest step reached
+  // (19) is not where the property broke.
+  group('a counterexample names the step that failed', () {
+    Future<TestResult> runThroughScheduler(List<String> log) async {
+      final scheduler = LocalJobScheduler(
+        driverRegistry: SimulatorDriverRegistry({
+          SbyDriver.kId: SbyDriver(
+            launcher: _Recorder(
+              process: _FakeProcess(stdoutLines: log, exit: 2),
+            ).launch,
+          ),
+        }),
+        config: RegressionConfig(
+          projectFilePath: '/fake/simcrux.yaml',
+          schemaVersion: '1',
+          suites: const [],
+          simulatorBinaries: const {},
+        ),
+        runRoot: workDir.path,
+      );
+      final events = await scheduler
+          .submit(
+            RegressionRequest(
+              runId: 'r1',
+              tests: [spec(FormalConfig(sbyFile: sbyFile, task: 'prove'))],
+            ),
+          )
+          .toList();
+      return events.whereType<TestFinished>().single.result;
+    }
+
+    const job = 'SBY 1:00:00 [/w/prove]';
+
+    const failed =
+        '$job jsonl: {"time": 0.3, "task_name": "prove", "mode": "prove", '
+        '"engine": "engine_0", "name": "top.a_resp", '
+        '"location": "a.sv:38.11-38.89", "kind": "ASSERT", '
+        '"status": "FAIL", "depth": 6}';
+
+    test("in prove mode, the failing property's step, not the induction "
+        'depth', () async {
+      final result = await runThroughScheduler([
+        '$job engine_0.basecase: ##   0:00:00  Checking assertions in step 6..',
+        failed,
+        '$job engine_0.induction: ##   0:00:00  Trying induction in step 19..',
+        '$job DONE (FAIL, rc=2)',
+      ]);
+      expect(result.metrics['formal.depth_reached'], '19');
+      expect(result.metrics['formal.property.0.step'], '6');
+      expect(
+        result.failureMessage,
+        startsWith('property violated at step 6:'),
+      );
+    });
+
+    test('in prove mode with no property step, no step is named', () async {
+      final result = await runThroughScheduler([
+        '$job engine_0.induction: ##   0:00:00  Trying induction in step 19..',
+        '$job DONE (FAIL, rc=2)',
+      ]);
+      expect(
+        result.failureMessage,
+        startsWith('property violated: SymbiYosys found a counterexample'),
+      );
+    });
+
+    test('a bmc run, which stops at the failure, may fall back to the '
+        'deepest step', () async {
+      File(sbyFile).writeAsStringSync(
+        '[tasks]\nprove\n\n[options]\nmode bmc\ndepth 12\n\n[engines]\n'
+        'smtbmc\n\n[script]\nread -formal handshake_imm.sv\n'
+        'prep -top handshake_imm\n\n[files]\nhandshake_imm.sv\n',
+      );
+      final result = await runThroughScheduler([
+        '$job engine_0: ##   0:00:00  Checking assertions in step 4..',
+        '$job DONE (FAIL, rc=2)',
+      ]);
+      expect(
+        result.failureMessage,
+        startsWith('property violated at step 4:'),
+      );
+    });
+  });
+
   group('trace containment', () {
     test('an announced trace outside the task directory is refused', () async {
       final outside = File(p.join(root.path, 'secret.vcd'))

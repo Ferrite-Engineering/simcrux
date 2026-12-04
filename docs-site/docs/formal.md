@@ -164,7 +164,9 @@ and simulation rows last.
 
 When the task result and the per-property results disagree, the more
 conservative one is kept on every surface. A task that passed while a property
-did not is a failing row, and the row says that the two disagreed.
+did not is a failing row. From 2.0, the inspector's **Formal result** section
+says that the two disagreed and names the first property that did not end
+proved, for example a liveness property that a `prove` task never checks.
 
 A **Counterexample** row carries the trace the tool wrote. **Debug in
 WaveCrux** and **Cross-probe to** send it to WaveCrux (see
@@ -181,6 +183,9 @@ at, its trace, and the signals it reads. It appears in the JSON export
 `metrics`, and in the Pro [properties dashboard](#pro). The free results table
 shows the row's verdict, and the inspector's **Formal result** section explains
 a row that did not run, depends on state before the trace, or has partitions.
+From 2.0, a row that did not run or was inconclusive for any other reason, such
+as a frontend error, shows the run's message there, with the tool's `ERROR:`
+line.
 
 ## Unsupported SVA {#sva}
 

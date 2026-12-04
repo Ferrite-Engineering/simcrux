@@ -956,6 +956,11 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
       outcome,
       job.subject,
       proofMode: metrics[kMetricMode] ?? script?.proofMode,
+      failingStep: reconciliation.properties
+          .where((r) => r.status == FormalPropertyStatus.counterexample)
+          .map((r) => r.step)
+          .nonNulls
+          .firstOrNull,
     );
     if (reconciliation.taskVerdict.proved && !verdict.proved) {
       final unproved = reconciliation.properties
@@ -1255,12 +1260,20 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
   ///
   /// [proofMode] is the task's mode: in `cover` mode a `FAIL` means a cover
   /// statement was not reached, which is not a counterexample.
+  ///
+  /// [failingStep] is the step of the first property that ended as a
+  /// counterexample. A counterexample names it, never
+  /// [SbyOutcome.depthReached]: in `prove` mode the induction engine keeps
+  /// logging steps after the base case has failed, so the deepest step
+  /// reached is the bound, not where the property broke. Only a `bmc` run,
+  /// which stops at the failure, falls back to the deepest step.
   @protected
   String? describe(
     FormalVerdict verdict,
     SbyOutcome outcome,
     String subject, {
     String? proofMode,
+    int? failingStep,
   }) {
     final depth = outcome.depthReached;
     switch (verdict) {
@@ -1281,10 +1294,12 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
             '$subject$within (first: ${unreached.first}). No trace exists '
             'for an unreached cover.';
       case FormalVerdict.fail:
-        return depth == null
+        final step =
+            failingStep ?? (proofMode?.toLowerCase() == 'bmc' ? depth : null);
+        return step == null
             ? 'property violated: SymbiYosys found a counterexample for '
                   '$subject'
-            : 'property violated at step $depth: SymbiYosys found a '
+            : 'property violated at step $step: SymbiYosys found a '
                   'counterexample for $subject';
       case FormalVerdict.unknown:
         // Deliberately not the word "pass" in any form.
