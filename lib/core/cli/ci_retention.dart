@@ -25,8 +25,8 @@ DumpRetentionPolicy ciDumpRetentionPolicy({
       final noun = removed.length == 1 ? 'folder' : 'folders';
       log(
         'simcrux: removed ${removed.length} failure $noun of earlier runs '
-        "(keeping the newest $keep failures across runs; this run's own are "
-        'always kept; --keep-failures <n> sets the number):',
+        "(keeping the newest $keep failures across this project's runs; this "
+        "run's own are always kept; --keep-failures <n> sets the number):",
       );
       for (final path in removed) {
         log('simcrux:   $path');

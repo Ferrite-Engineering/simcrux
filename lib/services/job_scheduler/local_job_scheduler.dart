@@ -33,6 +33,7 @@ import 'package:simcrux/services/job_scheduler/resource_lock_table.dart';
 import 'package:simcrux/services/job_scheduler/semaphore.dart';
 import 'package:simcrux/services/job_scheduler/simulator_budget.dart';
 import 'package:simcrux/services/job_scheduler/waveform_archive.dart';
+import 'package:simcrux/services/job_scheduler/work_dir_segment.dart';
 import 'package:simcrux/services/pass_fail_detector/pass_fail_detector_registry.dart';
 import 'package:simcrux/services/scratch/simcrux_scratch.dart';
 import 'package:simcrux/services/simulator/simulator_driver_registry.dart';
@@ -228,6 +229,9 @@ class LocalJobScheduler implements JobScheduler {
   /// Whether [runRoot] is the default scratch, which is checked (not a link,
   /// not writable by other users) before a work directory is made in it.
   final bool _checkRunRoot;
+
+  /// The project this scheduler's runs belong to ([kRunProjectMarker]).
+  String get _projectKey => projectKeyFor(config.projectFilePath);
 
   /// Active retry policy. Open-core ships [NoopRetryPolicy]; the Pro
   /// overlay injects `FlakyRetryPolicy` via `retryPolicyProvider`.
@@ -426,6 +430,9 @@ class LocalJobScheduler implements JobScheduler {
           dumpRetentionPolicy,
           excludeRunIds: inFlight,
           protectRunIds: {thisRun},
+          // Only this project's runs: `runs/` is shared by every project
+          // on the machine, and another project's failures are its own.
+          projectKey: _projectKey,
         );
       } on Object {
         // Swallow: a failed prune leaves extra dumps on disk (bounded next
@@ -1082,10 +1089,12 @@ class LocalJobScheduler implements JobScheduler {
   }
 
   String _allocateWorkDir(String runId, String testId) {
-    final safeTestId = testId.replaceAll(RegExp('[^A-Za-z0-9._+-]'), '_');
+    final safeTestId = workDirSegmentFor(testId);
     if (_checkRunRoot) SimcruxScratch.prepare(runRoot, base: runRoot);
     final dirPath = p.join(runRoot, 'runs', runId, safeTestId);
     final dir = Directory(dirPath)..createSync(recursive: true);
+    // Which project the run is, so retention prunes per project.
+    markRunProject(dir.parent, _projectKey);
     return dir.path;
   }
 

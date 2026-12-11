@@ -246,9 +246,10 @@ class CliArgs {
   final String? licenseFile;
 
   /// `--keep-failures <n>` value: how many failure work folders a `--ci`
-  /// run keeps under the scratch `runs/` (`SimcruxScratch`) across runs. The run's own are always
-  /// kept and count toward the number; earlier runs' are removed oldest
-  /// first. Null = the default, 50.
+  /// run keeps under the scratch `runs/` (`SimcruxScratch`) across the
+  /// project's runs. The run's own are always kept and count toward the
+  /// number; the project's earlier runs' are removed oldest first, and
+  /// another project's never. Null = the default, 50.
   final int? keepFailures;
 
   /// True when the user passed at least one positional argument.

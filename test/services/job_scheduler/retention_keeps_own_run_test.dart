@@ -100,14 +100,59 @@ void main() {
     if (runRoot.existsSync()) runRoot.deleteSync(recursive: true);
   });
 
-  /// An earlier run's failure folder, older than anything the run makes.
-  void earlierFailure(String runId, String testId) {
+  /// An earlier run's failure folder, older than anything the run makes, of
+  /// the project at [project] (the run's own by default), or of no project
+  /// when [project] is empty (a run an older SimCrux made).
+  void earlierFailure(
+    String runId,
+    String testId, {
+    String project = '/fake/simcrux.yaml',
+  }) {
     final dir = Directory(p.join(runRoot.path, 'runs', runId, testId))
       ..createSync(recursive: true);
+    if (project.isNotEmpty) {
+      File(
+        p.join(dir.parent.path, kRunProjectMarker),
+      ).writeAsStringSync(projectKeyFor(project));
+    }
     File(p.join(dir.path, 'trace.vcd'))
       ..writeAsStringSync('OLD')
       ..setLastModifiedSync(DateTime.now().subtract(const Duration(days: 1)));
   }
+
+  test("a run prunes only its own project's earlier failures", () async {
+    earlierFailure('mine', 'a');
+    earlierFailure('theirs', 'a', project: '/elsewhere/simcrux.yaml');
+    earlierFailure('checkout2', 'a', project: '/fake2/simcrux.yaml');
+    earlierFailure('legacy', 'a', project: '');
+    final removedLog = <List<String>>[];
+    final scheduler = LocalJobScheduler(
+      driverRegistry: SimulatorDriverRegistry({'fake': _FailingDriver()}),
+      config: _config(),
+      runRoot: runRoot.path,
+      dumpRetentionPolicy: DumpRetentionPolicy(
+        keepLastNFailures: 1,
+        onPruned: removedLog.add,
+      ),
+    );
+    await scheduler
+        .submit(RegressionRequest(runId: 'now', tests: [_spec('s/t0')]))
+        .toList();
+    bool exists(String runId) =>
+        Directory(p.join(runRoot.path, 'runs', runId)).existsSync();
+    expect(exists('now'), isTrue);
+    expect(exists('mine'), isFalse, reason: 'this project, over the cap');
+    expect(exists('theirs'), isTrue, reason: 'another project');
+    expect(exists('checkout2'), isTrue, reason: 'another checkout');
+    expect(exists('legacy'), isTrue, reason: 'no project recorded');
+    expect(removedLog.single.map(p.basename), ['a']);
+    expect(
+      File(
+        p.join(runRoot.path, 'runs', 'now', kRunProjectMarker),
+      ).readAsStringSync(),
+      projectKeyFor('/fake/simcrux.yaml'),
+    );
+  });
 
   test('a run with more failures than the cap keeps every one of its '
       'counterexamples, and only earlier runs are pruned', () async {

@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:simcrux/services/job_scheduler/dump_retention.dart';
+import 'package:simcrux/services/job_scheduler/work_dir_segment.dart';
 
 /// A durable, size-bounded archive of waveform dumps from *passing* tests.
 ///
@@ -44,10 +45,9 @@ class WaveformArchive {
 
   /// The conventional per-test destination directory basename.
   ///
-  /// Mirrors [LocalJobScheduler]'s work-dir sanitisation so a test's archive
-  /// entry lines up with its (transient) work dir name.
-  static String _safeTestId(String testId) =>
-      testId.replaceAll(RegExp('[^A-Za-z0-9._+-]'), '_');
+  /// [LocalJobScheduler]'s work-dir name ([workDirSegmentFor]), so a test's
+  /// archive entry lines up with its (transient) work dir name.
+  static String _safeTestId(String testId) => workDirSegmentFor(testId);
 
   /// Move the dump at [waveformPath] into the pool under
   /// `<root>/<runId>/<safeTestId>/<basename>`, returning the new absolute

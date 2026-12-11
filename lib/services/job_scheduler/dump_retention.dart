@@ -18,11 +18,13 @@ import 'package:path/path.dart' as p;
 /// recent N failures and enforce a total-byte ceiling, pruning oldest
 /// first.
 ///
-/// **The cap is global across runs**, which is the only reading under
-/// which the paragraph above is true. [pruneRetainedDumpsAcrossRuns]
-/// ranks every retained directory under `<runRoot>/runs/` together; a
-/// per-run cap cannot bound growth, because N failures per run times
-/// unboundedly many runs is unbounded.
+/// **The cap is across runs**, which is the only reading under which the
+/// paragraph above is true. [pruneRetainedDumpsAcrossRuns] ranks every
+/// retained directory under `<runRoot>/runs/` together; a per-run cap
+/// cannot bound growth, because N failures per run times unboundedly many
+/// runs is unbounded. The scheduler applies it **per project**
+/// ([kRunProjectMarker]): every project on the machine shares the scratch
+/// folder, and one project's run must not remove another's failures.
 ///
 /// **The run that just finished is never pruned.** Its failure folders
 /// hold the counterexamples and logs its results point at, so the
@@ -89,6 +91,42 @@ class DumpRetentionPolicy {
 /// simply gets no pruning rather than a silently-violated policy.
 const String kRetentionKeepMarker = '.simcrux-keep';
 
+/// File in a `<runRoot>/runs/<runId>` directory naming the project the run
+/// belongs to: the absolute path of its project file ([projectKeyFor]).
+///
+/// The scratch `runs/` folder is shared by every project on the machine. A
+/// prune given a project key ranks and removes only that project's runs, so
+/// one project's run never removes another project's kept failures, nor a
+/// second checkout's. A run directory without the file (written by an older
+/// SimCrux) belongs to no project and a project's prune leaves it alone.
+const String kRunProjectMarker = '.simcrux-owner';
+
+/// The key [kRunProjectMarker] holds for the project whose file is
+/// [projectFilePath]: its absolute, normalised path.
+String projectKeyFor(String projectFilePath) =>
+    p.normalize(p.absolute(projectFilePath));
+
+/// Writes [kRunProjectMarker] into [runDir] once. Best-effort: a run whose
+/// marker could not be written is simply never pruned by a project's prune.
+void markRunProject(Directory runDir, String projectKey) {
+  final marker = File(p.join(runDir.path, kRunProjectMarker));
+  try {
+    if (marker.existsSync()) return;
+    marker.writeAsStringSync(projectKey);
+  } on FileSystemException {
+    // See above.
+  }
+}
+
+/// The project key [runDir]'s marker names, or null without one.
+String? _runProjectOf(Directory runDir) {
+  try {
+    return File(p.join(runDir.path, kRunProjectMarker)).readAsStringSync();
+  } on FileSystemException {
+    return null;
+  }
+}
+
 /// Runs [pruneRetainedDumpsAcrossRuns] on a short-lived background isolate
 /// via [Isolate.run] and returns the number of directories deleted. This is
 /// the production entry point: the scheduler calls it at run completion,
@@ -106,6 +144,7 @@ Future<int> pruneRetainedDumpsAcrossRunsAsync(
   DumpRetentionPolicy policy, {
   Set<String> excludeRunIds = const <String>{},
   Set<String> protectRunIds = const <String>{},
+  String? projectKey,
 }) async {
   if (policy.isUnbounded) return 0;
   final path = runsRoot.path;
@@ -123,6 +162,7 @@ Future<int> pruneRetainedDumpsAcrossRunsAsync(
       ),
       excludeRunIds: excluded,
       protectRunIds: protected,
+      projectKey: projectKey,
     ),
     debugName: 'simcrux-dump-retention-all-runs',
   );
@@ -165,17 +205,23 @@ Future<int> pruneRetainedDumpsAcrossRunsAsync(
 /// prune (which, awaited unguarded at run completion, would wedge the
 /// run in "running" forever). A vanished directory is treated as empty
 /// and skipped.
+///
+/// [projectKey], when set, narrows everything above to the runs whose
+/// [kRunProjectMarker] names that project: the cap is per project, and no
+/// other project's run directory is ranked, pruned or swept.
 int pruneRetainedDumpsAcrossRuns(
   Directory runsRoot,
   DumpRetentionPolicy policy, {
   Set<String> excludeRunIds = const <String>{},
   Set<String> protectRunIds = const <String>{},
+  String? projectKey,
 }) {
   final removed = _pruneAcrossRuns(
     runsRoot,
     policy,
     excludeRunIds: excludeRunIds,
     protectRunIds: protectRunIds,
+    projectKey: projectKey,
   );
   if (removed.isNotEmpty) policy.onPruned?.call(removed);
   return removed.length;
@@ -189,11 +235,13 @@ List<String> _pruneAcrossRuns(
   DumpRetentionPolicy policy, {
   required Set<String> excludeRunIds,
   required Set<String> protectRunIds,
+  String? projectKey,
 }) {
   if (policy.isUnbounded || !runsRoot.existsSync()) return const <String>[];
-  final runDirs = _listDirsTolerant(
-    runsRoot,
-  ).where((d) => !excludeRunIds.contains(p.basename(d.path))).toList();
+  final runDirs = _listDirsTolerant(runsRoot)
+      .where((d) => !excludeRunIds.contains(p.basename(d.path)))
+      .where((d) => projectKey == null || _runProjectOf(d) == projectKey)
+      .toList();
   final candidates = <_DumpDir>[];
   for (final runDir in runDirs) {
     // A marker at the run level pins the whole run, and so does being the
@@ -206,11 +254,18 @@ List<String> _pruneAcrossRuns(
     }
   }
   final deleted = _applyPolicy(candidates, policy);
-  // Sweep run directories that pruning emptied of test dirs.
+  // Sweep run directories that pruning emptied of test dirs; the project
+  // marker alone does not keep one.
   for (final runDir in runDirs) {
     try {
       final remaining = runDir.listSync();
-      if (remaining.isEmpty) runDir.deleteSync();
+      if (remaining.isEmpty) {
+        runDir.deleteSync();
+      } else if (remaining.length == 1 &&
+          remaining.single is File &&
+          p.basename(remaining.single.path) == kRunProjectMarker) {
+        runDir.deleteSync(recursive: true);
+      }
     } on Object {
       // Best-effort: a locked or already-removed dir is skipped.
     }
