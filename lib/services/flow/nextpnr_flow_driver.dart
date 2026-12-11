@@ -195,6 +195,57 @@ class NextpnrFlowDriver extends FlowProcessDriver {
   }
 
   /// nextpnr's arguments for [entry] and [job].
+  /// nextpnr's `--version` banner, with an empty version filled in where it
+  /// can be known.
+  ///
+  /// nextpnr prints the version its build was given, and a build made
+  /// outside a git checkout (Homebrew's, for one) is given none:
+  /// `"nextpnr-ice40" -- Next Generation Place and Route (Version )`. Cited
+  /// as it is, that says nothing about which nextpnr routed the design. When
+  /// the binary [installedAt] (symbolic links resolved) is a Homebrew
+  /// package's, `<prefix>/Cellar/<formula>/<version>/bin/...`, the package's
+  /// version is given and said to be the package's; otherwise the label says
+  /// the build reports none. A banner with a version is returned unchanged,
+  /// and null stays null.
+  static String? nextpnrVersionLabel(String? banner, {String? installedAt}) {
+    if (banner == null) return null;
+    final empty = RegExp(r'\(Version\s*\)');
+    if (!empty.hasMatch(banner)) return banner;
+    final cellar = installedAt == null
+        ? null
+        : RegExp(
+            r'[/\\]Cellar[/\\]([^/\\]+)[/\\]([^/\\]+)[/\\]bin[/\\]',
+          ).firstMatch(installedAt);
+    final replacement = cellar == null
+        ? '(Version not reported by this build)'
+        : '(Version ${cellar.group(2)} of the Homebrew package '
+              '${cellar.group(1)}; the binary reports none)';
+    return banner.replaceFirst(empty, replacement);
+  }
+
+  /// [binary] as the file it runs, symbolic links resolved: itself when it
+  /// names a path, else the first match on `PATH`, as the spawn finds it.
+  /// Null when it cannot be found.
+  String? _installedPath(String binary) {
+    try {
+      if (binary.contains('/') || binary.contains(r'\')) {
+        return File(binary).resolveSymbolicLinksSync();
+      }
+      final path =
+          augmentEnvironment(null)?['PATH'] ??
+          Platform.environment['PATH'] ??
+          '';
+      for (final dir in path.split(Platform.isWindows ? ';' : ':')) {
+        if (dir.isEmpty) continue;
+        final candidate = File(p.join(dir, binary));
+        if (candidate.existsSync()) return candidate.resolveSymbolicLinksSync();
+      }
+    } on FileSystemException {
+      return null;
+    }
+    return null;
+  }
+
   static List<String> nextpnrArgs(FlowEntry entry, NextpnrJob job) {
     final family = entry.family!;
     final device = entry.device!;
@@ -418,7 +469,10 @@ class NextpnrFlowDriver extends FlowProcessDriver {
     // The binary this run uses, asked before it runs: nextpnr's own log does
     // not say which build wrote it, and a router that routes one build's
     // netlist and diverges on another's is only comparable by version.
-    final nextpnrVersion = await detectVersionOf(binary);
+    final nextpnrVersion = nextpnrVersionLabel(
+      await detectVersionOf(binary),
+      installedAt: _installedPath(binary),
+    );
     final yosysVersion = await detectVersionOf(sibling(binary, 'yosys'));
     final outcome = await spawnTool(
       request: request,

@@ -579,5 +579,56 @@ void main() {
         isFalse,
       );
     });
+
+    // The banner a nextpnr built outside a git checkout prints, verbatim from
+    // Homebrew's nextpnr-ice40 0.11.1.
+    const emptyBanner =
+        '"nextpnr-ice40" -- Next Generation Place and Route (Version )';
+
+    test('an empty version is never recorded as an empty version', () async {
+      final recorder = FlowSpawnRecorder(
+        onSpawn: nextpnrLeaving('path_ice40_met'),
+        versions: const {'nextpnr-ice40': emptyBanner},
+      );
+      final finished = await runOnce(driver(recorder), specFor(entry()));
+      final version = finished.metrics[FlowMetricKeys.toolVersion]!;
+      expect(version, isNot(contains('(Version )')));
+      expect(version, startsWith('"nextpnr-ice40" -- Next Generation'));
+    });
+
+    test('a Homebrew build gets its package version, said to be the '
+        "package's", () {
+      expect(
+        NextpnrFlowDriver.nextpnrVersionLabel(
+          emptyBanner,
+          installedAt:
+              '/opt/homebrew/Cellar/nextpnr-ice40/0.11.1_2/bin/nextpnr-ice40',
+        ),
+        '"nextpnr-ice40" -- Next Generation Place and Route (Version 0.11.1_2 '
+        'of the Homebrew package nextpnr-ice40; the binary reports none)',
+      );
+    });
+
+    test('anywhere else the label says the build reports none', () {
+      expect(
+        NextpnrFlowDriver.nextpnrVersionLabel(
+          emptyBanner,
+          installedAt: '/usr/local/bin/nextpnr-ice40',
+        ),
+        '"nextpnr-ice40" -- Next Generation Place and Route '
+        '(Version not reported by this build)',
+      );
+    });
+
+    test('a banner with a version is kept as nextpnr printed it', () {
+      const banner =
+          '"nextpnr-ice40" -- Next Generation Place and Route '
+          '(Version nextpnr-0.7-42-g1234abcd)';
+      expect(
+        NextpnrFlowDriver.nextpnrVersionLabel(banner),
+        banner,
+      );
+      expect(NextpnrFlowDriver.nextpnrVersionLabel(null), isNull);
+    });
   });
 }
