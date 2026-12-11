@@ -115,6 +115,15 @@ const String _failingResultsXml = '''
 </testsuites>
 ''';
 
+/// Whether GNU make can be started on this host.
+final bool _hasMake = () {
+  try {
+    return Process.runSync('make', const ['--version']).exitCode == 0;
+  } on ProcessException {
+    return false;
+  }
+}();
+
 TestSpec _spec({
   String id = 'cocotb/dff',
   String top = 'dff',
@@ -658,6 +667,109 @@ void main() {
         isEmpty,
       );
     });
+  });
+
+  group('CocotbDriver — test parameters reach make', () {
+    Future<_Recorder> run(Map<String, String> parameters) async {
+      final rec = _Recorder({
+        'make': () => _FakeProcess(
+          stdoutLines: const ['** TESTS=1 PASS=1 FAIL=0 SKIP=0 **'],
+        ),
+      });
+      await CocotbDriver(launcher: rec.launch)
+          .execute(
+            ExecuteRequest(
+              test: _spec(parameters: parameters),
+              workingDirectory: tmp.path,
+              compileResult: null,
+              binaryConfig: const SimulatorBinaryConfig(simulatorId: 'cocotb'),
+            ),
+          )
+          .toList();
+      return rec;
+    }
+
+    test('a parameter other than MODULE and TOPLEVEL_LANG is a make '
+        'variable', () async {
+      final rec = await run(const {
+        'MODULE': 'test_uart',
+        'COCOTB_TEST_FILTER': 'test_reset_values',
+        'RTL_DIR': '/work/rtl',
+      });
+      final args = rec.calls.single.args;
+      expect(args, contains('COCOTB_TEST_FILTER=test_reset_values'));
+      expect(args, contains('RTL_DIR=/work/rtl'));
+      expect(args, contains('MODULE=test_uart'));
+      expect(args.where((a) => a.startsWith('MODULE=')), hasLength(1));
+    });
+
+    test('the keys the driver reads itself are not repeated', () async {
+      final rec = await run(const {
+        'sim': 'verilator',
+        'random_order': 'true',
+        'preview': 'xfail_in_results',
+      });
+      final args = rec.calls.single.args;
+      expect(args, contains('SIM=verilator'));
+      expect(args.where((a) => a.startsWith('sim=')), isEmpty);
+      expect(args.where((a) => a.startsWith('random_order=')), isEmpty);
+      expect(args.where((a) => a.startsWith('preview=')), isEmpty);
+    });
+
+    test('a key that cannot be a make variable is refused, naming it, '
+        'before make starts', () async {
+      final rec = _Recorder({'make': _FakeProcess.new});
+      final events = await CocotbDriver(launcher: rec.launch)
+          .execute(
+            ExecuteRequest(
+              test: _spec(parameters: const {'test-filter': 'x'}),
+              workingDirectory: tmp.path,
+              compileResult: null,
+              binaryConfig: const SimulatorBinaryConfig(simulatorId: 'cocotb'),
+            ),
+          )
+          .toList()
+          .timeout(const Duration(seconds: 5));
+      final finished = events.whereType<TestExecutionFinished>().single;
+      expect(finished.status, TestStatus.unknown);
+      expect(finished.failureMessage, contains('test-filter'));
+      expect(rec.calls, isEmpty, reason: 'make never starts');
+    });
+
+    // GNU make itself is the oracle: a command-line variable is exported to
+    // the recipe's environment, which is where Cocotb reads it.
+    test(
+      'real make: the parameter is in the environment of the recipe',
+      () async {
+        File('${tmp.path}/Makefile').writeAsStringSync(
+          'all:\n'
+          '\t@echo "filter=\$\$COCOTB_TEST_FILTER"\n'
+          '\t@echo "** TESTS=1 PASS=1 FAIL=0 SKIP=0 **"\n',
+        );
+        final events = await CocotbDriver()
+            .execute(
+              ExecuteRequest(
+                test: _spec(
+                  parameters: const {'COCOTB_TEST_FILTER': 'test_reset_values'},
+                ),
+                workingDirectory: tmp.path,
+                compileResult: null,
+                binaryConfig: const SimulatorBinaryConfig(
+                  simulatorId: 'cocotb',
+                ),
+              ),
+            )
+            .toList()
+            .timeout(const Duration(seconds: 30));
+        final lines = events.whereType<TestLogLine>().map((e) => e.line);
+        expect(lines, contains('filter=test_reset_values'));
+        expect(
+          events.whereType<TestExecutionFinished>().single.status,
+          TestStatus.pass,
+        );
+      },
+      skip: _hasMake ? false : 'make is not installed',
+    );
   });
 
   group('CocotbDriver — cancel', () {

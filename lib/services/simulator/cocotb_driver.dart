@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/domain/enums/hdl_language.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
+import 'package:simcrux/domain/enums/waveform_capture_policy.dart';
 import 'package:simcrux/domain/interfaces/simulator_driver.dart';
 import 'package:simcrux/domain/models/bounded_log_capture.dart';
 import 'package:simcrux/domain/models/simulator_binary_config.dart';
@@ -305,6 +306,23 @@ class CocotbDriver extends ProcessBackedSimulatorDriver {
           reportedExitCode = null;
         }
 
+        final waveform = locateCocotbWaveform(
+          workingDirectory: wd,
+          policy: request.test.waveform.capture,
+          startedAt: startedAt,
+          stagedSources: request.test.sources.map(p.basename).toSet(),
+        );
+        if (waveform == null &&
+            request.test.waveform.capture == WaveformCapturePolicy.always) {
+          _notice(
+            controller,
+            'waveform capture is `always`, but the run wrote no .fst, .vcd '
+            'or .ghw file in its work folder, so the result names none. Set '
+            'WAVES=1 (a test parameter or in the Makefile) for Cocotb to dump '
+            'one, and keep the dump inside the work folder.',
+          );
+        }
+
         return TestExecutionFinished(
           status: status,
           exitCode: reportedExitCode,
@@ -312,6 +330,7 @@ class CocotbDriver extends ProcessBackedSimulatorDriver {
           finishedAt: DateTime.now().toUtc(),
           killSignal: process.killSignal,
           effectiveSeed: effectiveSeed,
+          waveformPath: waveform,
           metrics: metrics.isEmpty ? null : metrics,
         );
       },
@@ -319,6 +338,24 @@ class CocotbDriver extends ProcessBackedSimulatorDriver {
   }
 
   // ── helpers ────────────────────────────────────────────────────────
+
+  /// Writes [message] to stderr and to the test's log, so a notice reaches
+  /// the run's output in a shipped build.
+  void _notice(
+    StreamController<TestExecutionEvent> controller,
+    String message,
+  ) {
+    final line = 'cocotb: $message';
+    stderr.writeln(line);
+    if (controller.isClosed) return;
+    controller.add(
+      TestLogLine(
+        line: line,
+        fromStderr: true,
+        timestamp: DateTime.now().toUtc(),
+      ),
+    );
+  }
 
   /// Reads `results.xml` from the per-test working directory.
   ///
@@ -356,8 +393,8 @@ class CocotbDriver extends ProcessBackedSimulatorDriver {
   /// Extra args appended to the `make` invocation. Cocotb's Makefile
   /// surface accepts `EXTRA_ARGS`, `TOPLEVEL_LANG`, etc. This driver
   /// surfaces only the most common knobs; project authors can
-  /// inject anything else via `parameters:` (which become Makefile
-  /// variable overrides on the command line).
+  /// inject anything else via `parameters:`, which become Makefile
+  /// variable overrides on the command line ([_parameterMakeArgs]).
   ///
   /// `TOPLEVEL_LANG` resolution order (mixed-language designs):
   ///
@@ -388,6 +425,58 @@ class CocotbDriver extends ProcessBackedSimulatorDriver {
       out
         ..add('MODULE=$module')
         ..add('COCOTB_TEST_MODULES=$module');
+    }
+    out.addAll(_parameterMakeArgs(request));
+    return out;
+  }
+
+  /// The `parameters:` keys this driver reads itself, which are therefore
+  /// not passed on as make variables: `sim` becomes `SIM`, the regression
+  /// controls become environment ([_cocotbRegressionEnv]), and `MODULE` and
+  /// `TOPLEVEL_LANG` are written above with their Cocotb 2.x spellings.
+  static const Set<String> _consumedParameters = <String>{
+    'sim',
+    'max_failures',
+    'random_order',
+    'preview',
+    'MODULE',
+    'TOPLEVEL_LANG',
+  };
+
+  /// A name `make` takes as a variable on its command line and exports to
+  /// the recipes' environment, where Cocotb reads it (`COCOTB_TEST_FILTER`,
+  /// `TESTCASE`, `WAVES`, a variable the user's Makefile uses).
+  static final RegExp _makeVariableName = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$');
+
+  /// Every other test parameter as `KEY=VALUE` on the `make` command line,
+  /// in key order.
+  ///
+  /// The row's id names its parameters, so a parameter that never reached
+  /// the run would make the row report something the run did not do: a
+  /// `COCOTB_TEST_FILTER` that was dropped ran every test of the module under
+  /// the name of one. A command-line variable overrides the Makefile's own
+  /// assignment and, because GNU make exports command-line variables, is in
+  /// the environment of the simulation Cocotb starts. A key that cannot be a
+  /// make variable is refused before `make` starts, naming the key, rather
+  /// than dropped.
+  List<String> _parameterMakeArgs(ExecuteRequest request) {
+    final keys =
+        request.test.parameters.keys
+            .where((k) => !_consumedParameters.contains(k))
+            .toList()
+          ..sort();
+    final out = <String>[];
+    for (final key in keys) {
+      if (!_makeVariableName.hasMatch(key)) {
+        throw ArgumentError.value(
+          key,
+          'parameters',
+          'a Cocotb test parameter is passed to make as a variable, and '
+              '"$key" is not a make variable name (letters, digits and '
+              'underscores, not starting with a digit)',
+        );
+      }
+      out.add('$key=${request.test.parameters[key]}');
     }
     return out;
   }
@@ -710,4 +799,71 @@ List<CocotbPerTestRow> parseCocotbPerTestRows(String blob) {
     );
   }
   return out;
+}
+
+/// Waveform dump extensions a Cocotb run's simulator writes: FST and VCD
+/// from Icarus and Verilator, GHW from GHDL.
+const Set<String> _kCocotbWaveformExtensions = <String>{'.fst', '.vcd', '.ghw'};
+
+/// How deep under the work folder a dump is looked for. Cocotb writes its
+/// own (`WAVES=1`) into `SIM_BUILD`, `sim_build/` by default, one level down.
+const int _kCocotbWaveformSearchDepth = 3;
+
+/// The waveform dump a Cocotb run wrote inside [workingDirectory], or null.
+///
+/// Cocotb puts the dump where the simulator and the user's Makefile say:
+/// `sim_build/<toplevel>.fst` for Icarus with `WAVES=1`, `dump.fst` or
+/// `dump.vcd` for Verilator, a `$dumpfile` name of the user's own. So the
+/// folder is searched, a few levels deep, for the newest dump written since
+/// [startedAt]; a source the driver copied in ([stagedSources], by base name,
+/// at the top level) is never taken for one. Null when [policy] is
+/// [WaveformCapturePolicy.never] or no dump was written: the result then names
+/// no waveform rather than one this run did not produce.
+String? locateCocotbWaveform({
+  required String workingDirectory,
+  required WaveformCapturePolicy policy,
+  required DateTime startedAt,
+  Set<String> stagedSources = const <String>{},
+}) {
+  if (policy == WaveformCapturePolicy.never) return null;
+  final root = Directory(workingDirectory);
+  if (!root.existsSync()) return null;
+  // File times can be coarser than the clock the run started on.
+  final since = startedAt.subtract(const Duration(seconds: 2));
+  File? newest;
+  DateTime? newestTime;
+  void visit(Directory dir, int depth) {
+    final List<FileSystemEntity> entries;
+    try {
+      entries = dir.listSync(followLinks: false);
+    } on FileSystemException {
+      return;
+    }
+    for (final entry in entries) {
+      if (entry is Directory) {
+        if (depth < _kCocotbWaveformSearchDepth) visit(entry, depth + 1);
+        continue;
+      }
+      if (entry is! File) continue;
+      final ext = p.extension(entry.path).toLowerCase();
+      if (!_kCocotbWaveformExtensions.contains(ext)) continue;
+      if (depth == 0 && stagedSources.contains(p.basename(entry.path))) {
+        continue;
+      }
+      final DateTime modified;
+      try {
+        modified = entry.statSync().modified;
+      } on FileSystemException {
+        continue;
+      }
+      if (modified.isBefore(since)) continue;
+      if (newestTime == null || modified.isAfter(newestTime!)) {
+        newest = entry;
+        newestTime = modified;
+      }
+    }
+  }
+
+  visit(root, 0);
+  return newest?.path;
 }
