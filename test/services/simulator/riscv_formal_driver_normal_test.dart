@@ -300,6 +300,37 @@ democore.v
       );
     });
 
+    test("a multi-task job file reports each task's own depth", () async {
+      // As sby reads it: `cover` takes its scoped depth 40 over the unscoped
+      // 20 written first, and abc pdr has no bound.
+      File(p.join(checksDir.path, 'insn_add_ch0.sby')).writeAsStringSync(
+        '[tasks]\nbmc\ncover\npdr\n\n'
+        '[options]\nbmc: mode bmc\ndepth 20\ncover: mode cover\n'
+        'cover: depth 40\npdr: mode prove\n\n'
+        '[engines]\nbmc: smtbmc boolector\ncover: smtbmc boolector\n'
+        'pdr: abc pdr\n\n'
+        '[script]\nread -formal democore.v\n\n[files]\ndemocore.v\n',
+      );
+      Future<String?> depthOf(String task) async {
+        final events = await execute(
+          RiscvFormalDriver(
+            launcher: _Recorder(
+              process: _FakeProcess(stdoutLines: passLog),
+            ).launch,
+          ),
+          normalConfig(task: task),
+        );
+        return events
+            .whereType<TestExecutionFinished>()
+            .single
+            .metrics[RiscvFormalDriver.kMetricDepthConfigured];
+      }
+
+      expect(await depthOf('bmc'), '20');
+      expect(await depthOf('cover'), '40');
+      expect(await depthOf('pdr'), isNull);
+    });
+
     test('an unreadable .sby costs metrics, not the verdict', () async {
       final recorder = _Recorder(
         process: _FakeProcess(stdoutLines: passLog),
