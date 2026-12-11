@@ -284,7 +284,7 @@
 ### Cross-probe to, and the Cross-probe Selection command
 - [ ] Right-click (or long-press) a result row → "Cross-probe to" opens a second menu, at the same place, listing each running peer product once in suite order; several windows of one product are sub-items "WaveCrux 1", "WaveCrux 2" — `[Coverage: AUTOMATED — dashboard_row_extensions_test.dart; cascade position MANUAL]`
 - [ ] Choosing a product sends the row: WaveCrux gets the waveform the test captured, NetCrux and LintCrux the test as a scope — `[Coverage: AUTOMATED — dashboard_row_extensions_test.dart, simcrux_cxp_conformance_test.dart]`
-- [ ] With no peer running the item is greyed, reads "Cross-probe to (no peers running)", and its tooltip says what to start — `[Coverage: AUTOMATED — dashboard_row_extensions_test.dart]`
+- [ ] With no peer running the item is grayed, reads "Cross-probe to (no peers running)", and its tooltip says what to start — `[Coverage: AUTOMATED — dashboard_row_extensions_test.dart]`
 - [ ] The menu item, the command and the send carry no tier badge and never show an upgrade dialog, in open core, at every tier, during and after the beta — `[Coverage: AUTOMATED — cross_probe_panel_test.dart]`
 - [ ] View → Cross-probe Selection… and Cmd/Ctrl+Shift+Enter: one running target is sent at once, several open the target menu, and nothing selected, server off or no peer running each say so in a toast — `[Coverage: AUTOMATED — simcrux_action_handlers_test.dart]`
 - [ ] With a text field focused, Cmd/Ctrl+Shift+Enter sends nothing and the field gets the key, also when the chord is remapped — `[Coverage: AUTOMATED — shortcut_manager_widget_test.dart]`
@@ -334,7 +334,7 @@
 ### Recent projects
 - [ ] The welcome screen lists recent projects most recent first, each with a remove button; the button removes just that row and the list stays removed after a relaunch — `[Coverage: AUTOMATED — empty_canvas_content_test.dart]`
 - [ ] Clear Recent Projects (welcome button, File menu, command palette) empties the list, shows and announces "Recent projects cleared." — `[Coverage: AUTOMATED — empty_canvas_content_test.dart, simcrux_action_handlers_test.dart; file menu MANUAL]`
-- [ ] A project file that has gone is greyed and marked "Project file not found"; opening it drops it and reports it — `[Coverage: AUTOMATED — empty_canvas_content_test.dart]`
+- [ ] A project file that has gone is grayed and marked "Project file not found"; opening it drops it and reports it — `[Coverage: AUTOMATED — empty_canvas_content_test.dart]`
 - [ ] Every route that opens a project records it only after the open succeeded — `[Coverage: AUTOMATED — empty_canvas_content_test.dart, cxp_open_artifact_test.dart]`
 - [ ] A recent-projects list saved by an older build (a JSON string) is read on first launch and survives later settings changes — `[Coverage: AUTOMATED — app_settings_provider_test.dart, simcrux_settings_codec_test.dart]`
 

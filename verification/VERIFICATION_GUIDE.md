@@ -130,19 +130,19 @@ Fixture families:
 
 ### 3.4 Recent projects: remove, Clear Recent, missing files
 
-**What it does.** The Recent projects list on the empty canvas is the suite's shared Recent list. Each row has a remove button; a Clear Recent Projects button sits under the list; File → Clear Recent Projects and the command palette do the same; a project file that has gone is greyed and marked "Project file not found".
+**What it does.** The Recent projects list on the empty canvas is the suite's shared Recent list. Each row has a remove button; a Clear Recent Projects button sits under the list; File → Clear Recent Projects and the command palette do the same; a project file that has gone is grayed and marked "Project file not found".
 
 **Setup.** Open three projects (so three rows exist), then quit and relaunch with no tab restored (or close every tab). Delete or rename one project file on disk.
 
 **Steps & expected behavior.**
-1. The welcome screen lists the three projects, most recently opened first, each with its path. The deleted one is greyed and reads "Project file not found" in place of its path.
+1. The welcome screen lists the three projects, most recently opened first, each with its path. The deleted one is grayed and reads "Project file not found" in place of its path.
 2. Click the remove (×) button on a row: that row disappears and the others stay. Relaunch: it stays gone.
-3. Click the greyed row: nothing opens, the row is removed, and an error toast says it could not be opened and was removed from Recent Projects.
+3. Click the grayed row: nothing opens, the row is removed, and an error toast says it could not be opened and was removed from Recent Projects.
 4. Open a project from the list: it opens as a tab and moves to the top of the list on the next welcome screen. Open it by any other route too (Open Config, a file passed on the command line, a peer's request): it is recorded once it has opened, and not recorded when the open failed.
 5. Click Clear Recent Projects (or choose File → Clear Recent Projects, or the command palette entry): the list empties, the toast "Recent projects cleared." is shown and announced, and relaunching shows "No recent projects". The Pro project registry's own recents panel is unaffected.
 6. Upgrade check: launch a build that has an older `simcrux.recentProjectPaths` already saved (stored as a JSON string): the list shows every saved project on first launch, and is still there after the next settings change.
 
-**Automation assessment.** Steps 1 to 5: `test/features/workspace/widgets/empty_canvas_content_test.dart` (rows in order, remove, Clear, missing file greyed, opening a missing file drops it) and `test/core/shortcuts/simcrux_action_handlers_test.dart` ("Clear Recent Projects"). Step 6: `test/features/settings/providers/app_settings_provider_test.dart` and `test/services/settings/simcrux_settings_codec_test.dart` (the list round-trips as the JSON string it has always been). Manual sign-off for the cold relaunch and the file-menu entry.
+**Automation assessment.** Steps 1 to 5: `test/features/workspace/widgets/empty_canvas_content_test.dart` (rows in order, remove, Clear, missing file grayed, opening a missing file drops it) and `test/core/shortcuts/simcrux_action_handlers_test.dart` ("Clear Recent Projects"). Step 6: `test/features/settings/providers/app_settings_provider_test.dart` and `test/services/settings/simcrux_settings_codec_test.dart` (the list round-trips as the JSON string it has always been). Manual sign-off for the cold relaunch and the file-menu entry.
 
 ### 3.5 Trend-store schema v5: formal and flow tables, and the run trigger
 
@@ -352,6 +352,9 @@ Fixture families:
 - `make` missing: driver throws `SimulatorNotAvailableException`.
 - `max_failures: "abc"` (or `0`) in `simulators.cocotb.options` or a cocotb test's `parameters:` fails the load at its line. A driver that throws while building its command line (any driver) now ends the test at once as `unknown` with `driver error: …` instead of waiting out the timeout, or killing the standalone binary with exit 255. (`Coverage: AUTOMATED — config_loader_cocotb_options_test.dart, process_backed_simulator_driver_test.dart, cocotb_driver_test.dart`)
 - Underlying simulator missing (e.g. `SIM=ghdl` but ghdl not installed): make returns nonzero with simulator-specific error in stderr; driver classifies fail and surfaces the stderr in the inspector log viewer.
+- Every test parameter other than the ones the driver reads itself (`sim`, `MODULE`, `TOPLEVEL_LANG`, `max_failures`, `random_order`, `preview`) is passed to `make` as `KEY=VALUE`, which make exports to the simulation. **Manual check:** give a module of several tests `parameters: {MODULE: test_dff, COCOTB_TEST_FILTER: test_passes}` and run: `cocotb.tests` is 1. A key that is not a make variable name (`test-filter`) ends the test as `unknown`, naming the key, before `make` starts. (`Coverage: AUTOMATED — cocotb_driver_test.dart → test parameters reach make`)
+- With `waveform: {capture: always}` and `WAVES=1` (a parameter or in the Makefile), the row's `waveform_path` is the dump the simulator wrote in the work folder (`sim_build/<top>.fst` on Icarus), and a passing test keeps its folder, so `stdout_path` and `stderr_path` name its logs. With `always` and no dump written, the run says so on stderr and the row names no waveform. (`Coverage: AUTOMATED — cocotb_waveform_paths_test.dart`)
+- A long parameter value (an absolute RTL path) no longer makes the work folder name too long: a name over 120 characters is cut and ends in a hash of the whole test id. (`Coverage: AUTOMATED — work_dir_segment_test.dart`)
 
 **Strategy A vs B.** SimCrux ships strategy A (Makefile wrap) deliberately — see [`docs/cocotb-strategy.md`](../docs/cocotb-strategy.md) for the decision log and the trigger conditions for switching to strategy B (`cocotb_test` runner).
 
@@ -817,7 +820,7 @@ pointer.
 - Ctrl+Tab (View → Next Tab) activates the next tab of the active
   pane and Ctrl+Shift+Tab (View → Previous Tab) the previous one,
   wrapping at either end; the other pane's active tab does not
-  change. Ctrl, not Cmd, on macOS too. Both grey out with one tab in
+  change. Ctrl, not Cmd, on macOS too. Both gray out with one tab in
   the active pane.
 
 **Edge cases.**
@@ -1216,7 +1219,7 @@ CXP is the suite-wide cross-product cross-probe protocol shipped in the `crux_cx
 **Setup.** SimCrux with a project open and one run complete; at least one other Crux app running. Settings → CXP Cross-Probe on.
 
 **Steps & expected behavior.**
-1. Right-click (or long-press) a result row. The menu offers "Cross-probe to". With no peer running the item is greyed and reads "Cross-probe to (no peers running)", and hovering it says to start a Crux app with CXP on.
+1. Right-click (or long-press) a result row. The menu offers "Cross-probe to". With no peer running the item is grayed and reads "Cross-probe to (no peers running)", and hovering it says to start a Crux app with CXP on.
 2. Choose "Cross-probe to". The menu closes and a second menu opens where the first opened, listing each running product once (WaveCrux, NetCrux, LintCrux, SimCrux, in that order); a product running in several windows shows "WaveCrux 1", "WaveCrux 2" as sub-items.
 3. Choose a product. The row is sent to it: WaveCrux receives the waveform the test captured (when it did; otherwise the test as a scope), NetCrux and LintCrux the test as a scope. A toast reports the outcome.
 4. Select a test and press Cmd/Ctrl+Shift+Enter (or View → Cross-probe Selection…, or the command palette). With one peer running the test is sent at once; with several, the same target menu opens. With nothing selected, the server off, or no peer running, a toast says which; the command never does nothing silently.
@@ -1225,7 +1228,7 @@ CXP is the suite-wide cross-product cross-probe protocol shipped in the `crux_cx
 
 **Tier-gate scenarios.** Free on every tier and in every beta state: the menu item, the command and the panel's send carry no badge and never show an upgrade dialog.
 
-**Automation assessment.** `test/features/dashboard/providers/dashboard_row_extensions_test.dart` (the row menu offers the item, lists the peers in suite order, sends the waveform to WaveCrux and the scope to NetCrux, and is greyed with no peer), `test/features/dashboard/widgets/dashboard_results_table_test.dart` (the menu opens at the gesture's position), `test/core/shortcuts/simcrux_action_handlers_test.dart` and `shortcut_manager_widget_test.dart` (the command, and the chord left to a focused text field), `test/static/action_reachability_guard_test.dart`, and the shared surfaces in `crux-shared/packages/crux_cxp_ui/test/cross_probe_surfaces_test.dart`. Manual sign-off for the real two-app flow and the menu cascade position.
+**Automation assessment.** `test/features/dashboard/providers/dashboard_row_extensions_test.dart` (the row menu offers the item, lists the peers in suite order, sends the waveform to WaveCrux and the scope to NetCrux, and is grayed with no peer), `test/features/dashboard/widgets/dashboard_results_table_test.dart` (the menu opens at the gesture's position), `test/core/shortcuts/simcrux_action_handlers_test.dart` and `shortcut_manager_widget_test.dart` (the command, and the chord left to a focused text field), `test/static/action_reachability_guard_test.dart`, and the shared surfaces in `crux-shared/packages/crux_cxp_ui/test/cross_probe_surfaces_test.dart`. Manual sign-off for the real two-app flow and the menu cascade position.
 
 ### 7.3 notify_selection emit on test + source selection
 
@@ -2195,7 +2198,13 @@ Removing the drivers' stream `onError` handlers makes both
   7. **Cross-run dump cap.** 5 runs × 4 failure dirs with
      `keepLastNFailures: 5` leaves exactly 5 directories — the 5 newest
      *overall*, spanning run boundaries. The mutation case (pruning each run
-     in isolation, the old behaviour) leaves all 20.
+     in isolation, the old behaviour) leaves all 20. The scheduler applies
+     the cap per project: each run directory carries a `.simcrux-owner`
+     file naming its project file, and a run prunes only runs of its own
+     project, never another project's or another checkout's, nor a run an
+     older SimCrux left without the file
+     (`retention_keeps_own_run_test.dart → a run prunes only its own
+     project's earlier failures`).
   8. **Keep markers.** A `.simcrux-keep` file in a test dir pins it against
      pruning however old it is; the same file at the run level pins every test
      dir under that run. Pinned dirs are charged against the budget *before*
@@ -4928,9 +4937,14 @@ Engines binary path, else `sby` on PATH.
    The `formal.property.<n>.id` of a property with no label is the
    `crux-fnv1a64/1` signature (`CruxSignature`, the scheme LintCrux and the
    flow SARIF writer use) over task, kind, project-relative file and the
-   property's source line, so it is the same in the next run of the same
-   design and changes when the property text changes. A property whose source
-   cannot be read has no id.
+   property's source lines (from the line its location starts on to the line
+   it ends on: Yosys can start a span at the statement before), so it is the
+   same in the next run of the same design and changes when the property text
+   changes. Two properties of one run that would still share an id (the same
+   text twice, two asserts on one line) each get one that also covers the
+   location, so no two properties share an id. A property whose source cannot
+   be read has no id. (`Coverage: AUTOMATED —
+   formal_property_identity_test.dart → one id per assert`)
 
 **The agreement rule** (`FormalReconciliation`). Only the kinds the mode
 checks count: covers in `cover` mode, everything but covers, assumptions and
@@ -4957,9 +4971,12 @@ detector never turns a `formal.verdict` other than `PASS` into a pass, so a
 
 **Metrics.** `formal.tool`, `formal.run_mode`, `formal.task`, `formal.mode`,
 `formal.verdict`, `formal.rc`, `formal.process_exit_code`,
-`formal.depth_configured`, `formal.depth_reached`, `formal.wall_time_ms`,
-`formal.wall_time_source`, `formal.engine`, `formal.solver`,
-`formal.trace_count`, `formal.trace_unresolved`, `formal.assertions_disabled`
+`formal.depth_configured` (the task's own `depth`: a task-scoped line such
+as `cover: depth 40` before an unscoped one, and none for a task whose only
+engine is `abc pdr`, which has no bound), `formal.depth_reached`,
+`formal.wall_time_ms`, `formal.wall_time_source`, `formal.engine`,
+`formal.solver`, `formal.trace_count`, `formal.trace_unresolved`,
+`formal.assertions_disabled`
 (`noassert` or `ignore_assertions`, when the task's `[script]` reads the
 design with Yosys's `-noassert` or yosys-slang's `--ignore-assertions`),
 and, when there is per-property data, `formal.properties`, `formal.properties_failed`,
