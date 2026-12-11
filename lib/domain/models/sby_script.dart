@@ -33,6 +33,7 @@ class SbyScript {
     this.engineLines = const <SbyScopedLine>[],
     this.scriptLines = const <SbyScopedLine>[],
     this.multiclockLines = const <SbyScopedLine>[],
+    this.depthLines = const <SbyScopedLine>[],
   });
 
   /// Parses [text]. Never throws: an unreadable or unusual file yields an
@@ -48,6 +49,7 @@ class SbyScript {
     final engineLines = <SbyScopedLine>[];
     final scriptLines = <SbyScopedLine>[];
     final multiclockLines = <SbyScopedLine>[];
+    final depthLines = <SbyScopedLine>[];
     var section = '';
     for (final raw in text.split('\n')) {
       final line = raw.trim();
@@ -73,6 +75,9 @@ class SbyScript {
             );
           case 'depth':
             depth ??= int.tryParse(parts[1]);
+            depthLines.add(
+              SbyScopedLine(scope: _taskScope(line), text: parts[1]),
+            );
           case 'timeout':
             timeout ??= int.tryParse(parts[1]);
           case 'multiclock':
@@ -130,6 +135,7 @@ class SbyScript {
       engineLines: List<SbyScopedLine>.unmodifiable(engineLines),
       scriptLines: List<SbyScopedLine>.unmodifiable(scriptLines),
       multiclockLines: List<SbyScopedLine>.unmodifiable(multiclockLines),
+      depthLines: List<SbyScopedLine>.unmodifiable(depthLines),
     );
   }
 
@@ -172,6 +178,40 @@ class SbyScript {
       }
     }
     return proofMode;
+  }
+
+  /// The `[options] depth` that bounds [task], or null when nothing does.
+  ///
+  /// The first `depth` line in scope for the task decides, a task-scoped
+  /// line before an unscoped one, as for [modeFor]: `cover: depth 40` is the
+  /// cover task's bound even when an unscoped `depth 20` comes first. A null
+  /// [task] reads the file's first depth.
+  ///
+  /// Null for a task whose every engine is `abc pdr`: PDR proves without a
+  /// bound and does not read `depth`, so a number here would claim a bound
+  /// the proof never had.
+  int? depthFor(String? task) {
+    if (task == null || depthLines.isEmpty) return depth;
+    final names = _namesOf(task);
+    final engines = <String>[
+      for (final line in engineLines)
+        if (line.appliesTo(names)) line.text,
+    ];
+    if (engines.isNotEmpty &&
+        engines.every(
+          (e) => RegExp(r'^abc\s+pdr(\s|$)').hasMatch(e.toLowerCase()),
+        )) {
+      return null;
+    }
+    for (final line in depthLines) {
+      if (line.scope != null && line.appliesTo(names)) {
+        return int.tryParse(line.text);
+      }
+    }
+    for (final line in depthLines) {
+      if (line.appliesTo(names)) return int.tryParse(line.text);
+    }
+    return null;
   }
 
   /// Whether `[options] multiclock on` applies to [task]: the first
@@ -288,6 +328,9 @@ class SbyScript {
   /// The `[options] multiclock` lines with their scopes; the text is `on`
   /// or `off`, lower-cased.
   final List<SbyScopedLine> multiclockLines;
+
+  /// The `[options] depth` lines with their scopes; the text is the depth.
+  final List<SbyScopedLine> depthLines;
 
   @override
   bool operator ==(Object other) {

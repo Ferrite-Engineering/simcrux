@@ -261,4 +261,32 @@ handshake_imm.sv
       expect(SbyScript.parse(handshake).multiclockFor('prove_bug'), isFalse);
     });
   });
+
+  group('depthFor', () {
+    test('a task-scoped depth wins over an unscoped one before it', () {
+      final script = SbyScript.parse(
+        '[tasks]\nprove\ncover\n\n[options]\ndepth 20\ncover: depth 40\n',
+      );
+      expect(script.depthFor('prove'), 20);
+      expect(script.depthFor('cover'), 40);
+      expect(script.depthFor(null), 20);
+    });
+
+    test('a group scope counts, and a task no line reaches has none', () {
+      final script = SbyScript.parse(
+        '[tasks]\nprove_bug prove\nother\n\n[options]\nprove: depth 12\n',
+      );
+      expect(script.depthFor('prove_bug'), 12);
+      expect(script.depthFor('other'), isNull);
+    });
+
+    test('a task that runs only abc pdr has no bound', () {
+      final script = SbyScript.parse(
+        '[tasks]\nbmc\npdr\n\n[options]\ndepth 20\n\n'
+        '[engines]\nbmc: smtbmc\npdr: abc pdr\n',
+      );
+      expect(script.depthFor('bmc'), 20);
+      expect(script.depthFor('pdr'), isNull);
+    });
+  });
 }

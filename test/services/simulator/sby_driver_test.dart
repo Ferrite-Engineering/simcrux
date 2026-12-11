@@ -732,6 +732,46 @@ void main() {
     });
   });
 
+  group("the configured depth is the task's own", () {
+    // Three tasks, as sby reads them: `prove` takes the unscoped depth 20,
+    // `cover` its own `cover: depth 40` (the log shows
+    // `yosys-smtbmc ... -t 40`), and `prove_pdr` runs abc pdr, which has no
+    // bound and never reads depth.
+    const sby =
+        '[tasks]\nprove\ncover\nprove_pdr\n\n'
+        '[options]\nprove: mode prove\ndepth 20\ncover: mode cover\n'
+        'cover: depth 40\nprove_pdr: mode prove\n\n'
+        '[engines]\nprove: smtbmc\ncover: smtbmc\nprove_pdr: abc pdr\n\n'
+        '[script]\nread -formal handshake_imm.sv\nprep -top handshake_imm\n\n'
+        '[files]\nhandshake_imm.sv\n';
+
+    Future<String?> depthOf(String task) async {
+      File(sbyFile).writeAsStringSync(sby);
+      final recorder = _Recorder(
+        process: _FakeProcess(
+          stdoutLines: ['SBY 1:00:00 [handshake_imm_$task] DONE (PASS, rc=0)'],
+        ),
+      );
+      final done = await finished(
+        SbyDriver(launcher: recorder.launch),
+        request(FormalConfig(sbyFile: sbyFile, task: task)),
+      );
+      return done.metrics[SbyDriver.kMetricDepthConfigured];
+    }
+
+    test('prove reports 20', () async {
+      expect(await depthOf('prove'), '20');
+    });
+
+    test('cover reports its own 40, not the first depth in the file', () async {
+      expect(await depthOf('cover'), '40');
+    });
+
+    test('abc pdr reports no depth', () async {
+      expect(await depthOf('prove_pdr'), isNull);
+    });
+  });
+
   group('trace containment', () {
     test('an announced trace outside the task directory is refused', () async {
       final outside = File(p.join(root.path, 'secret.vcd'))

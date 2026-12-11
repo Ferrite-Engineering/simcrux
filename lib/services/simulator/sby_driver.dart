@@ -1061,8 +1061,8 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
       if (outcome.returnCode != null)
         kMetricReturnCode: '${outcome.returnCode}',
       if (facts.exitCode != null) kMetricProcessExitCode: '${facts.exitCode}',
-      if (facts.script?.depth != null)
-        kMetricDepthConfigured: '${facts.script!.depth}',
+      if (facts.script?.depthFor(job.task) case final depth?)
+        kMetricDepthConfigured: '$depth',
       if (outcome.depthReached != null)
         kMetricDepthReached: '${outcome.depthReached}',
       if (job.demo && outcome.elapsedSeconds != null) ...<String, String>{

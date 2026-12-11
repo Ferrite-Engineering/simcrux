@@ -18,15 +18,41 @@ import 'package:simcrux/services/formal/formal_reconciliation.dart';
 /// the SARIF fingerprints use. The line number is never a field: an edit
 /// above a property must not make it a new property.
 ///
-/// The text is the source line the property starts on. A property whose
+/// The text is the source lines the property's location spans, from the line
+/// it starts on to the line it ends on (`file:12.5-13.30` reads lines 12 and
+/// 13). Yosys can start a property's span at the statement before it, so the
+/// first line alone could be the same line for two asserts written one after
+/// the other; the span's last line is the property's own. A property whose
 /// source cannot be read gets no id rather than a guessed one: an id that
-/// moved with the checkout would split a property's history. Two properties
-/// of one kind written on one line share a signature, as two lint findings
-/// with one message in one file do.
+/// moved with the checkout would split a property's history.
+///
+/// **One id per property.** Two properties of one run that still come to the
+/// same signature (the same text twice, or two asserts written on one line)
+/// each get a signature that also covers their location, so each id names
+/// one property. Only those ids then move when lines are added above.
 abstract final class FormalPropertyIdentity {
   /// The longest source file read, in bytes. A property in a file larger
   /// than this has no id.
   static const int kMaxSourceBytes = 4 * 1024 * 1024;
+
+  /// The most lines one property's text is read from. A span longer than
+  /// this is read from its first line only.
+  static const int kMaxSpanLines = 64;
+
+  /// `<file>:<line>.<column>-<line>.<column>`, the span Yosys writes.
+  static final RegExp _span = RegExp(r':(\d+)\.\d+-(\d+)\.\d+$');
+
+  /// The line [property]'s span ends on, or its start line when the location
+  /// names no end.
+  static int _endLine(FormalPropertyResult property, int line) {
+    final match =
+        _span.firstMatch(property.rawLocation) ??
+        _span.firstMatch(property.location);
+    if (match == null || int.tryParse(match.group(1)!) != line) return line;
+    final end = int.tryParse(match.group(2)!) ?? line;
+    if (end < line || end - line >= kMaxSpanLines) return line;
+    return end;
+  }
 
   /// The signature of one property, from its fields and source line.
   static String signature({
@@ -58,6 +84,7 @@ abstract final class FormalPropertyIdentity {
   }) async {
     final lines = <String, List<String>?>{};
     final out = <String, String>{};
+    final read = <FormalPropertyResult>[];
     for (final property in properties) {
       if (property.label != null) continue;
       final file = property.file;
@@ -74,11 +101,14 @@ abstract final class FormalPropertyIdentity {
           ),
         ?_contained(p.join(taskDirectory, 'src'), file),
       ];
+      final end = _endLine(property, line);
       String? text;
       for (final candidate in candidates) {
         final source = lines[candidate] ??= await _readLines(candidate);
         if (source != null && line <= source.length) {
-          text = source[line - 1];
+          text = source
+              .sublist(line - 1, end <= source.length ? end : line)
+              .join('\n');
           break;
         }
       }
@@ -89,8 +119,37 @@ abstract final class FormalPropertyIdentity {
         file: file,
         sourceText: text,
       );
+      read.add(property);
     }
+    _separateShared(read, out);
     return out;
+  }
+
+  /// Gives every property in [properties] whose signature in [out] another
+  /// property also has a signature that covers its location as well.
+  ///
+  /// Properties are told apart by [FormalPropertyResult.key] (task, kind and
+  /// location), so two entries with one key are one property and keep one id.
+  static void _separateShared(
+    List<FormalPropertyResult> properties,
+    Map<String, String> out,
+  ) {
+    final byKey = <String, FormalPropertyResult>{
+      for (final property in properties) property.key: property,
+    };
+    final keysBySignature = <String, Set<String>>{};
+    for (final key in byKey.keys) {
+      keysBySignature.putIfAbsent(out[key]!, () => <String>{}).add(key);
+    }
+    for (final property in byKey.values) {
+      final shared = out[property.key]!;
+      if (keysBySignature[shared]!.length < 2) continue;
+      out[property.key] = CruxSignature.compute(<String>[
+        property.task,
+        property.kind.toUpperCase(),
+        property.location,
+      ], shared);
+    }
   }
 
   static String? _contained(String root, String file) {

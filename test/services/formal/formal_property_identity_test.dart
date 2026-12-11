@@ -20,11 +20,12 @@ FormalPropertyResult _property({
   String file = 'top.sv',
   int line = 3,
   String? label,
+  String? span,
 }) => FormalPropertyResult(
   task: task,
   kind: kind,
-  location: '$file:$line',
-  rawLocation: '$file:$line.1-$line.20',
+  location: span == null ? '$file:$line' : '$file:$span',
+  rawLocation: '$file:${span ?? '$line.1-$line.20'}',
   name: 'top._witness_.check',
   status: FormalPropertyStatus.inconclusive,
   label: label,
@@ -138,6 +139,75 @@ void main() {
       id,
       CruxSignature.compute(['prove', 'ASSERT', 'top.sv'], 'assert (a);'),
     );
+  });
+
+  group('one id per assert', () {
+    // An include file with three immediate asserts in one clocked block.
+    const props = <String>[
+      'always @(posedge clk) begin', // 1
+      '  if (!rst) begin', // 2
+      "    assert (count_q <= 4'd8);", // 3
+      '    assert (!(full && empty));', // 4
+      "    assert (count_q <= 4'd8);", // 5
+      '  end', // 6
+      'end', // 7
+    ];
+
+    Future<List<String>> idsOf(List<FormalPropertyResult> properties) async {
+      final found = await ids(properties);
+      return <String>[for (final p in properties) found[p.key]!];
+    }
+
+    test('spans that start at the same earlier statement', () async {
+      source('props.svh', props);
+      final all = await idsOf([
+        _property(file: 'props.svh', line: 2, span: '2.17-3.31'),
+        _property(file: 'props.svh', line: 2, span: '2.17-4.32'),
+      ]);
+      expect(all.toSet(), hasLength(2));
+    });
+
+    test('a span that starts on the previous assert', () async {
+      source('props.svh', props);
+      final all = await idsOf([
+        _property(file: 'props.svh', span: '3.5-3.31'),
+        _property(file: 'props.svh', span: '3.31-4.32'),
+      ]);
+      expect(all.toSet(), hasLength(2));
+      // The single-line span keeps the id it always had.
+      expect(
+        all.first,
+        CruxSignature.compute(
+          ['prove', 'ASSERT', 'props.svh'],
+          "    assert (count_q <= 4'd8);",
+        ),
+      );
+    });
+
+    test('the same text twice still gets two ids', () async {
+      source('props.svh', props);
+      final all = await idsOf([
+        _property(file: 'props.svh', span: '3.5-3.31'),
+        _property(file: 'props.svh', line: 4, span: '4.5-4.32'),
+        _property(file: 'props.svh', line: 5, span: '5.5-5.31'),
+      ]);
+      expect(all.toSet(), hasLength(3));
+      // The assert whose text is its own keeps its location-free id.
+      expect(
+        all[1],
+        CruxSignature.compute(
+          ['prove', 'ASSERT', 'props.svh'],
+          '    assert (!(full && empty));',
+        ),
+      );
+    });
+
+    test('one property listed twice keeps one id', () async {
+      source('props.svh', props);
+      final property = _property(file: 'props.svh', line: 4, span: '4.5-4.32');
+      final found = await ids([property, property]);
+      expect(found.values.single, (await ids([property])).values.single);
+    });
   });
 
   test('withSignature feeds crossRunIdentity and changes nothing else', () {
