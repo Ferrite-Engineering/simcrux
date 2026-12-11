@@ -402,6 +402,14 @@ class SimCommands {
         ...verdict.diagnostics,
         for (final w in execution.loadWarnings)
           McpDiagnostic.warning('config.warning', w),
+        if (result.replacedResultsOf case final other?)
+          McpDiagnostic.warning(
+            'results.replaced',
+            replacedResultsWarning(
+              resultsPath: result.resultsPath ?? '',
+              otherConfig: other,
+            ),
+          ),
       ],
     );
   }

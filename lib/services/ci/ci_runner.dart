@@ -43,6 +43,7 @@ class CiRunResult {
     required Map<TestStatus, int> totalsByStatus,
     this.cancelled = false,
     this.resultsPath,
+    this.replacedResultsOf,
   }) : rows = List<DashboardRow>.unmodifiable(rows),
        totalsByStatus = Map<TestStatus, int>.unmodifiable(totalsByStatus);
 
@@ -56,6 +57,11 @@ class CiRunResult {
   /// The `results.ndjson` this run streamed its results to, or null when
   /// streaming was off.
   final String? resultsPath;
+
+  /// The config whose results [resultsPath] held before this run replaced
+  /// them, when that was another config ([otherConfigOfResults]); null
+  /// otherwise.
+  final String? replacedResultsOf;
 
   /// Rendered dashboard rows.
   final List<DashboardRow> rows;
@@ -279,9 +285,25 @@ class CiRunner {
     final streamingOn = args.ciMode || config.output.streaming;
     StreamingResultsWriter? streamingWriter;
     String? resultsPath;
+    String? replacedResultsOf;
     if (streamingOn) {
       final resolved = _resolveStreamingPath(args, config);
       resultsPath = resolved.results;
+      // Two configs in one folder write one results file by default. Said
+      // before the file is replaced, so the other config's results are not
+      // lost without a word; the path stays where CI scripts read it.
+      replacedResultsOf = otherConfigOfResults(
+        resolved.results,
+        configPath: args.projectPath,
+      );
+      if (replacedResultsOf != null) {
+        stderrWriter(
+          'warning: ${replacedResultsWarning(
+            resultsPath: resolved.results,
+            otherConfig: replacedResultsOf,
+          )}',
+        );
+      }
       streamingWriter = streamingWriterFactory(
         resultsPath: resolved.results,
         summaryPath: resolved.summary,
@@ -460,6 +482,7 @@ class CiRunner {
       totalsByStatus: totals,
       cancelled: cancelled,
       resultsPath: resultsPath,
+      replacedResultsOf: replacedResultsOf,
     );
   }
 

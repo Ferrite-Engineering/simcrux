@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
 import 'package:simcrux/domain/enums/kill_signal.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
 import 'package:simcrux/domain/models/dashboard_row.dart';
@@ -16,6 +17,59 @@ import 'package:simcrux/services/result_store/ndjson_recovery.dart';
 /// Schema version written to NDJSON `meta` and to the
 /// summary file. Bump only on incompatible changes.
 const int kStreamingResultsSchemaVersion = 1;
+
+/// What a run says when it replaces [otherConfig]'s results at
+/// [resultsPath]: on stderr from the command line, and as the run
+/// document's `results.replaced` warning.
+String replacedResultsWarning({
+  required String resultsPath,
+  required String otherConfig,
+}) =>
+    '$resultsPath had the results of another config ($otherConfig), and '
+    "this run's results replace them. Give each config its own "
+    '`output.results_path` to keep both.';
+
+/// The longest first line [otherConfigOfResults] reads, in bytes.
+const int _kMaxMetaLineBytes = 64 * 1024;
+
+/// The config whose results the file at [resultsPath] holds, when that is
+/// not the config at [configPath]; null otherwise.
+///
+/// Read from the file's `meta` line (`config_path`). A run's results go
+/// beside its config by default, so two configs in one folder write one
+/// file, and the second run replaces the first one's results; the runner
+/// says so before it does. Null as well when there is no file, its first
+/// line is not a SimCrux `meta` line naming a config, or [configPath] is
+/// null: then nothing can be said, and a warning that might be wrong is not
+/// given. Paths are compared absolute and normalised, a relative one taken
+/// against the current directory, as the run that wrote it took it.
+String? otherConfigOfResults(
+  String resultsPath, {
+  required String? configPath,
+}) {
+  if (configPath == null || configPath.isEmpty) return null;
+  final RandomAccessFile handle;
+  try {
+    handle = File(resultsPath).openSync();
+  } on FileSystemException {
+    return null;
+  }
+  try {
+    final bytes = handle.readSync(_kMaxMetaLineBytes);
+    final text = utf8.decode(bytes, allowMalformed: true);
+    final newline = text.indexOf('\n');
+    final decoded = jsonDecode(newline < 0 ? text : text.substring(0, newline));
+    if (decoded is! Map || decoded['type'] != 'meta') return null;
+    final stored = decoded['config_path'];
+    if (stored is! String || stored.isEmpty) return null;
+    String canonical(String path) => p.normalize(p.absolute(path));
+    return canonical(stored) == canonical(configPath) ? null : stored;
+  } on Object {
+    return null;
+  } finally {
+    handle.closeSync();
+  }
+}
 
 /// Streaming writer that appends one JSON object per line to a
 /// `results.ndjson` file as each test finishes, and writes a

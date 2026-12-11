@@ -624,6 +624,83 @@ void main() {
           expect(victim.readAsStringSync(), contains('"type":"summary"'));
         });
       });
+
+      group('two configs in one folder', () {
+        // Both write <folder>/results.ndjson, the path CI scripts read. The
+        // second run replaces the first one's results; it now says so.
+        late Directory tmp;
+        setUp(() => tmp = Directory.systemTemp.createTempSync('ci_two_cfg_'));
+        tearDown(() => tmp.deleteSync(recursive: true));
+
+        RegressionConfig config(String name) => RegressionConfig(
+          projectFilePath: p.join(tmp.path, name),
+          schemaVersion: '1',
+          suites: <Suite>[
+            Suite(name: 'unit', tests: [_spec('unit', 'one')]),
+          ],
+          simulatorBinaries: const {},
+          defaultPassFail: const ExitCodePassFailConfig(),
+        );
+
+        Future<(CiRunResult, List<String>)> run(String name) async {
+          final stderrLines = <String>[];
+          final result =
+              await CiRunner(
+                configLoader: ConfigLoader(),
+                schedulerFactory: (_) => _FakeScheduler((_) => TestStatus.pass),
+                exporterRegistry: const ExporterRegistry(),
+                fileWriter: (_, _) async {},
+                stdoutWriter: (_) {},
+                stderrWriter: stderrLines.add,
+              ).run(
+                args: CliArgs(
+                  projectPaths: [p.join(tmp.path, name)],
+                  ciMode: true,
+                ),
+                config: config(name),
+              );
+          return (result, stderrLines);
+        }
+
+        test("the second config warns that it replaces the first one's "
+            'results, and the path is unchanged', () async {
+          final (first, firstErr) = await run('sim.yaml');
+          expect(first.resultsPath, p.join(tmp.path, 'results.ndjson'));
+          expect(first.replacedResultsOf, isNull);
+          expect(firstErr.where((l) => l.contains('another config')), isEmpty);
+
+          final (second, secondErr) = await run('formal.yaml');
+          expect(second.resultsPath, p.join(tmp.path, 'results.ndjson'));
+          expect(second.replacedResultsOf, p.join(tmp.path, 'sim.yaml'));
+          expect(
+            secondErr.where((l) => l.startsWith('warning: ')).single,
+            allOf(contains('sim.yaml'), contains('output.results_path')),
+          );
+        });
+
+        test('a rerun of the same config says nothing', () async {
+          await run('sim.yaml');
+          final (again, err) = await run('sim.yaml');
+          expect(again.replacedResultsOf, isNull);
+          expect(err.where((l) => l.contains('another config')), isEmpty);
+        });
+
+        test('a file that is not SimCrux results says nothing', () {
+          final other = File(p.join(tmp.path, 'results.ndjson'))
+            ..writeAsStringSync('not json\n');
+          expect(
+            otherConfigOfResults(other.path, configPath: 'sim.yaml'),
+            isNull,
+          );
+          expect(
+            otherConfigOfResults(
+              p.join(tmp.path, 'missing.ndjson'),
+              configPath: 'sim.yaml',
+            ),
+            isNull,
+          );
+        });
+      });
     });
 
     test('exit code is 1 when failures reach the threshold', () async {
