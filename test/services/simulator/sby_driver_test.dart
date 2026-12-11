@@ -772,6 +772,48 @@ void main() {
     });
   });
 
+  group("with no mode in the records, the task's own mode decides", () {
+    // `prove: mode prove` comes first, so the file's first mode is prove;
+    // sby runs the `cover` task in cover mode, where only covers count. The
+    // records name no mode and there is no status.sqlite, so the .sby is all
+    // the reconciliation has.
+    const sby =
+        '[tasks]\nprove\ncover\n\n'
+        '[options]\nprove: mode prove\ncover: mode cover\n\n'
+        '[engines]\nsmtbmc\n\n'
+        '[script]\nread -formal handshake_imm.sv\nprep -top handshake_imm\n\n'
+        '[files]\nhandshake_imm.sv\n';
+    const job = 'SBY 1:00:00 [handshake_imm_cover]';
+    String record(String kind, String location, String status) =>
+        '$job jsonl: {"time": 0.1, "task_name": "cover", '
+        '"engine": "engine_0", "name": "top.p", "location": "$location", '
+        '"kind": "$kind", "status": "$status", "depth": 3}';
+
+    test('a reached cover with an unchecked assert is a pass', () async {
+      File(sbyFile).writeAsStringSync(sby);
+      final done = await finished(
+        SbyDriver(
+          launcher: _Recorder(
+            process: _FakeProcess(
+              stdoutLines: [
+                record('COVER', 'handshake_imm.sv:10.1-10.9', 'PASS'),
+                // Declared in the cover task too, and never checked there.
+                record('ASSERT', 'handshake_imm.sv:12.1-12.9', 'UNKNOWN'),
+                '$job DONE (PASS, rc=0)',
+              ],
+            ),
+          ).launch,
+        ),
+        request(FormalConfig(sbyFile: sbyFile, task: 'cover')),
+      );
+      expect(done.status, TestStatus.pass);
+      expect(done.metrics[SbyDriver.kMetricMode], 'cover');
+      expect(done.metrics['formal.verdict'], 'PASS');
+      expect(done.metrics['formal.properties'], '1');
+      expect(done.metrics['formal.verdict_disagreement'], '0');
+    });
+  });
+
   group('trace containment', () {
     test('an announced trace outside the task directory is refused', () async {
       final outside = File(p.join(root.path, 'secret.vcd'))

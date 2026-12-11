@@ -874,7 +874,8 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
   }) async {
     final reconciled = FormalReconciliation.reconcile(
       taskVerdict: outcome.verdict,
-      proofMode: script?.proofMode,
+      // The task's own mode: the fallback when no record names one.
+      proofMode: script?.modeFor(job.task),
       live: live,
       database: database,
       files: script?.files ?? const <String, String>{},
@@ -955,7 +956,7 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
       verdict,
       outcome,
       job.subject,
-      proofMode: metrics[kMetricMode] ?? script?.proofMode,
+      proofMode: metrics[kMetricMode] ?? script?.modeFor(job.task),
       failingStep: reconciliation.properties
           .where((r) => r.status == FormalPropertyStatus.counterexample)
           .map((r) => r.step)
