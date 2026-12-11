@@ -455,6 +455,104 @@ void main() {
       expect(container.read(selectedTestIdProvider), 'suiteA/testB');
     });
 
+    test('a test selected for a peer is not broadcast back; a user '
+        'selection afterwards is', () async {
+      await bootPair();
+      addTearDown(teardownPair);
+      container
+          .read(activeConfigProvider.notifier)
+          .replace(
+            RegressionConfig(
+              projectFilePath: '/p/a.yaml',
+              schemaVersion: '1',
+              suites: [
+                Suite(
+                  name: 'suiteA',
+                  tests: [
+                    for (final name in <String>['testB', 'testC'])
+                      TestSpec(
+                        id: 'suiteA/$name',
+                        name: name,
+                        suiteName: 'suiteA',
+                        simulatorId: 'icarus',
+                        top: 'tb',
+                      ),
+                  ],
+                ),
+              ],
+              simulatorBinaries: const {},
+            ),
+          );
+      final selections = <NotifySelection>[];
+      final sub = peer.inbound.listen((m) {
+        final message = m.message;
+        if (message is NotifySelection) selections.add(message);
+      });
+      addTearDown(sub.cancel);
+
+      final ackFuture = peer.inbound.firstWhere(
+        (m) => m.message is RequestHighlightAck,
+      );
+      peer.send(
+        const RequestHighlight(
+          element: ElementId(kind: ElementKind.test, path: 'suiteA/testB'),
+        ),
+      );
+      await ackFuture.timeout(const Duration(seconds: 2));
+      expect(container.read(selectedTestIdProvider), 'suiteA/testB');
+
+      // The user's broadcast travels the same socket after anything the
+      // highlight could have sent, so once it is here nothing else is coming.
+      container.read(selectedTestIdProvider.notifier).select('suiteA/testC');
+      final arrived = await pollUntil(() => selections.isNotEmpty);
+      expect(arrived, isTrue);
+      expect(
+        <String>[
+          for (final m in selections)
+            for (final e in m.elements) e.path,
+        ],
+        <String>['suiteA/testC'],
+      );
+    });
+
+    test('a source shown for a peer is not broadcast back; a user source '
+        'navigation afterwards is', () async {
+      await bootPair();
+      addTearDown(teardownPair);
+      final selections = <NotifySelection>[];
+      final sub = peer.inbound.listen((m) {
+        final message = m.message;
+        if (message is NotifySelection) selections.add(message);
+      });
+      addTearDown(sub.cancel);
+
+      final ackFuture = peer.inbound.firstWhere(
+        (m) => m.message is RequestHighlightAck,
+      );
+      peer.send(
+        const RequestHighlight(
+          element: ElementId(kind: ElementKind.source, path: '/abs/rtl/a.sv'),
+        ),
+      );
+      final ack =
+          (await ackFuture.timeout(const Duration(seconds: 2))).message
+              as RequestHighlightAck;
+      expect(ack.honored, isTrue);
+
+      container
+          .read(explicitSourceSelectionProvider.notifier)
+          .select('/abs/rtl/b.sv');
+      final arrived = await pollUntil(() => selections.isNotEmpty);
+      expect(arrived, isTrue);
+      expect(
+        <String>[
+          for (final m in selections)
+            for (final e in m.elements) e.path,
+        ],
+        <String>['/abs/rtl/b.sv'],
+      );
+    });
+
     test(
       'RequestHighlight (signal) → filters dashboard + acks honored',
       () async {
@@ -655,9 +753,9 @@ void main() {
 
       final events = container.read(cruxCxpEventLogProvider);
       final inbound = inboundOf(events);
-      // SimCrux's notify_selection emitter is symmetric: an inbound
-      // RequestHighlight that triggers a local selection change also
-      // re-broadcasts a NotifySelection, so there are outbound events too.
+      // The outbound notify_selection is the user's own selection above. A
+      // selection applied for a peer's RequestHighlight is not re-broadcast
+      // (see "a test selected for a peer is not broadcast back").
       expect(
         outboundOf(events).any(
           (e) => e.messageKind == CxpMessageKind.notifySelection,

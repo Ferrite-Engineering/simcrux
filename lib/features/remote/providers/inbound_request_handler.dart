@@ -56,9 +56,10 @@ final Provider<void> cxpProjectOpenerPublisherProvider = Provider<void>((ref) {
 ///
 /// The handler is intentionally thin: every effect goes through an
 /// existing per-feature provider so the inbound code path matches the
-/// internal code path. The notify_selection emitter then observes the
-/// resulting state change and re-broadcasts, completing the round-trip
-/// for symmetric peers.
+/// internal code path. A selection it makes is written as the peer's
+/// (`selectFromPeer`), so the notify_selection emitter does not announce it
+/// again as SimCrux's own: a selection applied for a peer and then
+/// broadcast is how two apps end up passing one back and forth.
 ///
 /// The shared runtime acknowledges every request from the result a method
 /// returns and asks for the user's attention when one was honoured, so this
@@ -490,7 +491,9 @@ class SimcruxCxpRequestHandler extends CruxCxpRequestHandler {
             reason: 'test not found in the active project',
           );
         }
-        _readScoped(selectedTestIdProvider.notifier).select(element.path);
+        _readScoped(
+          selectedTestIdProvider.notifier,
+        ).selectFromPeer(element.path);
         return CruxCxpHandlerResult.ok;
 
       case KnownElementKind.source:
@@ -499,10 +502,13 @@ class SimcruxCxpRequestHandler extends CruxCxpRequestHandler {
         // viewer, so reply with a graceful "not supported here".
         // Otherwise treat as a source file the user wants to look at:
         // record an explicit source selection so the inspector can
-        // surface it (and the notify_selection emitter re-broadcasts).
+        // surface it. Recorded as the peer's, so the notify_selection
+        // emitter does not send it back out as SimCrux's own.
         // Root-scoped on purpose: explicitSourceSelectionProvider is
         // app-global in both open-core and Pro modes.
-        ref.read(explicitSourceSelectionProvider.notifier).select(element.path);
+        ref
+            .read(explicitSourceSelectionProvider.notifier)
+            .selectFromPeer(element.path);
         return CruxCxpHandlerResult.ok;
 
       case KnownElementKind.signal:

@@ -25,6 +25,10 @@ import 'package:simcrux/services/remote/cxp/simcrux_name_resolver.dart';
 ///    whenever the user navigates the inspector to a source file
 ///    (e.g. via the "Open Source" action).
 ///
+/// Only the user's own selections go out: a test or source the inbound
+/// request handler selected for a peer (`selectFromPeer`) is not announced
+/// again.
+///
 /// Gated on the shared CXP runtime: the emitter is dormant when the CXP
 /// server is not running. The provider can be `.watch`ed from the
 /// cross-probe panel or kept alive by the app root.
@@ -51,10 +55,27 @@ class ExplicitSourceSelectionNotifier extends Notifier<String?> {
   @override
   String? build() => null;
 
+  bool _appliedFromPeer = false;
+
+  /// Whether the current source was written by [selectFromPeer], that is,
+  /// recorded because a cross-probe peer asked for it, and not since
+  /// replaced. The CXP emitter does not re-broadcast it as SimCrux's own.
+  bool get appliedFromPeer => _appliedFromPeer;
+
   /// Records the user's explicit source navigation. Pass `null` to
   /// clear.
-  // ignore: use_setters_to_change_properties
-  void select(String? sourcePath) => state = sourcePath;
+  void select(String? sourcePath) {
+    _appliedFromPeer = false;
+    state = sourcePath;
+  }
+
+  /// Records a source a cross-probe peer asked SimCrux to show (an inbound
+  /// `request_highlight` of a `source`), marking the write so the emitter
+  /// does not send it back out. See [appliedFromPeer].
+  void selectFromPeer(String sourcePath) {
+    _appliedFromPeer = true;
+    state = sourcePath;
+  }
 }
 
 /// Wires SimCrux's selection providers into the CXP server's outbound
@@ -98,7 +119,11 @@ class NotifySelectionEmitter {
     detach();
     _testSub = ref.listen<String?>(
       selectedTestIdProvider,
-      (previous, next) => _emitTest(previous: previous, next: next),
+      (previous, next) => _emitTest(
+        previous: previous,
+        next: next,
+        fromPeer: ref.read(selectedTestIdProvider.notifier).appliedFromPeer,
+      ),
     );
     _sourceSub = ref.listen<String?>(
       explicitSourceSelectionProvider,
@@ -142,13 +167,27 @@ class NotifySelectionEmitter {
     _subscribedTabId = activeTabId;
     _activeTabTestSub = tabContainer.listen<String?>(
       selectedTestIdProvider,
-      (previous, next) => _emitTest(previous: previous, next: next),
+      (previous, next) => _emitTest(
+        previous: previous,
+        next: next,
+        fromPeer: tabContainer
+            .read(selectedTestIdProvider.notifier)
+            .appliedFromPeer,
+      ),
     );
   }
 
-  void _emitTest({required String? previous, required String? next}) {
+  /// [fromPeer]: the selection was applied because a peer asked for it (an
+  /// inbound `request_highlight`), so it is not SimCrux's own and is not
+  /// sent back out. The same holds for a peer's source in [_emitSource].
+  void _emitTest({
+    required String? previous,
+    required String? next,
+    required bool fromPeer,
+  }) {
     if (next == null) return;
     if (next == previous) return;
+    if (fromPeer) return;
     final id = resolver.toCanonical(kind: ElementKind.test, local: next);
     if (id == null) return;
     _broadcast(
@@ -159,6 +198,9 @@ class NotifySelectionEmitter {
   void _emitSource({required String? previous, required String? next}) {
     if (next == null) return;
     if (next == previous) return;
+    if (ref.read(explicitSourceSelectionProvider.notifier).appliedFromPeer) {
+      return;
+    }
     final id = resolver.toCanonical(kind: ElementKind.source, local: next);
     if (id == null) return;
     _broadcast(

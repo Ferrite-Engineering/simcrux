@@ -26,12 +26,34 @@ class SelectedTestNotifier extends Notifier<String?> {
   @override
   String? build() => null;
 
+  bool _appliedFromPeer = false;
+
+  /// Whether the current selection was written by [selectFromPeer], that is,
+  /// applied because a cross-probe peer asked for it, and not since replaced
+  /// by any other write. The CXP `notify_selection` emitter does not
+  /// re-broadcast such a selection as SimCrux's own. It is a mark on the
+  /// write, not a comparison of values.
+  bool get appliedFromPeer => _appliedFromPeer;
+
   /// Replace the active selection.
-  // ignore: use_setters_to_change_properties
-  void select(String? testId) => state = testId;
+  void select(String? testId) {
+    _appliedFromPeer = false;
+    state = testId;
+  }
+
+  /// [select] on a cross-probe peer's behalf (an inbound
+  /// `request_highlight`), marking the write so the CXP emitter does not
+  /// send it back out. See [appliedFromPeer].
+  void selectFromPeer(String testId) {
+    _appliedFromPeer = true;
+    state = testId;
+  }
 
   /// Clear the active selection (used when closing a project).
-  void clear() => state = null;
+  void clear() {
+    _appliedFromPeer = false;
+    state = null;
+  }
 }
 
 /// The materialized snapshot of the selected test: the latest
