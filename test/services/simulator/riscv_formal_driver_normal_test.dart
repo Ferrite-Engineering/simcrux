@@ -331,6 +331,37 @@ democore.v
       expect(await depthOf('pdr'), isNull);
     });
 
+    test("a multi-task job file reports each task's own proof mode", () async {
+      // An unscoped `mode bmc` first, then two tasks that set their own: sby
+      // runs `cover` and `prove` in those modes, and `bmc` in the unscoped
+      // one.
+      File(p.join(checksDir.path, 'insn_add_ch0.sby')).writeAsStringSync(
+        '[tasks]\nbmc\ncover\nprove\n\n'
+        '[options]\nmode bmc\ncover: mode cover\nprove: mode prove\n'
+        'depth 20\n\n'
+        '[engines]\nsmtbmc boolector\n\n'
+        '[script]\nread -formal democore.v\n\n[files]\ndemocore.v\n',
+      );
+      Future<String?> modeOf(String task) async {
+        final events = await execute(
+          RiscvFormalDriver(
+            launcher: _Recorder(
+              process: _FakeProcess(stdoutLines: passLog),
+            ).launch,
+          ),
+          normalConfig(task: task),
+        );
+        return events
+            .whereType<TestExecutionFinished>()
+            .single
+            .metrics[RiscvFormalDriver.kMetricProofMode];
+      }
+
+      expect(await modeOf('bmc'), 'bmc');
+      expect(await modeOf('cover'), 'cover');
+      expect(await modeOf('prove'), 'prove');
+    });
+
     test('an unreadable .sby costs metrics, not the verdict', () async {
       final recorder = _Recorder(
         process: _FakeProcess(stdoutLines: passLog),

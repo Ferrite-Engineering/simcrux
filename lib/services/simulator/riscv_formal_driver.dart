@@ -284,13 +284,13 @@ class RiscvFormalDriver extends SbyDriver {
     if (outcome.returnCode != null) {
       metrics[kMetricReturnCode] = '${outcome.returnCode}';
     }
-    if (script?.proofMode != null) {
-      metrics[kMetricProofMode] = script!.proofMode!;
-    }
-    // The task's own depth, as the general `sby` driver reads it: a scoped
-    // line before an unscoped one, none for an abc pdr task.
-    final task = formal.task;
-    final depth = script?.depthFor(task == null || task.isEmpty ? null : task);
+    // The task's own mode and depth, as the general `sby` driver reads them:
+    // a scoped line before an unscoped one; no depth for an abc pdr task.
+    final rawTask = formal.task;
+    final task = rawTask == null || rawTask.isEmpty ? null : rawTask;
+    final mode = script?.modeFor(task);
+    if (mode != null) metrics[kMetricProofMode] = mode;
+    final depth = script?.depthFor(task);
     if (depth != null) metrics[kMetricDepthConfigured] = '$depth';
     if (outcome.depthReached != null) {
       metrics[kMetricDepthReached] = '${outcome.depthReached}';

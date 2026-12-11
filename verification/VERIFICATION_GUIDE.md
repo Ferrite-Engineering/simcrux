@@ -3604,7 +3604,7 @@ mixing both flows cannot end up with two spellings of one fact.
 | `riscv.formal.channel` | the RVFI channel index from a `…_chN` name |
 | `riscv.formal.verdict` | `sby`'s own token, verbatim — **where the honest distinction lives** |
 | `riscv.formal.rc` | the `rc=` value from the `DONE` line |
-| `riscv.formal.proof_mode` | `bmc` / `prove` / `cover` / `live`, read from the `.sby` at run time |
+| `riscv.formal.proof_mode` | `bmc` / `prove` / `cover` / `live`, read from the `.sby` at run time for the check's task (a task-scoped `mode` before an unscoped one) |
 | `riscv.formal.depth_configured` | the bound the `.sby` set for the check's task (a task-scoped `depth` before an unscoped one; none for an abc pdr task) |
 | `riscv.formal.depth_reached` | the deepest step the engine reported |
 | `riscv.formal.wall_time_ms` | the proof's wall time, in milliseconds |
