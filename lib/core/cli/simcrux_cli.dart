@@ -74,15 +74,18 @@ import 'package:simcrux/services/simulator/verilator_driver.dart';
 /// Differences from the desktop `bootstrap()` invocations, both
 /// deliberate:
 ///
-/// * **Telemetry never transmits.** The desktop `--ci` path reads the
+/// * **Runs record no counters.** The desktop `--ci` path reads the
 ///   consent the GUI stored and resolves the live service on an
-///   affirmative answer; this binary defaults to [NoopTelemetryService]
-///   unconditionally. Recording nothing is always consistent with the
-///   `--ci` consent rule —
+///   affirmative answer when `CI` is not set; this binary's own runs
+///   default to [NoopTelemetryService] unconditionally. Recording nothing
+///   is always consistent with the `--ci` consent rule —
 ///   silence is never consent — and it keeps `crux_telemetry`'s
 ///   Flutter-bound half out of the link. A consent-reading headless
 ///   telemetry (LintCrux's `HeadlessTelemetry` shape) can replace the
-///   default later without touching this class's callers.
+///   default later without touching this class's callers. The binary is
+///   not silent everywhere: its `mcp` server counts tool calls under the
+///   desktop app's recorded consent, never when `CI` is set
+///   (`simcruxMcpTelemetry` in `headless/simcrux_mcp.dart`).
 /// * **Open-core policy objects by default.** A `--fail-on-regression`
 ///   engine arrives via [failOnRegressionPolicy]; this binary passes
 ///   [UnavailableFailOnRegressionPolicy], so `--fail-on-regression
@@ -179,8 +182,9 @@ class SimcruxCli {
   /// a desktop open-core `--ci` run.
   final FailOnRegressionPolicy failOnRegressionPolicy;
 
-  /// Where run counters go. Defaults to the no-op service — this
-  /// binary never transmits telemetry (see the class doc).
+  /// Where run counters go. Defaults to the no-op service: this binary's
+  /// runs record nothing, and only its `mcp` server counts (see the class
+  /// doc).
   final TelemetryService telemetry;
 
   /// Resolves the license tier a `--ci` run loads its project at.
