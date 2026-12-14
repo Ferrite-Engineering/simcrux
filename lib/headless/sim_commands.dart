@@ -30,12 +30,18 @@ class SimRunRequest {
     this.filter,
     this.maxParallel,
     this.licenseFile,
+    this.root,
     this.cancel,
     this.onProgress,
   });
 
   /// The `simcrux.yaml`.
   final String configPath;
+
+  /// `--root`, which `simcrux mcp` gives every call: the run keeps its work
+  /// folders in the project's own scratch (`ProjectScratch`) rather than
+  /// SimCrux's, so what it reports is inside the root.
+  final String? root;
 
   /// `--filter`.
   final String? filter;
@@ -128,7 +134,9 @@ class SimCommands {
       ..addOption(
         'root',
         hide: true,
-        help: 'Read logs only inside this directory or SimCrux scratch.',
+        help:
+            'Read logs only inside this directory or SimCrux scratch; run '
+            "keeps its work folders in the project's .simcrux/scratch.",
       );
     switch (command) {
       case kRunCommand:
@@ -331,6 +339,7 @@ class SimCommands {
           filter: a.option('filter'),
           maxParallel: parallel,
           licenseFile: a.option('license-file'),
+          root: a.option('root'),
           cancel: cancel,
           onProgress: onProgress,
         ),

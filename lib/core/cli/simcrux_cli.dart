@@ -42,6 +42,7 @@ import 'package:simcrux/services/import/riscv_import_cli.dart';
 import 'package:simcrux/services/job_scheduler/dump_retention.dart';
 import 'package:simcrux/services/job_scheduler/local_job_scheduler.dart';
 import 'package:simcrux/services/job_scheduler/process_reaper.dart';
+import 'package:simcrux/services/scratch/project_scratch.dart';
 import 'package:simcrux/services/scratch/simcrux_scratch.dart';
 import 'package:simcrux/services/simulator/cocotb_driver.dart';
 import 'package:simcrux/services/simulator/dart_test_driver.dart';
@@ -164,7 +165,8 @@ class SimcruxCli {
   /// The scheduler `run` executes on; [ciSchedulerFor] when null.
   final JobScheduler Function(RegressionConfig config)? runSchedulerFactory;
 
-  /// Where `run`'s work folders go; SimCrux scratch when null.
+  /// Where `run`'s work folders go; when null, the project's own scratch for
+  /// a run given a root, else SimCrux scratch ([workRootFor]).
   final String? runRoot;
 
   /// `run`'s clock; the wall clock when null.
@@ -587,6 +589,18 @@ class SimcruxCli {
   /// folders.
   String scratchRuns() => p.join(runRoot ?? SimcruxScratch.jobs(), 'runs');
 
+  /// Where a `run` of [request] makes its work folders (it adds
+  /// `runs/<run_id>/<test>/`): [runRoot] when given; with a root (every
+  /// `simcrux mcp` call has one) the project's own scratch, made here when
+  /// missing ([ProjectScratch]), so the waveforms and logs the run reports
+  /// are inside the root and only this project's runs prune them; else null,
+  /// SimCrux's own scratch, as `--ci` uses.
+  String? workRootFor(SimRunRequest request) {
+    if (runRoot != null) return runRoot;
+    if (request.root == null) return null;
+    return ProjectScratch.prepare(request.configPath);
+  }
+
   /// The four commands, running regressions through [executeRun] with
   /// [log] for what a run says on the way.
   SimCommands commands({required void Function(String line) log}) =>
@@ -614,6 +628,7 @@ class SimcruxCli {
     final loader = configLoaderFactory(tier, allowTooling: false);
     final config = await loader.load(request.configPath);
     final retention = ciDumpRetentionPolicy(keepFailures: null, log: log);
+    final workRoot = workRootFor(request);
     final runner = CiRunner(
       configLoader: loader,
       schedulerFactory:
@@ -621,7 +636,7 @@ class SimcruxCli {
           (config) => LocalJobScheduler(
             driverRegistry: driverRegistry,
             config: config,
-            runRoot: runRoot,
+            runRoot: workRoot,
             dumpRetentionPolicy: retention,
           ),
       exporterRegistry: const ExporterRegistry(),
@@ -693,8 +708,9 @@ class SimcruxCli {
   /// The MCP server over `run`, `results`, `test` and `trend`, its paths
   /// held inside [root]. Every call runs the command line the tool's fields
   /// make, plus `--root` (so a log is read only inside the root or SimCrux
-  /// scratch) and, for `run`, the server's [licenseFile]; [stop] cancels
-  /// every run in flight.
+  /// scratch, and `run` keeps its work folders in the project's own scratch,
+  /// [workRootFor]) and, for `run`, the server's [licenseFile]; [stop]
+  /// cancels every run in flight.
   McpServer server({
     required String root,
     String? licenseFile,
