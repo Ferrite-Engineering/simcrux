@@ -29,10 +29,19 @@ when usage sharing is on in the SimCrux desktop app on that machine
 (**Send anonymous usage statistics** under Settings > Privacy), and never when
 the `CI` environment variable is set.
 
-Only `run` writes: exactly what `simcrux --ci` writes for the same config, the
-`results.ndjson` and `results.summary.json` where the config puts them, and the
-work folders of failing tests in SimCrux's own scratch. A log is read only inside the root or
-that scratch. The simulators are the ones on `PATH`.
+Only `run` writes: the `results.ndjson` and `results.summary.json` where the
+config puts them, as `simcrux --ci` writes them for the same config, and the
+work folders of its tests in the project's own `.simcrux/scratch` folder,
+beside the `simcrux.yaml`. A test's work folder holds its logs and its
+waveform, so a WaveCrux server started with the same `--root` can open the
+waveform `run` reports, and a `wavecrux://` link to it stays valid. When
+SimCrux makes `.simcrux/scratch`, it writes a `.gitignore` holding `*` into
+it, so nothing in it is committed; the project's own `.gitignore` is never
+changed. From the command line, `simcrux run` does the same when given
+`--root <project directory>`; without it, and with `--ci`, the work folders go
+to SimCrux's own scratch in the system temporary directory. A log is read only
+inside the root or SimCrux's own scratch. The simulators are the ones on
+`PATH`.
 
 The server offers no way to run what a project file names
 (`--allow-project-tooling`), to write an export, to change how many failing
@@ -137,14 +146,16 @@ stands. From SimCrux Pro, `licence.source` notes beside it say why the license
 found did not admit it (expired, another product's). `log.missing`: SimCrux removed the log (it keeps failing tests' work
 folders only, the oldest removed first).
 
-**Logs do not last.** A failing test's log lives in SimCrux's scratch folder,
-and every SimCrux run of a project, from the command line or the server, keeps
-only the newest 50 failing tests' folders across that project's runs (the
-`--keep-failures` default; a project is its config file's path, so another
-project or another checkout keeps its own). A later run of the same project can
-therefore remove the log an earlier document cites: cite a log soon after the
-run, or copy it into the project. A test run with `waveform: {capture: always}`
-that wrote a waveform keeps its folder, its waveform and its log the same way.
+**Logs do not last.** A failing test's log lives in its work folder (over MCP
+in the project's `.simcrux/scratch`, from the command line in SimCrux's own
+scratch), and every SimCrux run of a project, from the command line or the
+server, keeps only the newest 50 failing tests' folders across that project's
+runs (the `--keep-failures` default; a project is its config file's path, so
+another project or another checkout keeps its own, and never prunes this
+one's). A later run of the same project can therefore remove the log an
+earlier document cites: cite a log soon after the run, or copy it out of the
+scratch folder. A test run with `waveform: {capture: always}` that wrote a
+waveform keeps its folder, its waveform and its log the same way.
 
 **One results file per config.** A run writes `results.ndjson` beside its
 config unless the config's `output.results_path` names another file, so two
@@ -186,7 +197,9 @@ log and `line` the log line its failure message came from, when the message
 appears in the log. Every agent host, terminal and editor makes `file:line`
 clickable. Give the test as `suite/test` and its status. A test's `waveform`
 is a place, the file at time 0, which a person opens in WaveCrux with
-`wavecrux://open?file=<file>&t=0`, the file percent-encoded. Report what the
+`wavecrux://open?file=<file>&t=0`, the file percent-encoded. Over MCP the
+waveform is inside the root, so open and cite it where `run` reports it; there
+is no need to copy it. Report what the
 document says: every status comes from the simulator and SimCrux's pass/fail
 detectors, and SimCrux adds no verdict of its own.
 
