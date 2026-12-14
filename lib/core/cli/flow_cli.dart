@@ -50,7 +50,8 @@ import 'package:simcrux/services/simulator/simulator_driver_registry.dart';
 /// - Exit codes are [FlowExitCode]'s; the usage code is 64 for every
 ///   subcommand.
 /// - Never gated: a flow verdict and the CI gate are correctness and free.
-/// - Headless never transmits telemetry.
+/// - Records no telemetry. A call that arrives through the `mcp` server is
+///   counted by the server alone, under its own rule.
 class FlowCli {
   /// Creates the command.
   FlowCli({

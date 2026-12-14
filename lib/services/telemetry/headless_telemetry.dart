@@ -1,8 +1,21 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io' show Platform;
+
 import 'package:crux_telemetry/crux_telemetry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The process environment as the headless gate reads it: the real one, or a
+/// test's stand-in.
+///
+/// A provider rather than a parameter because the `--ci` and
+/// `export-dashboard` branches build their own container inside `bootstrap`,
+/// and a test reaches that container only through its overrides. SimCrux's
+/// own suite runs under `CI` on the build farm, so a case that means to
+/// exercise a consenting machine overrides this with an empty map.
+final Provider<Map<String, String>> headlessTelemetryEnvironmentProvider =
+    Provider<Map<String, String>>((ref) => Platform.environment);
 
 /// Whether a **headless** SimCrux invocation (`--ci`, `export-dashboard`) may
 /// transmit telemetry.
@@ -26,6 +39,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///    defensible is a machine whose user never opened the app, so `unset` on
 ///    this path is a hard no rather than a deferred yes.
 ///
+/// ## The `CI` variable
+///
+/// Whatever the store says, a headless run transmits nothing when the `CI`
+/// environment variable is present, with any value, empty included. That is
+/// the rule every headless SimCrux binary follows, and the one the `mcp`
+/// server's counter (`crux_mcp`'s `McpTelemetry`, and `crux_telemetry_core`'s
+/// `HeadlessTelemetry`) applies with the same test,
+/// `environment.containsKey('CI')`. A developer who has said yes in the
+/// desktop app and then runs `simcrux --ci` inside a CI job on the same
+/// machine has not said yes for that job. It is checked first, before the
+/// store is read, so a CI run constructs no live service and queues nothing.
+/// The check is spelled out here rather than taken from crux-shared because
+/// the shared one is private to its classes.
+///
 /// The consequence is deliberate and worth stating plainly: **a machine that
 /// has only ever run `simcrux --ci` never sends anything.** Consent is written
 /// by the GUI and by nothing else; a pure build agent has no GUI, so it stays
@@ -45,6 +72,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// [container] must already carry `simcruxTelemetryOverrides`.
 Future<bool> headlessTelemetryAllowed(ProviderContainer container) async {
+  if (container.read(headlessTelemetryEnvironmentProvider).containsKey('CI')) {
+    return false;
+  }
+
   // The store publishes `unset` synchronously and loads asynchronously. A
   // GUI reads it again on the next frame; a CLI process has no next frame, so
   // reading without waiting here would report `unset` on **every** headless

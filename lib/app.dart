@@ -327,7 +327,7 @@ Future<bool> bootstrap({
 
   // `simcrux flow run|ingest|gate|export`: the headless binary's own
   // handler, so the app and the binary answer the same command line
-  // identically. Headless never transmits telemetry.
+  // identically. The flow verbs record no telemetry.
   if (parsedArgs.subcommand == CliArgParser.kFlowSubcommand) {
     exitCode = await FlowCli(
       stdoutSink: stdout.writeln,
@@ -341,8 +341,8 @@ Future<bool> bootstrap({
     // Same transient-container shape as the `--ci` branch below, and for the
     // same reason: `export-dashboard` is a headless invocation, so its
     // `export.completed` counter is governed by the `--ci` consent rule
-    // — stored `enabled` transmits, `unset` and `disabled` do not, and
-    // nothing on this path can prompt.
+    // — stored `enabled` transmits, `unset` and `disabled` do not, nothing
+    // transmits while `CI` is set, and nothing on this path can prompt.
     final exportContainer = ProviderContainer(
       overrides: [...simcruxTelemetryOverrides, ...extraOverrides],
     );
@@ -667,9 +667,10 @@ Future<void> _runCiInvocation(
     // refuses `--fail-on-regression` when it does not include the gate.
     licenseTier: ciTier,
     // THE `--ci` RULE. Resolves to the live service only when the GUI on
-    // this machine has stored an affirmative consent; `unset` and `disabled`
-    // both resolve to the no-op, and neither prompts — a CI job must never
-    // block on a dialog, nor be treated as consenting by silence. See
+    // this machine has stored an affirmative consent and `CI` is not set;
+    // `unset` and `disabled` both resolve to the no-op, and neither prompts
+    // — a CI job must never block on a dialog, nor be treated as consenting
+    // by silence. See
     // `services/telemetry/headless_telemetry.dart`.
     telemetry: await resolveHeadlessTelemetry(ciContainer),
     // The organization's flow thresholds, apart from the run's own. None in

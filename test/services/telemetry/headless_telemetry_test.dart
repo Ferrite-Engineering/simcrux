@@ -34,16 +34,24 @@ import 'package:simcrux/services/telemetry/headless_telemetry.dart';
 
 import '../../support/recording_telemetry_service.dart';
 
+/// The environment every case runs under unless it says otherwise: empty, so
+/// the build farm's own `CI` does not close the gate for every case.
+final Override _noCi = headlessTelemetryEnvironmentProvider.overrideWithValue(
+  const <String, String>{},
+);
+
 /// A container shaped like the transient one `bootstrap`'s headless branches
 /// build, seeded with a stored consent value.
 ProviderContainer headlessContainer({
   TelemetryConsentState? stored,
   bool beta = false,
   bool dev = false,
+  Map<String, String> environment = const <String, String>{},
   List<Override> extra = const [],
 }) {
   final container = ProviderContainer(
     overrides: [
+      headlessTelemetryEnvironmentProvider.overrideWithValue(environment),
       cruxTelemetryConfigProvider.overrideWithValue(simcruxTelemetryConfig),
       telemetryStorageProvider.overrideWithValue(
         InMemoryTelemetryStorage(<String, String>{
@@ -147,6 +155,47 @@ void main() {
       },
     );
 
+    test('`CI` set, whatever its value, closes a stored `enabled`', () async {
+      // The desktop app said yes on this machine; a CI job on the same
+      // machine still transmits nothing. Present is enough: an empty value,
+      // or one that reads as false, closes the gate exactly as `true` does,
+      // which is the test the `mcp` server's counter applies.
+      for (final value in <String>['true', '1', '', 'false', '0']) {
+        final container = headlessContainer(
+          stored: TelemetryConsentState.enabled,
+          environment: <String, String>{'CI': value},
+        );
+        expect(
+          await headlessTelemetryAllowed(container),
+          isFalse,
+          reason: 'CI=$value',
+        );
+        expect(
+          await resolveHeadlessTelemetry(container),
+          isA<NoopTelemetryService>(),
+          reason: 'CI=$value: no live service, so nothing queued or sent',
+        );
+      }
+    });
+
+    test('`CI` set closes the dev build too', () async {
+      final container = headlessContainer(
+        stored: TelemetryConsentState.enabled,
+        dev: true,
+        environment: const <String, String>{'CI': 'true'},
+      );
+      expect(await headlessTelemetryAllowed(container), isFalse);
+    });
+
+    test('the real environment is the default', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(
+        container.read(headlessTelemetryEnvironmentProvider),
+        same(io.Platform.environment),
+      );
+    });
+
     test('the consent read waits for the store to load', () async {
       // The regression this guards: `TelemetryConsentStore` publishes `unset`
       // synchronously and loads asynchronously. A GUI reads it again next
@@ -191,6 +240,7 @@ void main() {
                 return http.Response('{}', 202);
               }),
             ),
+            _noCi,
           ],
         );
 
@@ -232,6 +282,7 @@ void main() {
           telemetryBetaPeriodProvider.overrideWithValue(false),
           telemetryDevModeProvider.overrideWithValue(false),
           telemetryServiceProvider.overrideWithValue(recorder),
+          _noCi,
         ],
       );
 
@@ -246,6 +297,37 @@ void main() {
         'exit_code',
       );
     });
+
+    test(
+      'with consent `enabled` and `CI` set: nothing recorded or sent',
+      () async {
+        // The same machine and the same stored yes as the case above, inside a
+        // CI job. The live service is never resolved, so nothing reaches the
+        // recorder, the queue or the network.
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          kTelemetryConsentKey: TelemetryConsentState.enabled.name,
+        });
+        final recorder = RecordingTelemetryService();
+        final configPath = await _writeConfig();
+        final saved = io.exitCode;
+        addTearDown(() => io.exitCode = saved);
+
+        await bootstrap(
+          args: ['--ci', configPath],
+          extraOverrides: [
+            ..._scriptedDriver,
+            telemetryBetaPeriodProvider.overrideWithValue(false),
+            telemetryDevModeProvider.overrideWithValue(false),
+            telemetryServiceProvider.overrideWithValue(recorder),
+            headlessTelemetryEnvironmentProvider.overrideWithValue(
+              const <String, String>{'CI': ''},
+            ),
+          ],
+        );
+
+        expect(recorder.events, isEmpty);
+      },
+    );
   });
 }
 
