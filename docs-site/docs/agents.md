@@ -25,10 +25,18 @@ SimCrux desktop app on that machine (**Settings → Privacy → Send anonymous
 usage statistics**), and never when the `CI` environment variable is set. See
 [Usage statistics](integrations/updates-and-feedback.md#usage-statistics).
 
-Only `run` writes: exactly what `simcrux --ci` writes for the same config, the
-`results.ndjson` and `results.summary.json` where the config puts them, and the
-work folders of failing tests in SimCrux's own scratch. The simulators are the
-ones on `PATH`. The server offers no way to run what a project file names
+Only `run` writes: the `results.ndjson` and `results.summary.json` where the
+config puts them, as `simcrux --ci` writes them for the same config, and the
+work folders of its tests in the project's own `.simcrux/scratch` folder,
+beside the `simcrux.yaml`. A test's work folder holds its logs and its
+waveform, so a WaveCrux server started with the same `--root` can open the
+waveform `run` reports, and a `wavecrux://` link to it stays valid. When
+SimCrux makes `.simcrux/scratch`, it writes a `.gitignore` holding `*` into
+it, so nothing in it is committed; the project's own `.gitignore` is never
+changed. From the command line, `simcrux run` does the same when given
+`--root <project directory>`; without it, and with `--ci`, the work folders go
+to SimCrux's own scratch in the system temporary directory (see
+[Work folders](cli.md#work-folders)). The simulators are the ones on `PATH`. The server offers no way to run what a project file names
 (`--allow-project-tooling`), to write an export, or to move the gate: a person
 does those from the command line.
 
@@ -195,8 +203,9 @@ report a page of tests as all of them.
 Tell the agent to cite a test by its log as `file:line`, from its `location`,
 which every agent host, terminal and editor makes clickable, and to give the
 test as `suite/test` with its status. A test's waveform is a place, the file at
-time 0, which a person opens in WaveCrux with a `wavecrux://open` link. The
-forms are described on the [agent link convention](https://edacrux.app/agent-links)
+time 0, which a person opens in WaveCrux with a `wavecrux://open` link. Over
+MCP the waveform is inside the root, so open and cite it where `run` reports
+it; there is no need to copy it. The forms are described on the [agent link convention](https://edacrux.app/agent-links)
 page.
 
 Every status comes from the simulator and SimCrux's pass and fail detectors.

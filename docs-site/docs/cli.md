@@ -117,6 +117,22 @@ the `waveform_path` in the results points into it.
   (`TMPDIR` on macOS, `TEMP` on Windows). There is no flag or project key for
   the location.
 
+**Over MCP the folders are in the project.** From 2.0, `run` called through
+[`simcrux mcp`](#mcp) keeps the work folders of its tests in the project's own
+`.simcrux/scratch` folder, beside the `simcrux.yaml`, as
+`.simcrux/scratch/runs/<run_id>/<test>/`. A test's work folder holds its logs
+and its waveform, so a WaveCrux server started with the same `--root` can open
+the waveform `run` reports, and a `wavecrux://` link to it stays valid. When
+SimCrux makes `.simcrux/scratch`, it writes a `.gitignore` holding `*` into it,
+so nothing in it is committed; the project's own `.gitignore` is never
+changed. A `.simcrux`, `scratch` or `runs` that is a symbolic link is refused,
+and nothing is written through it. The same rules apply there: a passing
+test's folder is deleted unless `waveform: {capture: always}` kept its
+waveform, failing tests' folders are kept up to the cap, and a project's runs
+prune only that project's folder.
+`simcrux run` does the same when given `--root <project directory>`; without
+it, and with `--ci`, the folders stay in SimCrux's own scratch.
+
 ## License tier in CI {#license-in-ci}
 
 A CI agent has no license stored by the SimCrux app, so `--ci` (from either
@@ -318,7 +334,9 @@ Serves `run`, `results`, `test` and `trend` as Model Context Protocol tools,
 newline-delimited JSON-RPC on stdin and stdout, for a coding agent. Every path a
 tool receives, and every file a `simcrux.yaml` names, must be inside `--root`
 (the working directory when omitted). The server opens no listening socket,
-and only `run` writes, exactly what `--ci` writes. Its only network traffic is
+and only `run` writes: the results `--ci` writes for the config, and its tests'
+work folders in the project's own `.simcrux/scratch` (see
+[Work folders](#work-folders)). Its only network traffic is
 a usage count: for each tool call, the tool's name, its outcome and how long it
 took, never an argument, a path or a name from your design, sent only when
 usage sharing is on in the SimCrux desktop app on that machine and never when
