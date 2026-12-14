@@ -133,8 +133,8 @@ For runner images without a display server, SimCrux also builds as a
 runtime, built from the open-source tree with `tool/build_cli.sh`. It supports
 `--ci` with every export target, the FuseSoC and RISC-V importers, and
 `export-dashboard`. An invocation that would open a window in the desktop app
-exits `2` with the usage text instead, and the standalone binary never transmits
-telemetry. It does not run the regression gate: see
+exits `2` with the usage text instead, and the standalone binary's runs never
+transmit telemetry. It does not run the regression gate: see
 [Which executable runs the gate](#gate-executable).
 
 ```bash

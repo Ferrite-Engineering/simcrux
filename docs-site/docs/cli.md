@@ -48,8 +48,8 @@ want depends on whether a display exists:
 
 When the desktop app's own executable runs `--ci` or `export-dashboard`, it
 records anonymous usage counters only if usage statistics were turned on in that
-app: it never asks, and a machine where the app has never been opened sends
-nothing (see
+app, and never when the `CI` environment variable is set, whatever its value: it
+never asks, and a machine where the app has never been opened sends nothing (see
 [Updates, usage statistics & issue reporting](integrations/updates-and-feedback.md#usage-statistics)).
 
 ## Arguments {#arguments}
