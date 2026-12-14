@@ -9,14 +9,21 @@ answer is also a command, with the same output.
 ## What the server offers
 
 The server is started with `simcrux mcp --root <project directory>`. It speaks
-MCP over standard input and output, runs on your machine and makes no network
-call of its own. Every path a tool receives must be inside `--root` (the
+MCP over standard input and output, runs on your machine and opens no
+listening socket. Every path a tool receives must be inside `--root` (the
 working directory when omitted). Before `run` starts, the `simcrux.yaml` is read
 the way the run reads it, and every file it reads or names (included project
 files, filelists, sources, include directories, `.sby` and `.eqy` files, flow
 configurations, where the results go) must be inside the root too. A path
 outside it, a symbolic link that leads outside it, or a network path is refused
 and nothing is run.
+
+Its only network traffic is a usage count: for each tool call, the tool's
+name, its outcome and how long it took, never an argument, a path or a name
+from your design. The count is sent only when usage sharing is on in the
+SimCrux desktop app on that machine (**Settings → Privacy → Send anonymous
+usage statistics**), and never when the `CI` environment variable is set. See
+[Usage statistics](integrations/updates-and-feedback.md#usage-statistics).
 
 Only `run` writes: exactly what `simcrux --ci` writes for the same config, the
 `results.ndjson` and `results.summary.json` where the config puts them, and the

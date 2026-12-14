@@ -41,7 +41,10 @@ want depends on whether a display exists:
     An invocation of the standalone binary that selects none of the headless
     flows (a bare project path, or no arguments at all) prints the usage block
     and exits `2` rather than reporting a run that never happened. And the
-    standalone binary **never transmits telemetry**, under any setting.
+    standalone binary **never transmits telemetry** from a run, a results
+    command or an import, under any setting. Its MCP server is the one
+    exception: it sends a usage count per tool call under the rule in
+    [`simcrux mcp`](#mcp).
 
 When the desktop app's own executable runs `--ci` or `export-dashboard`, it
 records anonymous usage counters only if usage statistics were turned on in that
@@ -314,8 +317,12 @@ simcrux mcp --root <project directory> [--license-file <path>]
 Serves `run`, `results`, `test` and `trend` as Model Context Protocol tools,
 newline-delimited JSON-RPC on stdin and stdout, for a coding agent. Every path a
 tool receives, and every file a `simcrux.yaml` names, must be inside `--root`
-(the working directory when omitted). The server makes no network call, and
-only `run` writes, exactly what `--ci` writes. It offers no way to run what a
+(the working directory when omitted). The server opens no listening socket,
+and only `run` writes, exactly what `--ci` writes. Its only network traffic is
+a usage count: for each tool call, the tool's name, its outcome and how long it
+took, never an argument, a path or a name from your design, sent only when
+usage sharing is on in the SimCrux desktop app on that machine and never when
+the `CI` environment variable is set. It offers no way to run what a
 project file names, to write an export or to move the failure gate; do those
 from the command line. How an agent should call it and cite what it returns is
 on the agent page for SimCrux in the documentation of the open-source
