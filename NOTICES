@@ -656,12 +656,7 @@ see §7.
     Upstream: https://github.com/Daegalus/dart-uuid
     Copyright (c) 2021 Yulian Kuncheff
 
-7.9 mocktail (MIT) — test-only
-    Version:  1.0.5
-    Upstream: https://github.com/felangel/mocktail
-    Copyright (c) 2026 Felix Angelov
-
-7.10 very_good_analysis (MIT) — lint rules, dev-only
+7.9 very_good_analysis (MIT) — lint rules, dev-only
     Version:  10.3.0
     Upstream: https://github.com/VeryGoodOpenSource/very_good_analysis
     Copyright (c) 2020 Very Good Ventures
@@ -790,7 +785,7 @@ only direct dev dependencies as such, so the shipped subset
 cannot be computed exactly, and over-listing is the safe side
 of an attribution question.
 
-  Apache-2.0 4,  BSD-2-Clause 2,  BSD-3-Clause 81,  MIT 21,  MPL-2.0 1,  SDK 51
+  Apache-2.0 4,  BSD-2-Clause 2,  BSD-3-Clause 81,  MIT 20,  MPL-2.0 1,  SDK 51
 
   _fe_analyzer_shared                          99.0.0           BSD-3-Clause
   analyzer                                     12.1.0           BSD-3-Clause
@@ -884,7 +879,6 @@ of an attribution question.
   material_color_utilities                     0.13.0           Apache-2.0
   material_ui                                  1.8.0            BSD-3-Clause
   meta                                         1.19.0           BSD-3-Clause
-  mocktail                                     1.0.5            MIT
   native_toolchain_c                           0.19.5           BSD-3-Clause
   objective_c                                  9.6.2            BSD-3-Clause
   package_config                               2.2.0            BSD-3-Clause

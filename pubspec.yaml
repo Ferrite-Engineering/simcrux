@@ -268,7 +268,6 @@ dev_dependencies:
   http: ^1.2.0
   integration_test:
     sdk: flutter
-  mocktail: ^1.0.4
   # Test-only fake for path_provider. `flutter test` on Windows has no
   # registered path_provider plugin, so any test that transitively resolves
   # `getApplicationSupportDirectory()` throws MissingPluginException there

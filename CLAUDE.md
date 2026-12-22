@@ -97,7 +97,7 @@ Every new or modified Dart file in `lib/` MUST have a corresponding test file in
 - Services: Unit tests covering happy path, edge cases, and error handling.
 - Providers: Unit tests using `ProviderContainer`. Verify state transitions and async behavior.
 - Widgets: Widget tests for key interactions and layout. Locale sweep (`en`, `zh_CN`, `ja`, `ko`) — [`test/static/locale_sweep_guard_test.dart`](test/static/locale_sweep_guard_test.dart) checks for it. Use `expect(tester.takeException(), isNull)` after pumping.
-- Use `mocktail` (not `mockito`).
+- Prefer hand-written fakes behind the existing seams (nothing here uses a mock library). If one is ever needed, add `mocktail` (not `mockito`) as a dev dependency in the same change; `test/static/dev_dependencies_used_test.dart` rejects a declared package nothing imports.
 - Test file naming: `test/<mirror of the lib/ path>_test.dart`
 
 ### IMPORTANT: Widget Architecture
