@@ -2307,7 +2307,7 @@ stay opt-in by design.
 
 ## 11. About Box (suite-wide `crux_about_dialog`)
 
-SimCrux adopts the cross-suite `crux_about_dialog` package the same way WaveCrux, NetCrux, and LintCrux do, replacing its former Material `showAboutDialog` stub (this section documents the real surface). `SimcruxAboutDialog.openAdaptive(context, ref)` (`lib/features/about/simcrux_about_dialog.dart`) maps SimCrux's branding (`aboutBrandingProvider`), build metadata (`aboutBuildInfoProvider`), edition label (`aboutEditionLabel`), and ARB chrome strings (`SimcruxAboutStrings`) onto the shared `CruxAboutDialog`. SimCrux is the simpler member of the suite: **no third-party attribution section** and only **two** action buttons (Visit Website + Copy Version Info). Tier and beta-period chips are driven by `crux_license` (`licenseTierProvider` / `betaPeriodProvider`) inside the shared widget. The About box is **not feature-gated** — it is reachable in every edition; only the chips change.
+SimCrux adopts the cross-suite `crux_about_dialog` package the same way WaveCrux, NetCrux, and LintCrux do, replacing its former Material `showAboutDialog` stub (this section documents the real surface). `SimcruxAboutDialog.openAdaptive(context, ref)` (`lib/features/about/simcrux_about_dialog.dart`) maps SimCrux's branding (`aboutBrandingProvider`), build metadata (`aboutBuildInfoProvider`), edition label (`aboutEditionLabel`), and ARB chrome strings (`SimcruxAboutStrings`) onto the shared `CruxAboutDialog`. SimCrux has **no third-party attribution section**; its action row is the suite's: Visit Website, Documentation, Submit Issue…, Check for Updates, Privacy Policy, Terms of Service, **Acknowledgments** and Copy Version Info. Tier and beta-period chips are driven by `crux_license` (`licenseTierProvider` / `betaPeriodProvider`) inside the shared widget. The About box is **not feature-gated** — it is reachable in every edition; only the chips change.
 
 ### What it does
 
@@ -2315,7 +2315,7 @@ SimCrux adopts the cross-suite `crux_about_dialog` package the same way WaveCrux
 - **Header** — app icon (`Icons.bar_chart_rounded`), title "About SimCrux", tagline, and a chip row: Public Beta chip (while `betaPeriodProvider` is true), edition chip (hidden for Open Core), and the EDU `EditionBadge` for an Educational license.
 - **Version section** — version, build number, commit SHA, OS, architecture, Flutter and Dart versions, sourced from `PackageInfo.fromPlatform()` + platform introspection.
 - **Branding banner** — square Ferrite Engineering logo (falls back gracefully if the asset is absent), company tagline, and `© <year> <company>`.
-- **Actions** — **Visit Website** (opens `ferriteengineering.com` via `url_launcher`) and **Copy Version Info** (copies the structured version paragraph to the clipboard, confirmed by a snackbar; disabled while build info is still loading).
+- **Actions** — the suite row above. **Acknowledgments** opens Flutter's license page over the dialog (every dependency's license, JetBrains Mono's SIL Open Font License among them); **Copy Version Info** (copies the structured version paragraph to the clipboard, confirmed by a snackbar; disabled while build info is still loading).
 - **Locale** — every chrome string flows through `SimcruxAboutStrings` (ARB keys `about*`), shipped across en / zh_CN / zh / ja / ko.
 
 ### Setup

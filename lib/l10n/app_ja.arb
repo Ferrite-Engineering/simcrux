@@ -1954,6 +1954,10 @@
   "@aboutButtonTerms": {
     "description": "Action button label that opens the SimCrux terms of service from the About dialog."
   },
+  "aboutButtonAcknowledgments": "謝辞",
+  "@aboutButtonAcknowledgments": {
+    "description": "About box action button that opens the open-source license list: every dependency's license, including the bundled JetBrains Mono font's SIL Open Font License."
+  },
   "aboutButtonCopyVersionInfo": "バージョン情報をコピー",
   "@aboutButtonCopyVersionInfo": {
     "description": "Action button label that copies the structured version paragraph to the clipboard from the About dialog."

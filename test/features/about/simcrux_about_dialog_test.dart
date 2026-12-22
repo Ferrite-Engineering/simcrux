@@ -155,8 +155,20 @@ void main() {
         'Check for Updates',
         'Privacy Policy',
         'Terms of Service',
+        'Acknowledgments',
         'Copy Version Info',
       ]);
+    });
+
+    testWidgets('"Acknowledgments" opens the license page', (tester) async {
+      await tester.pumpWidget(_buildApp());
+      await _openDialog(tester);
+      // The action row wraps below the fold on the 800x600 test surface.
+      await tester.ensureVisible(find.text('Acknowledgments'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Acknowledgments'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LicensePage), findsOneWidget);
     });
 
     testWidgets('shows "Visit Website" button', (tester) async {
