@@ -2451,6 +2451,14 @@
   "@dockCollapseTooltip": {
     "description": "Tooltip on the dock strip button that hides the whole region (VSCode panel-close)."
   },
+  "dockMaximizeTooltip": "Maximize Panel",
+  "@dockMaximizeTooltip": {
+    "description": "Tooltip on the bottom dock's maximize button while the dock is at its normal height"
+  },
+  "dockRestoreTooltip": "Restore Panel Size",
+  "@dockRestoreTooltip": {
+    "description": "Tooltip on the bottom dock's maximize button while the dock is maximized; restores its normal height"
+  },
   "accessibilityRightDockRegion": "Details dock",
   "@accessibilityRightDockRegion": {
     "description": "Accessibility label announced for the right dock region."

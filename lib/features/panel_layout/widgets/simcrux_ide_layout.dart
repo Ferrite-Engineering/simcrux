@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/domain/models/panel_layout_state.dart';
 import 'package:simcrux/features/inspector/providers/selected_test_provider.dart';
+import 'package:simcrux/features/panel_layout/providers/bottom_dock_maximized_provider.dart';
 import 'package:simcrux/features/panel_layout/providers/panel_layout_provider.dart';
 import 'package:simcrux/features/workspace/widgets/simcrux_docks.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
@@ -70,6 +71,8 @@ class SimcruxIdeLayout extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(panelLayoutProvider);
     final notifier = ref.read(panelLayoutProvider.notifier);
+    final maximized = ref.watch(bottomDockMaximizedProvider);
+    final maximizedNotifier = ref.read(bottomDockMaximizedProvider.notifier);
     final l10n = L10N.of(context);
     // The Log panel starts collapsed: it shows only the selected test's
     // output, and while open it takes a third of the window from the results
@@ -87,8 +90,11 @@ class SimcruxIdeLayout extends ConsumerWidget {
     // (JetBrains tool-window model — the suite panel-reopen canon).
     return SimcruxDockRestoreBars(
       child: CruxIdeLayout(
-        layout: _SimcruxIdePanelLayout(state),
-        sink: _SimcruxIdePanelLayoutSink(notifier),
+        layout: _SimcruxIdePanelLayout(state, bottomMaximized: maximized),
+        sink: _SimcruxIdePanelLayoutSink(
+          notifier,
+          clearBottomMaximized: maximizedNotifier.clear,
+        ),
         leftMinSize: PaneSize.pixel(160),
         rightMinSize: PaneSize.pixel(200),
         bottomMinSize: PaneSize.pixel(80),
@@ -135,9 +141,17 @@ class SimcruxIdeLayout extends ConsumerWidget {
 /// Read-side adapter: SimCrux's [PanelLayoutState] → [IdePanelLayout]
 /// (test browser→left, run details→right, log panel→bottom; fraction sizes).
 class _SimcruxIdePanelLayout implements IdePanelLayout {
-  const _SimcruxIdePanelLayout(this._state);
+  const _SimcruxIdePanelLayout(this._state, {required this.bottomMaximized});
 
   final PanelLayoutState _state;
+
+  /// [bottomDockMaximizedProvider]: the bottom region asks for the whole
+  /// height as a fraction, and the center's floor keeps the results table at
+  /// its minimum. A fraction, not WaveCrux's oversized pixel height, because
+  /// this layout's sizes are fractions and the region does not come back from
+  /// a pixel size to a fraction. The stored fraction is untouched, so
+  /// restoring is clearing the flag.
+  final bool bottomMaximized;
 
   @override
   bool get leftVisible => _state.testBrowserVisible;
@@ -155,7 +169,9 @@ class _SimcruxIdePanelLayout implements IdePanelLayout {
   bool get bottomVisible => _state.logPanelVisible;
 
   @override
-  PaneSize? get bottomSize => PaneSize.fraction(_state.logPanelFraction);
+  PaneSize? get bottomSize => bottomMaximized
+      ? PaneSize.fraction(1)
+      : PaneSize.fraction(_state.logPanelFraction);
 }
 
 /// Write-side adapter: drag-to-collapse → the SimCrux [PanelLayoutNotifier].
@@ -164,9 +180,16 @@ class _SimcruxIdePanelLayout implements IdePanelLayout {
 /// does not persist drag-resize, only visibility — preserving the exact
 /// pre-migration behavior.
 class _SimcruxIdePanelLayoutSink implements IdePanelLayoutSink {
-  const _SimcruxIdePanelLayoutSink(this._notifier);
+  const _SimcruxIdePanelLayoutSink(
+    this._notifier, {
+    required this.clearBottomMaximized,
+  });
 
   final PanelLayoutNotifier _notifier;
+
+  /// Restores a maximized bottom dock: a drag on its divider or a collapse is
+  /// the user choosing a real size again.
+  final void Function() clearBottomMaximized;
 
   @override
   void setLeftVisible({required bool visible}) =>
@@ -177,8 +200,10 @@ class _SimcruxIdePanelLayoutSink implements IdePanelLayoutSink {
       unawaited(_notifier.setRunDetailsVisible(visible: visible));
 
   @override
-  void setBottomVisible({required bool visible}) =>
-      unawaited(_notifier.setLogPanelVisible(visible: visible));
+  void setBottomVisible({required bool visible}) {
+    if (!visible) clearBottomMaximized();
+    unawaited(_notifier.setLogPanelVisible(visible: visible));
+  }
 
   @override
   void setLeftSize(double pixels) {
@@ -192,6 +217,8 @@ class _SimcruxIdePanelLayoutSink implements IdePanelLayoutSink {
 
   @override
   void setBottomSize(double pixels) {
-    // SimCrux does not persist drag-resize; visibility only.
+    // SimCrux does not persist drag-resize; visibility only. A drag does end
+    // a maximize, which is the user choosing a real size again.
+    clearBottomMaximized();
   }
 }

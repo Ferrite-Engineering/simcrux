@@ -2302,6 +2302,8 @@
   "dockTabDetails": "세부 정보",
   "dockTabCrossProbe": "크로스 프로브",
   "dockCollapseTooltip": "패널 숨기기",
+  "dockMaximizeTooltip": "패널 최대화",
+  "dockRestoreTooltip": "패널 크기 복원",
   "accessibilityRightDockRegion": "세부 정보 독",
   "accessibilityLeftDockRegion": "브라우저 독",
   "accessibilityBottomDockRegion": "패널 독",

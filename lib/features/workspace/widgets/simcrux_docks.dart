@@ -11,6 +11,7 @@ import 'package:simcrux/features/dashboard/widgets/test_browser_panel.dart';
 import 'package:simcrux/features/flow/providers/flow_providers.dart';
 import 'package:simcrux/features/flow/widgets/flow_runs_panel.dart';
 import 'package:simcrux/features/inspector/widgets/inspector_pane.dart';
+import 'package:simcrux/features/panel_layout/providers/bottom_dock_maximized_provider.dart';
 import 'package:simcrux/features/panel_layout/providers/panel_layout_provider.dart';
 import 'package:simcrux/features/remote/providers/cross_probe_visibility_provider.dart';
 import 'package:simcrux/features/remote/widgets/cross_probe_panel.dart';
@@ -111,10 +112,22 @@ class SimcruxBottomDock extends ConsumerWidget {
       onAutoReveal: (id) => ref.read(bottomDockTabProvider.notifier).reveal(id),
       dockId: kDockRegionBottom,
       onTabMovedIn: (id, _) => _moveTab(ref, id, kDockRegionBottom),
-      onCollapse: () => ref
-          .read(panelLayoutProvider.notifier)
-          .setLogPanelVisible(visible: false),
+      onCollapse: () {
+        ref.read(bottomDockMaximizedProvider.notifier).clear();
+        unawaited(
+          ref
+              .read(panelLayoutProvider.notifier)
+              .setLogPanelVisible(visible: false),
+        );
+      },
       collapseTooltip: l10n.dockCollapseTooltip,
+      // Maximize, as in WaveCrux's bottom dock: the dock takes the window's
+      // height down to the center floor, and restoring returns to the stored
+      // size.
+      onMaximize: ref.read(bottomDockMaximizedProvider.notifier).toggle,
+      isMaximized: ref.watch(bottomDockMaximizedProvider),
+      maximizeTooltip: l10n.dockMaximizeTooltip,
+      restoreTooltip: l10n.dockRestoreTooltip,
       semanticsLabel: l10n.accessibilityBottomDockRegion,
     );
   }
