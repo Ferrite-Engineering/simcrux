@@ -17,6 +17,7 @@ import 'package:simcrux/core/simcrux_url_launcher.dart';
 import 'package:simcrux/features/workspace/domain/simcrux_tab_payload.dart';
 import 'package:simcrux/features/workspace/providers/recent_lists.dart';
 import 'package:simcrux/features/workspace/providers/workspace_provider.dart';
+import 'package:simcrux/features/workspace/widgets/empty_canvas_docs_hint.dart';
 import 'package:simcrux/features/workspace/widgets/open_config_tab.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/telemetry/project_opened_event.dart';
@@ -66,25 +67,35 @@ class EmptyCanvasContent extends ConsumerWidget {
       // What the other three products do for someone who is here, looking at
       // a regression. Above the suite line, which is the quieter version of
       // the same statement.
-      peers: CruxSuitePeers(
-        heading: l10n.emptyCanvasPeersHeading,
-        entries: [
-          CruxSuitePeerEntry(
-            product: CruxSuiteProduct.waveCrux,
-            blurb: l10n.emptyCanvasPeerWaveCrux,
-          ),
-          CruxSuitePeerEntry(
-            product: CruxSuiteProduct.netCrux,
-            blurb: l10n.emptyCanvasPeerNetCrux,
-          ),
-          CruxSuitePeerEntry(
-            product: CruxSuiteProduct.lintCrux,
-            blurb: l10n.emptyCanvasPeerLintCrux,
+      peers: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Where to read more, as on WaveCrux's welcome screen: after the
+          // actions, above what the other products do.
+          const EmptyCanvasDocsHint(),
+          const SizedBox(height: 24),
+          CruxSuitePeers(
+            heading: l10n.emptyCanvasPeersHeading,
+            entries: [
+              CruxSuitePeerEntry(
+                product: CruxSuiteProduct.waveCrux,
+                blurb: l10n.emptyCanvasPeerWaveCrux,
+              ),
+              CruxSuitePeerEntry(
+                product: CruxSuiteProduct.netCrux,
+                blurb: l10n.emptyCanvasPeerNetCrux,
+              ),
+              CruxSuitePeerEntry(
+                product: CruxSuiteProduct.lintCrux,
+                blurb: l10n.emptyCanvasPeerLintCrux,
+              ),
+            ],
+            onOpenPeer: (peer) => unawaited(
+              simcruxLaunchUrl(Uri.parse(HelpUrls.suitePeer(peer.slug))),
+            ),
           ),
         ],
-        onOpenPeer: (peer) => unawaited(
-          simcruxLaunchUrl(Uri.parse(HelpUrls.suitePeer(peer.slug))),
-        ),
       ),
       footer: CruxSuiteFooter(
         label: l10n.emptyCanvasSuiteFooter,

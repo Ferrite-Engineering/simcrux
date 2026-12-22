@@ -1691,6 +1691,7 @@
   "@emptyCanvasSuiteFooter": {
     "description": "Suite-membership line at the foot of the empty-canvas (welcome) screen. The whole line is a link to the EDACrux suite site. \"edacrux.app\" must appear verbatim — the widget splits the sentence around it to underline the domain — but a translation that drops it still renders and is still followable, just without an underlined segment. \"EDACrux\" is one word and is never translated."
   },
+  "emptyCanvasDocsHint": "始め方のヘルプが必要ですか？ docs.simcrux.app をご覧ください",
   "emptyCanvasPeersHeading": "EDACrux の他の製品",
   "@emptyCanvasPeersHeading": {
     "description": "Section header above the three sibling-product rows at the foot of the empty-canvas (welcome) screen. Rendered upper-case in English as a small letter-spaced label, matching the \"RECENT FILES\" headers above it; a locale whose script has no case simply reads as a label. \"EDACrux\" is one word and is never translated."

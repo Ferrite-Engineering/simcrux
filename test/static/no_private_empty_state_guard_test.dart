@@ -48,6 +48,18 @@ const _allowlist = <_Allowance>[
         'app icon, recent configs, and the Open Config action. A different '
         'surface, not a panel placeholder.',
   ),
+  _Allowance(
+    'lib/features/workspace/widgets/empty_canvas_docs_hint.dart',
+    'EmptyCanvasDocsHint',
+    'the docs-site line on the welcome screen (the same hint WaveCrux '
+        'carries), named for the empty canvas it sits on. A link, not a panel '
+        'placeholder.',
+  ),
+  _Allowance(
+    'lib/features/workspace/widgets/empty_canvas_docs_hint.dart',
+    '_EmptyCanvasDocsHintState',
+    "EmptyCanvasDocsHint's State, which owns the link's tap recognizer.",
+  ),
 ];
 
 final _emptyClass = RegExp(r'\bclass\s+(_?[A-Za-z0-9]*Empty[A-Za-z0-9]*)\b');
