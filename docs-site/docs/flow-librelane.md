@@ -58,7 +58,7 @@ launcher**. Each entry can override it when
 | **Nix** | `nix develop <checkout> --command librelane …`, where the checkout is the directory the **librelane** row names: the LibreLane checkout that holds its flake. LibreLane under Nix is the recommended install. |
 | **Docker** | `docker run --rm --name simcrux-<tag> …` with the design directory (and the PDK root, when set) mounted at the same paths, the design directory as the working directory, and the image from **LibreLane Docker image** or the entry's `docker_image`. |
 
-A Docker run is cancelled by stopping its named container with `docker stop` as
+A Docker run is canceled by stopping its named container with `docker stop` as
 well as the client, and every launcher's cancel kills the whole process tree
 (Yosys, OpenROAD, Magic, KLayout and Netgen are its children). A Docker run has
 no display, so [Open in KLayout and Open in OpenROAD](flow-handoff.md#librelane)
@@ -167,7 +167,7 @@ that listing says so and keeps its worst slack and violation counts under
 Each end of a path is mapped to your RTL through the netlist Yosys wrote at
 synthesis, and on an ASIC run the label is **nearest register**:
 
-- A register named here is the nearest register the synthesised design records,
+- A register named here is the nearest register the synthesized design records,
   not a proof of where in your source a signal comes from. Most flip-flops carry
   no source span of their own, so SimCrux finds the register by the name of the
   net on the flip-flop's output.

@@ -22,7 +22,7 @@ entry), **Tag** (the run's directory name) and **Flow** (LibreLane or nextpnr).
 Select a run and the panel shows, above its details:
 
 - **The heading**, the design and its verdict in words: Met, Violated, Stopped
-  at a step, Did not run, or Unrecognised.
+  at a step, Did not run, or Unrecognized.
 - **How it was read**: "Read by `<reader>` (`<version>`)". A LibreLane run
   from a release the readers are not [verified for](flow-librelane.md#reading)
   also carries a banner before the heading, "Reader not verified for this run's
@@ -30,7 +30,7 @@ Select a run and the panel shows, above its details:
 - **The change since the last run**, compared with the same design's previous
   run on worst slack (otherwise the achieved clock), in words and an arrow, for
   example "Slack 0.412 ns worse than the previous run". It is never carried by
-  colour alone.
+  color alone.
 - **Problems**, a count of ingest paths that named no run, with the paths in its
   tooltip.
 
@@ -59,7 +59,7 @@ SimCrux has labels and units for the common ones: setup and hold worst slack
 (`timing__setup__ws`, `timing__hold__ws`), worst and total negative slack
 (`timing__setup__wns`, `timing__hold__wns`, `timing__setup__tns`,
 `timing__hold__tns`), the counts of paths that miss setup or hold, the achieved
-clock (`fmax__achieved__mhz`), cell area, utilisation and count, route DRC
+clock (`fmax__achieved__mhz`), cell area, utilization and count, route DRC
 errors, LVS errors, antenna counts, power, and the used and available
 basic elements of an FPGA. A metric with no label is shown by its key. Integers
 are shown whole and other numbers to four significant places.
@@ -77,14 +77,14 @@ run's post-route timing step, worst first, and each end is mapped as the
 and its worst slack and its counts of paths that miss are under **Metrics**.
 
 A run ingested without its netlists lists its paths and says "This run holds no
-synthesised netlist, so its paths are not mapped to the RTL."
+synthesized netlist, so its paths are not mapped to the RTL."
 
 ## Mapping to your RTL and the fidelity labels {#mapping}
 
 Synthesis and place and route restructure logic, rename cells and merge them, so
 a timing path is never tied to an exact line of your source. SimCrux maps each
 end of a path as near as the netlist allows, and **says how near**. Each end
-carries one of four labels, and a path is labelled by its weaker end:
+carries one of four labels, and a path is labeled by its weaker end:
 
 | Label | What it says | Shown as |
 |---|---|---|
@@ -94,11 +94,11 @@ carries one of four labels, and a path is labelled by its weaker end:
 | **Unmapped** | No source location survives synthesis for this cell. | "no source location survives synthesis for this cell" |
 
 An unmapped end is never given a place it was not found in. It is shown beside
-its nearest mapped neighbour, "unmapped; nearest mapped: `<mapping>`", so you
-can see where on the path the trail goes cold. A path labelled **Statement** is
+its nearest mapped neighbor, "unmapped; nearest mapped: `<mapping>`", so you
+can see where on the path the trail goes cold. A path labeled **Statement** is
 not a **Register**, and SimCrux never upgrades one label to another.
 
-On a LibreLane run a register is the **nearest register** the synthesised design
+On a LibreLane run a register is the **nearest register** the synthesized design
 records, not a proof of source: most flip-flops carry no source span, so the
 register is found by the name of the net on the flip-flop's output, and a
 register-file bit maps to the memory rather than to one word. See [LibreLane
@@ -157,6 +157,6 @@ screens show it, including on a trend point. See
 
 ## NetCrux slack overlay {#netcrux}
 
-<span class="tier tier-pro">Pro</span> NetCrux can colour the registers of the
+<span class="tier tier-pro">Pro</span> NetCrux can color the registers of the
 open design by the slack a nextpnr run reports. See
 [the slack overlay](https://docs.netcrux.app/slack-overlay).

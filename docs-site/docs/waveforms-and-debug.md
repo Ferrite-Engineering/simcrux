@@ -17,7 +17,7 @@ defaults:
     format: fst           # fst | vcd | ghw
 ```
 
-| `capture:` | Behaviour today |
+| `capture:` | Behavior today |
 |---|---|
 | `on_failure` (default) | The simulator is asked for a dump on every run. A failing test keeps its dump. |
 | `always` | The simulator is asked for a dump on every run, and every test keeps its dump: passing tests included. |
@@ -32,7 +32,7 @@ every run and keeps the dump only where it matters:
   most) in the desktop app and under `simcrux --ci` alike, and an empty
   `.simcrux-keep` file pins a directory you want to survive pruning.
 - A **passing** test's dump is moved, in the desktop app, into a small archive
-  (the 25 most recent, 512 MiB at most) so **Debug in WaveCrux** can still open
+  (the 25 most recent, 512 MiB at most) so **Open in WaveCrux** can still open
   it. Under `simcrux --ci` it is deleted with the test's working directory.
 
 With `always`, a passing test keeps its working directory and its dump exactly
@@ -59,15 +59,15 @@ SimCrux records the dump path on each result and shows it in the Details
 panel's **Waveform** field, next to the **Working dir**. You never have to
 remember which build directory a given test wrote into: the result knows.
 
-## Debug in WaveCrux {#debug}
+## Open in WaveCrux {#debug}
 
-With a waveform captured, the Details panel's **Debug in WaveCrux** action hands
+With a waveform captured, the Details panel's **Open in WaveCrux** action hands
 that file to [WaveCrux](https://wavecrux.app), the suite's waveform viewer, over
 the cross-probe (CXP) link, with a suggested signal list (the test's top module,
 `<top>.*`, unless it has a curated list). WaveCrux must be running on the same
 machine, and CXP enabled in both apps (**Settings → CXP Cross-Probe**, on by
-default). SimCrux then reports what WaveCrux did, for example "Sent to WaveCrux
-(…)", "WaveCrux is not connected", or "This test did not capture a waveform". The
+default). SimCrux then reports what WaveCrux did, for example "Opened in
+WaveCrux.", "WaveCrux is not connected", or "This test did not capture a waveform". The
 full list of notices, and how the hand-off works, is on
 [Cross-probe & the suite](integrations.md#deep-link).
 
@@ -75,7 +75,7 @@ full list of notices, and how the hand-off works, is on
 
 A [formal](formal.md) row has a waveform too: the counterexample (or cover
 witness) trace SymbiYosys or EQY wrote for the failing property, which SimCrux
-records on the row as it would a simulation dump. **Debug in WaveCrux**,
+records on the row as it would a simulation dump. **Open in WaveCrux**,
 **Cross-probe to** and **Cross-Probe Selection** send it to WaveCrux together
 with the step the solver reported, counting the trace's initial state as step 0.
 From WaveCrux 1.2 the cursor lands on that step. When no property states a step,
@@ -94,7 +94,7 @@ scope. See
 
 If a test ran under `capture: on_demand` or `never` and then failed, you do not
 have a dump yet. The Details panel's **Re-run with waveform** re-runs it with
-`capture` forced to `always`; then click **Debug in WaveCrux** on the fresh
+`capture` forced to `always`; then click **Open in WaveCrux** on the fresh
 result. This is the common path for projects that keep dumps off by default: a
 waveform on demand for the one test you are chasing.
 
@@ -117,7 +117,7 @@ command using the `{file}`, `{line}` and `{column}` placeholders.
    Details panel shows a **Waveform** path if one was captured.
 3. **No dump? Re-run with waveform.** If the test ran under `on_demand` or
    `never`, click **Re-run with waveform**.
-4. **Open it in WaveCrux.** Click **Debug in WaveCrux**. WaveCrux opens the dump
+4. **Open it in WaveCrux.** Click **Open in WaveCrux**. WaveCrux opens the dump
    with the suggested signals; trace the bug from there.
 
 !!! tip "Worked example"

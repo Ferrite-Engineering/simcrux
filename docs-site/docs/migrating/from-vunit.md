@@ -29,7 +29,7 @@ Read [what every migration has in common](index.md) first.
 | `vu.set_sim_option("disable_ieee_warnings", …)` | No equivalent |
 | VUnit's `check`/`log` pass criteria | `pass_fail:`: `exit_code`, `string_match`, `regex`, `uvm_report`, `composite`, `use` |
 | Seeds via `--seed` | `seed:` / `seeds:`, but GHDL only records the seed; it does not reach a VHDL testbench |
-| `--gui` | **Debug in WaveCrux** on a test with a captured waveform |
+| `--gui` | **Open in WaveCrux** on a test with a captured waveform |
 | `vu.main()` exit code | `--ci` + `--fail-threshold` |
 
 ## The three things that actually cost you time
@@ -59,9 +59,9 @@ dropping coverage.
 ### 2. Libraries
 
 SimCrux has no library concept. VHDL compiled into `lib` is, to SimCrux,
-just a list of `sources:` analysed by GHDL, in order, into its default
+just a list of `sources:` analyzed by GHDL, in order, into its default
 `work` library inside the test's working directory. Where VUnit's library
-partitioning was doing real work, `work` vs a vendor library, analyse
+partitioning was doing real work, `work` vs a vendor library, analyze
 the vendor library yourself once and list its directory under
 `include_dirs:`, which SimCrux passes to GHDL as `-P<dir>` library search
 paths; otherwise keep the ordering explicit in `sources:`.

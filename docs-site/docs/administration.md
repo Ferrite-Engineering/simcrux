@@ -85,7 +85,7 @@ Things worth knowing before you deploy it:
 - **An empty locked list allows nothing.** A list SimCrux cannot read (a string
   instead of a list, an entry that is not an id) is refused with a logged error
   and restricts nothing, so check the job log after a rollout.
-- **On a build whose licence does not include these keys**, none of them is
+- **On a build whose license does not include these keys**, none of them is
   applied, and SimCrux logs that rather than silently doing nothing. The same
   holds for `ciGateThreshold` below.
 
@@ -295,7 +295,7 @@ configuration error and is refused rather than resolved by precedence.
 ## Audit events SimCrux records {#audit}
 
 Turned on with `suite.audit.path`, suite-wide. The envelope, the format, rotation
-and failure behaviour are in [the audit log reference](https://edacrux.app/audit-log).
+and failure behavior are in [the audit log reference](https://edacrux.app/audit-log).
 
 | Kind | When | Payload |
 |---|---|---|
@@ -418,7 +418,7 @@ is.
 | Code | Meaning | Retry? |
 |---|---|---|
 | `0` | Written: *or already present*. Both are success: a retried step must not go red for work that was already done. | – |
-| `2` | Not configured or not licensed: no usable connection details in the environment, a licence file that could not be read, or no Enterprise licence. The message on stderr says which. | no |
+| `2` | Not configured or not licensed: no usable connection details in the environment, a license file that could not be read, or no Enterprise license. The message on stderr says which. | no |
 | `3` | The archive is missing, unreadable, or describes no run. | no |
 | `4` | The database is reachable and its schema cannot serve this build: unprovisioned, an incompatible epoch, or another product's. **An administrator has to act.** | **never** |
 | `5` | The database could not be reached, or the write failed. Network weather, a restart, a firewall. | **yes** |
@@ -427,7 +427,7 @@ is.
 A pipeline that cannot tell `4` from `5` either retries a misconfiguration
 forever or fails a build over a thirty-second blip. A usage error is `64`, far
 from the outcome codes, so a typo in the job can never read as one of them.
-Anything else (`130` when the job is cancelled, for instance) is unexpected:
+Anything else (`130` when the job is canceled, for instance) is unexpected:
 report the code rather than folding it into a catch-all branch.
 
 **Credentials come from the environment, never from a flag.** There is no

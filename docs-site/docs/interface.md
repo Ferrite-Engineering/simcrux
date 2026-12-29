@@ -14,6 +14,16 @@ active tab with ++cmd+w++ / ++ctrl+w++; **Close Project**
 (++cmd+shift+w++ / ++ctrl+shift+w++) closes the same tab under its project
 label. **File → Close All Tabs** closes every tab after a confirmation.
 
+**File → Reset Workspace…** starts over: after a confirmation it closes every
+tab and replaces the auto-saved workspace with an empty one. Your project files
+stay on disk. It is free on every tier.
+
+At launch SimCrux reopens the tabs that were open when it last quit. Turn off
+**Settings → General → Restore tabs on launch** to start with an empty
+workspace instead; the saved session stays on disk, so turning the setting
+back on restores it. To skip the reopening for one launch only, start SimCrux
+with `--no-restore` (see [Command line & CI](cli.md#arguments)).
+
 Around the results table, each tab has three docked panels that toggle
 individually:
 
@@ -37,7 +47,7 @@ Details, and ++cmd+shift+arrow-up++ / ++ctrl+shift+arrow-up++ grows the Log pane
 
 The toolbar runs full width across the top of the tab, directly under the tab
 bar: the same layout as the other EDACrux apps. Buttons that do not apply
-right now are greyed out; the overflow menu at the end holds every menu command.
+right now are grayed out; the overflow menu at the end holds every menu command.
 
 | Button | Shortcut | Action |
 |---|---|---|
@@ -90,7 +100,7 @@ and status; click it to select the test.
 The **Details** panel docks on the right and reflects the selected test:
 
 - **Actions**: **Open full log**, **Re-run**, **Re-run with waveform**,
-  **Open testbench source** (in your editor) and **Debug in WaveCrux**.
+  **Open testbench source** (in your editor) and **Open in WaveCrux**.
 - **Details**: **Suite**, **Simulator**, **Duration**, **Exit code**,
   **Started**, **Working dir** and, when one was captured, **Waveform**.
 - **Recent log**: the last 50 lines of output (change the count with
@@ -138,12 +148,12 @@ Open Settings with ++cmd+comma++ / ++ctrl+comma++. The sections:
 
 | Section | What it controls |
 |---|---|
-| General | **Auto-reload** (Prompt / Auto / Off), **Log preview lines**, **Run the regression when a config is opened**, **Automatically check for updates**, and in release builds **Enable diagnostics** (turns on **Tab Diagnostics…**; debug builds always have it). |
+| General | **Auto-reload** (Prompt / Auto / Off), **Log preview lines**, **Restore tabs on launch** (on by default), **Run the regression when a config is opened**, **Automatically check for updates**, and in release builds **Enable diagnostics** (turns on **Tab Diagnostics…**; debug builds always have it). |
 | Appearance | **Language**, color theme **Presets**, **Color overrides** and **Theme packs**. See [Appearance & themes](appearance-and-themes.md). |
 | Privacy | **Send anonymous usage statistics** and the **Installation ID** (shown only after usage statistics have been turned on). See [Usage statistics](integrations/updates-and-feedback.md#usage-statistics). |
 | Simulators | A **Binary path** per simulator id; **Simulator processes at once, across all tabs** (the shared budget every run draws from, default 4); **Let project files choose simulator binaries and environment**. |
 | Editors | The **Editor command** for *Open testbench source*, with VS Code, Sublime Text, Vim, Emacs and Custom presets. |
-| CXP Cross-Probe | **Enable CXP server**, **CXP port** (default `54325`), **Request attention on cross-probe**, **Broadcast selection automatically**, and the CXP status. |
+| CXP Cross-Probe | **Enable CXP server**, **CXP port** (default `54325`), **Request attention on cross-probe**, **Bring the target forward on a directed cross-probe**, **Broadcast selection automatically**, and the CXP status. |
 | Detectors | The reusable pass/fail detector library: add, edit, delete. |
 | Keyboard Shortcuts | View and rebind every shortcut. |
 
@@ -167,7 +177,7 @@ counts, last run wall time), **Simulator backend** (the registered drivers) and
 **Scheduler state** (total tests, completed, finished), with **Copy tab
 diagnostics report**.
 
-In release builds **Tab Diagnostics…** is greyed out until you turn on
+In release builds **Tab Diagnostics…** is grayed out until you turn on
 **Settings → General → Enable diagnostics**.
 
 The **Cross-Probe** panel lists connected suite peers and recent cross-probe

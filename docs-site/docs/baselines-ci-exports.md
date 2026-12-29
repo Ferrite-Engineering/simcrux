@@ -76,6 +76,11 @@ desktop executable: `1` on a regression, `2` when the license does not include
 the gate or the baseline cannot be read. It needs the same Pro, EDU or
 Enterprise license. The standalone `simcrux` binary still refuses the gate.
 
+From 2.0, `simcrux-pro compare <baseline.ndjson> <results.ndjson> --json`
+lists what changed between two runs without gating a pipeline on it: newly
+failing and newly passing tests, tests slower or faster by 20% or more, and
+tests added or removed. See [`simcrux-pro compare`](cli.md#compare).
+
 ## Exports {#exports}
 
 SimCrux exports a completed run in the formats your downstream tooling expects.
@@ -86,7 +91,7 @@ whatever the table is currently filtered to. Exporting is open core.
 
 | Format | `--export` id | For |
 |---|---|---|
-| JUnit XML | `junit` | Every CI system's test-report format. Failed and timed-out tests are `<failure>` elements; `unknown` and cancelled tests are `<error>` elements. |
+| JUnit XML | `junit` | Every CI system's test-report format. Failed and timed-out tests are `<failure>` elements; `unknown` and canceled tests are `<error>` elements. |
 | JSON | `json` | Programmatic consumption; the full structured result set. |
 | CSV | `csv` | Spreadsheets and ad-hoc analysis. |
 | HTML | `html` | A single self-contained page with sortable columns, status filters and search: archive it or attach it to a build. |
@@ -128,8 +133,8 @@ For runner images without a display server, SimCrux also builds as a
 runtime, built from the open-source tree with `tool/build_cli.sh`. It supports
 `--ci` with every export target, the FuseSoC and RISC-V importers, and
 `export-dashboard`. An invocation that would open a window in the desktop app
-exits `2` with the usage text instead, and the standalone binary never transmits
-telemetry. It does not run the regression gate: see
+exits `2` with the usage text instead, and the standalone binary's runs never
+transmit telemetry. It does not run the regression gate: see
 [Which executable runs the gate](#gate-executable).
 
 ```bash
@@ -205,7 +210,7 @@ Webhook), **Repository** (`owner/repository`), **Pull request number**,
 **Access token** (stored in your system keychain) or **Receiver URL**, then
 **Save**. **Test connection** posts a test notice; **Forget target** clears it.
 Post the active run with **Tools → Dispatch PR Annotations**, or turn on
-**Post automatically when a run finishes** (off by default; cancelled runs are
+**Post automatically when a run finishes** (off by default; canceled runs are
 never posted).
 
 !!! note

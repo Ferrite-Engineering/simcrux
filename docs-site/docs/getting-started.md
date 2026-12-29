@@ -107,7 +107,7 @@ On the next launch SimCrux reopens the tabs you had open.
 From SimCrux 1.2 the start screen's list is headed **Recent projects**. Each row
 has a remove button, **Clear Recent Projects** empties the list (it is also in
 the **File** menu and the command palette), and a project file that has gone is
-greyed and marked **Project file not found**. Choosing it removes it from the
+grayed and marked **Project file not found**. Choosing it removes it from the
 list and says so.
 
 ## Run your first regression {#first-regression}
@@ -178,7 +178,7 @@ endmodule
    **Timed out** and **Error** when any occur.
 4. **Open a result.** Click a row to show the test in the **Details** panel on
    the right. Click **Open full log** for the searchable Log Viewer, or, for a
-   test that captured a waveform,**Debug in WaveCrux**.
+   test that captured a waveform,**Open in WaveCrux**.
 
 Alternatively, run headlessly from the command line:
 

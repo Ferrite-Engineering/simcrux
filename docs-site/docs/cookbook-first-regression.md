@@ -9,7 +9,7 @@ failure's log and waveform.
 | **Goal** | Run a small regression and triage a failure down to its log and waveform. |
 | **Time** | About 10 minutes |
 | **Tier** | Open Core throughout. |
-| **You will use** | [`simcrux.yaml`](projects-and-simulators.md), [Run Regression](running-tests.md), the [dashboard](results-dashboard.md), the [Log Viewer](results-dashboard.md#inspector), and [Debug in WaveCrux](waveforms-and-debug.md). |
+| **You will use** | [`simcrux.yaml`](projects-and-simulators.md), [Run Regression](running-tests.md), the [dashboard](results-dashboard.md), the [Log Viewer](results-dashboard.md#inspector), and [Open in WaveCrux](waveforms-and-debug.md). |
 
 ## Before you start {#before}
 
@@ -65,7 +65,7 @@ have WaveCrux installed too.
 
 6. **Debug it in WaveCrux.** With `capture: on_failure`, the failing test kept
    its dump: the Details panel shows its **Waveform** path. Start WaveCrux, then
-   click **Debug in WaveCrux** to open the dump there. (No dump? Click
+   click **Open in WaveCrux** to open the dump there. (No dump? Click
    **Re-run with waveform** first, and check the testbench dumps.)
 
 !!! tip "Keep the config short early"

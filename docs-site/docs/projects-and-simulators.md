@@ -77,7 +77,7 @@ suites:
 | `seed:` / `seeds:` | test | One pinned seed, or a list / range to sweep. See [Seed sweeps](trends-and-flaky.md#sweeps). |
 | `description:` | suite | Free text. |
 | `includes:` | top level | Other project files to merge in. |
-| `output:` | top level | Where `simcrux --ci` writes `results.ndjson` and `results.summary.json`. See [Streaming results](baselines-ci-exports.md#streaming-results). |
+| `output:` | top level | Where `simcrux --ci` writes `results.ndjson` and `results.summary.json`, next to the project file unless redirected; add both to `.gitignore` or redirect them into an ignored directory (see [files a `--ci` run leaves](ci-integration.md#ci-output-files)). See [Streaming results](baselines-ci-exports.md#streaming-results). |
 | `formal:` | defaults, suite, test | From 1.2. The SymbiYosys or EQY job a test runs: `sby_file`, `eqy_file`, `task`, and the keys that choose a program. See [Formal verification](formal.md#config). |
 | `flow:` | top level | From 1.2. The implementation runs to launch (`entries:`) and the runs to read (`ingest:`). Not inherited. See [Implementation flow](flow.md#flow-block). |
 
@@ -112,7 +112,7 @@ reserved keys from it: see [Cocotb versions and options](#cocotb).
     | `simulators.verilator.options.args` naming a build tool or where the build writes: `-CFLAGS`, `-LDFLAGS`, `-MAKEFLAGS`, `--compiler`, `--make`, `--Mdir`, `--prefix`, `-o`, `-f`, `-F` | The `args` option is ignored, with a load advisory |
     | A cocotb test's `top` or `parameters` value containing `$(`, `${`, a backtick or a line break (they become `make` variables) | The test does not load |
 
-    Two neighbours are refused whether or not you allow project tooling,
+    Two neighbors are refused whether or not you allow project tooling,
     because a path is never a flag on purpose: a `sources:` entry beginning
     with `-` (write `./-name.v` if that is really its name), and a
     `riscv.formal.sby_file` beginning with `-` or a `riscv.formal.task` that
@@ -346,7 +346,7 @@ only the Verilator driver takes extra flags (below).
 |---|---|---|---|
 | Icarus | `icarus` | `iverilog -g2012 -o sim.vvp -s <top> -I… -D… <sources>` → `vvp sim.vvp` | The generation is fixed at `-g2012`. |
 | Verilator | `verilator` | `verilator --cc --exe --build … [--timing] -Wall -Wno-fatal [args] sim_main.cpp <sources>` → `./obj_dir/V<top>` | SimCrux generates `sim_main.cpp`. Warnings are printed and captured but never fail the build. |
-| GHDL | `ghdl` | analyse → elaborate → run, always with `--std=08 --ieee=synopsys` | `include_dirs:` become `-P<dir>` library search paths. Writes the waveform itself. |
+| GHDL | `ghdl` | analyze → elaborate → run, always with `--std=08 --ieee=synopsys` | `include_dirs:` become `-P<dir>` library search paths. Writes the waveform itself. |
 | Cocotb | `cocotb` | `make` in the test's working directory, with `SIM`, `TOPLEVEL` and `TOPLEVEL_LANG` | Copies the test's `sources:` (list your `Makefile` and Python module there too) into the working directory. |
 | Dart test (ROHD), from 1.2 | `dart_test` | `dart test --file-reporter json:<path>` in the package, or a `dart test` JSON report read as it is | See [Dart tests and ROHD](rohd.md). |
 | RISC-V architectural tests | `riscv_arch` | Your core's command per test, then a signature comparison | See [RISC-V](#riscv). |
@@ -577,7 +577,7 @@ flow:
 `netlist:` is relative to each run directory. An absolute path, or one that
 leaves the run directory with `..`, stops the project from loading, with the
 file and line. A run where none of the three is found is still listed, with
-its paths shown as unmapped and a note that it holds no synthesised netlist.
+its paths shown as unmapped and a note that it holds no synthesized netlist.
 
 ## Custom driver plugins <span class="tier tier-pro">Pro</span> {#plugins}
 

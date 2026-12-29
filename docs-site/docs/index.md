@@ -33,7 +33,7 @@ and the waveform.
 |---|---|---|---|
 | Icarus Verilog | Verilog / SystemVerilog | `icarus` | `iverilog -g2012` compile → `vvp` run |
 | Verilator | Verilog / SystemVerilog | `verilator` | `verilator --cc --exe --build`, then the built model |
-| GHDL | VHDL | `ghdl` | Analyse → elaborate → run with `--std=08 --ieee=synopsys` |
+| GHDL | VHDL | `ghdl` | Analyze → elaborate → run with `--std=08 --ieee=synopsys` |
 | Cocotb | Python testbench over any of the above | `cocotb` | `make` in the test's working directory; per-testcase results read from cocotb's `results.xml` |
 
 Two further simulator ids drive RISC-V verification flows: `riscv_arch`
@@ -89,7 +89,7 @@ feature requires a paid tier, you will see a badge next to its name:
 - [The results dashboard](results-dashboard.md): the table, sorting, filter
   chips, test-name filtering, presets, the status bar, the heatmap and the
   Details panel.
-- [Waveforms & debug](waveforms-and-debug.md): capture policy, *Debug in
+- [Waveforms & debug](waveforms-and-debug.md): capture policy, *Open in
   WaveCrux*, re-run with waveform, and opening testbench source.
 
 **Track & ship**
@@ -128,7 +128,7 @@ triage failures into the waveform, hunt down flaky tests, run a seed sweep.
   under it requires that tier.
 - SimCrux is a desktop app for Linux, macOS and Windows. A read-only
   [web dashboard](web-mode.md) shows exported results in a browser.
-- **Known issue** boxes describe current behaviour that differs from the
+- **Known issue** boxes describe current behavior that differs from the
   design. They are removed when the fix ships.
 
 !!! note "Quick links"

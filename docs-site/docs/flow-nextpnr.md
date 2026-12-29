@@ -1,6 +1,6 @@
 # nextpnr runs, from 1.2
 
-From SimCrux 1.2, a `flow:` entry of `kind: nextpnr` synthesises your RTL with
+From SimCrux 1.2, a `flow:` entry of `kind: nextpnr` synthesizes your RTL with
 Yosys and places and routes it with [nextpnr](https://github.com/YosysHQ/nextpnr)
 for an open FPGA family: Lattice iCE40, Lattice ECP5, Gowin and Cologne Chip
 GateMate. The run's timing report is read into the [Flow Runs panel](flow-runs.md),
@@ -44,11 +44,11 @@ flow:
 | `device` | Required. The device as nextpnr names it: `up5k` for iCE40, `25k` for ECP5. SimCrux writes `--<device>` for those two families and `--device <device>` for the others. |
 | `package` | Required for iCE40 and ECP5. |
 | `top` | Required. The top module, a plain HDL identifier. |
-| `sources` | Required. The RTL files to synthesise, relative to the project file. |
+| `sources` | Required. The RTL files to synthesize, relative to the project file. |
 | `constraints` | Optional. The pin constraint file: `.pcf` for iCE40, `.lpf` for ECP5, `.cst` for Gowin, `.ccf` for GateMate. [LintCrux](https://docs.lintcrux.app/pin-constraints) can check a `.pcf`, `.lpf` or `.cst` file against your top module's ports before you run. |
 | `freq_mhz` | Optional. The clock target in MHz, passed to nextpnr as `--freq`. |
 | `detailed_timing` | Optional. `true` asks nextpnr for its detailed timing report, which adds each register's net delays. |
-| `netlist` | Optional. Which file in the run directory is the synthesised netlist, for [mapping worst paths to your RTL](projects-and-simulators.md#flow-netlist). |
+| `netlist` | Optional. Which file in the run directory is the synthesized netlist, for [mapping worst paths to your RTL](projects-and-simulators.md#flow-netlist). |
 | `extra_args` | Optional. Extra arguments appended to the nextpnr command line. Needs [project tooling](flow.md#flow-block). |
 | `handoff` | Optional. A viewer's whole command line; see [Hand-off](flow-handoff.md#custom). Needs project tooling. |
 

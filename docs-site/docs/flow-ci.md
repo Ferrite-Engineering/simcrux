@@ -72,7 +72,7 @@ For a nextpnr run the slack is a period slack, `1000/constraint - 1000/achieved`
 nanoseconds per clock, and `--json` names the derivation. A threshold whose
 metric the run does not have makes the run **could not be evaluated** (exit `2`),
 and that outranks a threshold that failed. A run that stopped, did not run or is
-unrecognised cannot be gated at all.
+unrecognized cannot be gated at all.
 
 `--sarif <out>` and `--junit <out>` write the findings as the gate runs. The SARIF
 file can be opened in [LintCrux](https://docs.lintcrux.app/opening-flow-sarif).
@@ -88,7 +88,7 @@ file can be opened in [LintCrux](https://docs.lintcrux.app/opening-flow-sarif).
 | `64` | usage | An unknown flag, a missing value or path, an unknown entry or subcommand |
 | `65` | data error | A report or metrics file exists but cannot be converted |
 | `77` | license required | `simcrux-pro flow compare`, `flow baseline write` or `flow gls --sdf` was refused for want of a Pro license, or a named license file could not be read. `simcrux flow` never returns it. |
-| `130`, `143` | interrupted | Cancelled with `Ctrl+C` or a termination signal. The run's process trees were killed. |
+| `130`, `143` | interrupted | Canceled with `Ctrl+C` or a termination signal. The run's process trees were killed. |
 
 The codes are disjoint on purpose: a pipeline can tell "the design has
 findings" (`1`) from "the flow could not be evaluated" (`2`) from "the command

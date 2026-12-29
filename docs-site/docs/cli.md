@@ -25,14 +25,15 @@ want depends on whether a display exists:
   and Linux, or the `simcrux-cli-<version>-<platform>` archive (`.zip` on
   macOS and Windows, `.tar.gz` on Linux) from the release's download prefix.
   The archive holds `bin/simcrux`, the `lib/` folder of native libraries it
-  loads (SQLite among them) and the licence; keep `bin/` and `lib/` side by
+  loads (SQLite among them) and the license; keep `bin/` and `lib/` side by
   side, and run `bin/simcrux` or put `bin/` on `PATH`. `simcrux --version`
   prints the version it is. It can also be built from `bin/simcrux.dart` in the open-source tree
   with `tool/build_cli.sh` (`dart build cli`), landing at
   `build/cli/bundle/bin/simcrux`. No window, no display server, no Flutter
   engine. It handles `--ci`, `--import-fusesoc`, the two RISC-V import
   subcommands, `export-dashboard` and `license`, and from 1.2 `import-sby`,
-  `import-eqy` and the `flow` family. It does not carry the
+  `import-eqy` and the `flow` family, and from 2.0 `run`, `results`, `test`,
+  `trend` and `mcp` (see [Reading results](#results-commands)). It does not carry the
   regression comparison engine, so it refuses `--fail-on-regression` with
   exit `2`.
 
@@ -40,12 +41,15 @@ want depends on whether a display exists:
     An invocation of the standalone binary that selects none of the headless
     flows (a bare project path, or no arguments at all) prints the usage block
     and exits `2` rather than reporting a run that never happened. And the
-    standalone binary **never transmits telemetry**, under any setting.
+    standalone binary **never transmits telemetry** from a run, a results
+    command or an import, under any setting. Its MCP server is the one
+    exception: it sends a usage count per tool call under the rule in
+    [`simcrux mcp`](#mcp).
 
 When the desktop app's own executable runs `--ci` or `export-dashboard`, it
 records anonymous usage counters only if usage statistics were turned on in that
-app: it never asks, and a machine where the app has never been opened sends
-nothing (see
+app, and never when the `CI` environment variable is set, whatever its value: it
+never asks, and a machine where the app has never been opened sends nothing (see
 [Updates, usage statistics & issue reporting](integrations/updates-and-feedback.md#usage-statistics)).
 
 ## Arguments {#arguments}
@@ -62,7 +66,7 @@ nothing (see
 | `--fail-on-vacuous` | In `--ci` mode, also count tests classified `vacuous` (the testbench completed without exercising its checks) toward `--fail-threshold`. |
 | `--keep-failures <n>` | From 1.2. In `--ci` mode, how many failing tests' [work folders](#work-folders) to keep across runs. Defaults to `50`; a non-negative integer. The run's own failure folders are never removed and count toward `n`, so its results never point at a deleted counterexample; earlier runs' folders are removed oldest first, and each removal is listed on stderr. |
 | `--baseline <path>` | A `results.ndjson` from an earlier `--ci` run, used by `--fail-on-regression`. |
-| `--allow-project-tooling` | Honour the project file's tooling keys: `simulators.<id>.path` and `.env`; the `riscv` `target` / `riscof` / `compile` / `formal` `command:` lists; and the `riscv` executable paths `reference.path`, `toolchain.path`, `toolchain.prefix`, `riscof.binary` and `formal.sby_binary`. From 1.2 it also covers the [`formal:` block](formal.md#tooling)'s `command`, `extra_args`, `sby_binary`, `eqy_binary`, `ghdl_binary` and `tools`, and each [`flow:` entry](flow.md#flow-block)'s `launcher`, `librelane_binary`, `docker_image`, `fusesoc` (with `fusesoc.binary`), `extra_args` and `handoff`. Each of them chooses what this run executes or its environment, so without this flag a `command:` fails the load and the others are dropped with an advisory. It also lets `output.results_path` and `output.summary_path` point outside the project directory; without it such a path fails the load, because a `--ci` run creates and truncates those files. It also lets `simulators.<id>.options` values that `make` would expand (`$(`, `${`, a backtick), Verilator `options.args` that name a build tool (`-CFLAGS`, `-LDFLAGS`, `-MAKEFLAGS`, `--compiler`, `--make`, `--Mdir`, `--prefix`, `-o`, `-f`, `-F`) and cocotb `top` / `parameters` values with make expansions through; without it the options are dropped with an advisory and such a cocotb test does not load. Pass it only for project files you trust. The app takes the same decision in **Settings → Engines → Let project files choose simulator binaries and environment** (from 1.2; earlier versions call the category **Simulators**). See [Projects and simulators](projects-and-simulators.md#schema). |
+| `--allow-project-tooling` | Honor the project file's tooling keys: `simulators.<id>.path` and `.env`; the `riscv` `target` / `riscof` / `compile` / `formal` `command:` lists; and the `riscv` executable paths `reference.path`, `toolchain.path`, `toolchain.prefix`, `riscof.binary` and `formal.sby_binary`. From 1.2 it also covers the [`formal:` block](formal.md#tooling)'s `command`, `extra_args`, `sby_binary`, `eqy_binary`, `ghdl_binary` and `tools`, and each [`flow:` entry](flow.md#flow-block)'s `launcher`, `librelane_binary`, `docker_image`, `fusesoc` (with `fusesoc.binary`), `extra_args` and `handoff`. Each of them chooses what this run executes or its environment, so without this flag a `command:` fails the load and the others are dropped with an advisory. It also lets `output.results_path` and `output.summary_path` point outside the project directory; without it such a path fails the load, because a `--ci` run creates and truncates those files. It also lets `simulators.<id>.options` values that `make` would expand (`$(`, `${`, a backtick), Verilator `options.args` that name a build tool (`-CFLAGS`, `-LDFLAGS`, `-MAKEFLAGS`, `--compiler`, `--make`, `--Mdir`, `--prefix`, `-o`, `-f`, `-F`) and cocotb `top` / `parameters` values with make expansions through; without it the options are dropped with an advisory and such a cocotb test does not load. Pass it only for project files you trust. The app takes the same decision in **Settings → Engines → Let project files choose simulator binaries and environment** (from 1.2; earlier versions call the category **Simulators**). See [Projects and simulators](projects-and-simulators.md#schema). |
 | `--license-file <path>` | In `--ci` mode, the SimCrux license file to run under. See [License tier in CI](#license-in-ci). |
 | `--fail-on-regression` <span class="tier tier-pro">Pro</span> | Exit `1` when a test that passed in `--baseline` now fails. Exit `2`, with an `error: regression gate:` line on stderr, when the `--baseline` file is missing, unreadable or holds no results, or when the run's license does not include the gate (see [License tier in CI](#license-in-ci)). Only the desktop app's executable, and from 1.2 `simcrux-pro`, run the gate, with `--ci` and a Pro, EDU or Enterprise license. The standalone `simcrux` binary and open-source builds refuse it: exit `2` and an `error: regression gate:` line naming the desktop executable. Without `--baseline` it warns and leaves the exit code unchanged. See [Baseline comparison](baselines-ci-exports.md#baseline). |
 | `--import-fusesoc <core>` | Convert a FuseSoC `.core` file to `<name>.simcrux.yaml` next to it, print the output path and any warnings on stdout, and exit `0` (or `2` on failure). See [Importing FuseSoC files](fusesoc-import.md). |
@@ -112,6 +116,22 @@ the `waveform_path` in the results points into it.
   Linux, for example `XDG_CACHE_HOME=/scratch/me simcrux project.yaml --ci`
   (`TMPDIR` on macOS, `TEMP` on Windows). There is no flag or project key for
   the location.
+
+**Over MCP the folders are in the project.** From 2.0, `run` called through
+[`simcrux mcp`](#mcp) keeps the work folders of its tests in the project's own
+`.simcrux/scratch` folder, beside the `simcrux.yaml`, as
+`.simcrux/scratch/runs/<run_id>/<test>/`. A test's work folder holds its logs
+and its waveform, so a WaveCrux server started with the same `--root` can open
+the waveform `run` reports, and a `wavecrux://` link to it stays valid. When
+SimCrux makes `.simcrux/scratch`, it writes a `.gitignore` holding `*` into it,
+so nothing in it is committed; the project's own `.gitignore` is never
+changed. A `.simcrux`, `scratch` or `runs` that is a symbolic link is refused,
+and nothing is written through it. The same rules apply there: a passing
+test's folder is deleted unless `waveform: {capture: always}` kept its
+waveform, failing tests' folders are kept up to the cap, and a project's runs
+prune only that project's folder.
+`simcrux run` does the same when given `--root <project directory>`; without
+it, and with `--ci`, the folders stay in SimCrux's own scratch.
 
 ## License tier in CI {#license-in-ci}
 
@@ -241,14 +261,111 @@ own `--help`.
 | `simcrux import-eqy <file.eqy>` | From 1.2. Import an EQY file as one test. See [below](#import-eqy). |
 | `simcrux flow run\|ingest\|gate\|export` | From 1.2. Run, read, gate and export implementation runs. See [CI gate](flow-ci.md). |
 | `simcrux flow gls <run-dir>` | From 1.2. Rerun a LibreLane run's tests against its gate-level netlist, functional simulation under Icarus. Exit codes `0`, `1`, `2`, `64`, `65`. See [Gate-level simulation](flow-gate-level.md#cli). |
-| `simcrux-pro flow gls --sdf <corner> <run-dir>` | <span class="tier tier-pro">Pro</span> From 1.2. The same, with the delays of the run's SDF file and no timing checks; exit `77` without a Pro licence. See [Delay-annotated simulation](flow-gate-level.md#sdf). |
+| `simcrux-pro flow gls --sdf <corner> <run-dir>` | <span class="tier tier-pro">Pro</span> From 1.2. The same, with the delays of the run's SDF file and no timing checks; exit `77` without a Pro license. See [Delay-annotated simulation](flow-gate-level.md#sdf). |
+| `simcrux run <simcrux.yaml>` | From 2.0. Run a regression and describe each test, failures first. See [Reading results](#results-commands). |
+| `simcrux results <results.ndjson>` | From 2.0. Read a run already written; nothing is run. |
+| `simcrux test <results.ndjson> <suite/test>` | From 2.0. One test of a run: its row, seed, parameters and the end of its log. |
+| `simcrux trend <suite/test> <results.ndjson>...` | From 2.0. One test's history across runs, newest first. |
+| `simcrux mcp [--root <dir>]` | From 2.0. Serve those four as MCP tools. See [`simcrux mcp`](#mcp). |
+| `simcrux-pro compare <baseline.ndjson> <results.ndjson>` | <span class="tier tier-pro">Pro</span> From 2.0. Compare a run with a baseline run. See [`simcrux-pro compare`](#compare). |
 | `simcrux license fingerprint` | Print this install's machine fingerprint, the value a machine file is issued for. From 1.1. |
 | `simcrux license request --out <file>` | Write an offline activation request for this install to `<file>`, as **Settings → License** would, without the app. From 1.1. |
 
-!!! note "There is no `run` subcommand"
-    The project path is a positional argument, not something you run a verb
-    against: `simcrux simcrux.yaml --ci`, not `simcrux run --ci`. A word that is
-    not one of the subcommands above is treated as a config path.
+!!! note "`run` is not `--ci`"
+    From 2.0 `simcrux run <simcrux.yaml> --json` is a subcommand that writes a
+    new document (see [Reading results](#results-commands)). The older
+    `simcrux simcrux.yaml --ci` is unchanged, and so is `simcrux <config> --ci
+    --json`, which still prints `{"totals": ...}`. A word that is not one of the
+    subcommands above is treated as a config path.
+
+### Reading results: `run`, `results`, `test` and `trend` {#results-commands}
+
+From 2.0. These four commands answer with one JSON document, the same one the
+[MCP server](#mcp) returns as a tool's text, so a script and a coding agent read
+the same thing. Pass `--json` to write it on stdout. Each also takes `-h` /
+`--help`.
+
+| Command | Flags | What it does |
+|---|---|---|
+| `simcrux run <simcrux.yaml>` | `--filter <s>` / `-f`, `--max-parallel <n>` / `-j`, `--limit <n>`, `--license-file <path>` | Runs the project as `--ci` does and writes the same `results.ndjson` and `results.summary.json`, then describes each test, failures first. `--filter` is a substring of the test id; `--max-parallel` defaults to `4`; `--license-file` is read as for [`--ci`](#license-in-ci). |
+| `simcrux results <results.ndjson>` | `--status <s>` (repeatable), `--limit <n>` | Reads a run already written. `--status` keeps only tests with that status: `pass`, `fail`, `timeout`, `vacuous`, `cover`, `skipped`, `cancelled` or `unknown`. |
+| `simcrux test <results.ndjson> <suite/test>` | `--lines <n>` | One test: its row, `seed`, `parameters`, `kill_signal`, `first_failure` and the end of its log. |
+| `simcrux trend <suite/test> <results.ndjson>...` | none | The test's status and runtime in each run, newest first, from at most 200 files. |
+
+`--limit` defaults to 100 and is at most 1000, and `--lines` has the same
+bounds, with the log text also capped at 64 KiB. The document says when a list
+was cut short (`truncated`). `run` does not accept `--allow-project-tooling`,
+`--export`, `--keep-failures`, `--fail-threshold` or `--fail-on-vacuous`: a
+project file that needs project tooling fails to load, and the document names
+the flag to use with `--ci`.
+
+#### The outcome and the exit code {#results-outcome}
+
+Every document carries an `outcome`, and the exit code follows it:
+
+| Outcome | Exit code | Means |
+|---|---|---|
+| `completed` | `0` | Every test passed. |
+| `failed_gate` | `1` | A test is `fail`, `timeout` or `unknown`. An `unknown` test counts as failed, since SimCrux could not tell whether it passed. |
+| `usage_error` | `64` | A bad flag or value, or a path the command may not read. Nothing ran. |
+| `input_error` | `65` | A project that does not load, a filter that selected no test, a file that is not a `results.ndjson`, or a test the run does not have. |
+| `engine_error` | `3` | No test produced a result, the run was canceled, or a scheduled test never reported. |
+| `licence_error` | `77` | A license file you gave cannot be read, or the command needs a Pro license you do not have. Nothing was done. |
+
+These exit codes belong to the four commands and `compare` only. The
+[table above](#exit-codes) is still the one for `--ci`, where a usage error is
+`2`, and `3` there means an organization's threshold failed. The `--ci --json`
+document is a different, older one and does not change.
+
+```bash
+simcrux run simcrux.yaml --json
+simcrux results results.ndjson --status fail --json
+simcrux test results.ndjson alu/sub_fail --json
+simcrux trend alu/sub_fail runs/*.ndjson --json
+```
+
+#### `simcrux mcp` {#mcp}
+
+```bash
+simcrux mcp --root <project directory> [--license-file <path>]
+```
+
+Serves `run`, `results`, `test` and `trend` as Model Context Protocol tools,
+newline-delimited JSON-RPC on stdin and stdout, for a coding agent. Every path a
+tool receives, and every file a `simcrux.yaml` names, must be inside `--root`
+(the working directory when omitted). The server opens no listening socket,
+and only `run` writes: the results `--ci` writes for the config, and its tests'
+work folders in the project's own `.simcrux/scratch` (see
+[Work folders](#work-folders)). Its only network traffic is
+a usage count: for each tool call, the tool's name, its outcome and how long it
+took, never an argument, a path or a name from your design, sent only when
+usage sharing is on in the SimCrux desktop app on that machine and never when
+the `CI` environment variable is set. It offers no way to run what a
+project file names, to write an export or to move the failure gate; do those
+from the command line. How an agent should call it and cite what it returns is
+on the agent page for SimCrux in the documentation of the open-source
+repository.
+
+#### Pro: `compare` and the flakiness class {#compare}
+
+<span class="tier tier-pro">Pro</span> From 2.0, `simcrux-pro` runs the same
+four commands and `mcp`, and adds two things under a Pro license:
+
+- `simcrux-pro compare <baseline.ndjson> <results.ndjson> [--license-file <path>] --json`
+  compares a run with a baseline run and lists the tests newly failing, newly
+  passing, slower or faster by 20% or more, added and removed. The outcome is
+  `failed_gate` (exit `1`) when a test that passed in the baseline does not pass
+  now. A file with no test is `input_error`.
+- `simcrux-pro trend` also gives the test's flakiness class: `stable`,
+  `intermittent`, `flaky`, `highlyFlaky` or `consistentlyFailing`, with the score
+  and the pass-to-fail flips it was read from. A test whose newest run failed
+  after one flip is `consistentlyFailing`, a regression and not flakiness.
+
+The license is found as for [`--ci`](#license-in-ci): `--license-file`, then
+`SIMCRUX_LICENSE_FILE`, then the organization's policy file. Below Pro,
+`trend` answers the history and says it left the class out, and `compare`
+exits `77` and compares nothing. `simcrux-pro mcp` serves the same tools, with
+`compare` as the fifth.
 
 ### `simcrux export-dashboard <out-dir>` {#export-dashboard}
 

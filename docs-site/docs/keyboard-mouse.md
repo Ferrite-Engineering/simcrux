@@ -26,7 +26,16 @@ binding can be changed in **Settings → Keyboard Shortcuts**.
 | ++cmd+shift+x++ / ++ctrl+shift+x++ | Open Cross-Probe Panel (named **Show Cross-Probe Panel** from SimCrux 1.2) |
 | ++cmd+shift+enter++ / ++ctrl+shift+enter++ | Cross-Probe Selection… (from SimCrux 1.2). Sends the selected test to a running EDACrux app; while a text box has focus the keys stay with the box. |
 | ++cmd+backslash++ / ++ctrl+backslash++ | Split Pane Right |
+| ++ctrl+tab++ | Next Tab (from SimCrux 2.0). Activates the next tab of the active pane, wrapping from the last to the first. |
+| ++ctrl+shift+tab++ | Previous Tab (from SimCrux 2.0). Activates the previous tab of the active pane, wrapping from the first to the last. |
 | ++cmd+shift+k++ / ++ctrl+shift+k++ | Toggle Theme |
+
+!!! note "Next Tab and Previous Tab"
+    **Next Tab** and **Previous Tab** are ++ctrl+tab++ and ++ctrl+shift+tab++ on
+    *every* platform, macOS included: ++cmd+tab++ belongs to the macOS app
+    switcher. With the window split, they move through the tabs of the active
+    pane only; the other pane keeps its tab. With a single tab in the active pane
+    there is nothing to move to, and both are grayed out in the **View** menu.
 
 ## Search {#search}
 

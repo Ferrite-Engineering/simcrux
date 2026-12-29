@@ -100,7 +100,7 @@ Select the row. The inspector's **Dart tests** section lists every case, failing
 
 [ROHD-VF](https://github.com/intel/rohd-vf) is the verification framework built on ROHD.
 
-- **Failures.** A ROHD-VF `Test` reports a failure by throwing `Exception: Test failed.` after the simulation, so `dart test` records it as an error. SimCrux recognises it and shows the case as **Failed**, the same as a failed `expect`. An ordinary exception stays **Error**.
+- **Failures.** A ROHD-VF `Test` reports a failure by throwing `Exception: Test failed.` after the simulation, so `dart test` records it as an error. SimCrux recognizes it and shows the case as **Failed**, the same as a failed `expect`. An ordinary exception stays **Error**.
 - **Log lines.** ROHD-VF logs reach `dart test` as text like `[SEVERE] @ 1250 | top.env.monitor: message`. SimCrux splits them into severity, simulated time, logger and message.
 - **Objections.** When ROHD-VF warns that the simulation ended before all objections were dropped, the inspector says so and counts the warnings.
 - **Seeds.** ROHD-VF uses the seed you pass to `Test(randomSeed:)` and otherwise a random one that it does not print. SimCrux cannot show a seed that is never logged, so to make a failure reproducible, pass a seed yourself and log it.

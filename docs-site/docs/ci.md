@@ -74,7 +74,7 @@ junit 'results/report.xml'
 ```
 
 In the JUnit report, failed and timed-out tests are `<failure>` elements;
-`unknown` and cancelled tests are `<error>` elements, so a run SimCrux could
+`unknown` and canceled tests are `<error>` elements, so a run SimCrux could
 not classify never reads as green.
 
 !!! note "Self-hosted runners"

@@ -29,7 +29,7 @@ comparison and trend screens listed under [Pro](#pro).
 
 A LibreLane run is read by a reader for its release. The releases the readers
 are verified for are listed on [LibreLane runs](flow-librelane.md#reading); a run
-from any other release is read best-effort and labelled **reader not verified**,
+from any other release is read best-effort and labeled **reader not verified**,
 with the reason, before the verdict.
 
 ## The `flow:` block {#flow-block}
@@ -88,7 +88,7 @@ never from the process exit code:
 | **Violated** | The run completed and a constraint or a check is not met. | Fail |
 | **Stopped** | The run stopped before it finished; the step it stopped at is named. | Fail |
 | **Did not run** | A tool was missing, or the run produced no report. | Fail |
-| **Unrecognised** | SimCrux could not read the run's result. | Fail |
+| **Unrecognized** | SimCrux could not read the run's result. | Fail |
 
 A violated run is a finding about your design, and the table shows it that way,
 not as a tool error. The exit code is recorded as `flow.process_exit_code` and
