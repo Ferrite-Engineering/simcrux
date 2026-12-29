@@ -165,8 +165,8 @@ extension. Worth knowing if you are writing a peer.
 | --- | --- | --- |
 | `notify_selection` | Test selection changes | Element of kind `test`, path = the test id |
 | `notify_selection` | An explicit source selection changes | Element of kind `source` |
-| `notify_selection` | **Open in WaveCrux** | Element of kind `source` = the waveform path, plus `metadata["simcrux.suggested_signals"]` |
-| `request_highlight` | **Open in WaveCrux** | Element of kind `source` = the waveform path |
+| `notify_selection` | **Open in WaveCrux** | Element of kind `source` = the waveform path, plus `metadata["simcrux.suggested_signals"]`, and from 2.1 the `time` a failing test's message names ([Where the cursor lands](waveforms-and-debug.md#cursor)) |
+| `request_highlight` | **Open in WaveCrux** | Element of kind `source` = the waveform path, and from 2.1 the same `time` |
 | `request_highlight` | The panel's per-peer send | Element of kind `test` = the selected test id, plus `metadata["crux.design_id"]` |
 | `request_highlight_ack`, `request_open_source_ack`, `request_open_artifact_ack` | Replying to inbound requests | `in_reply_to`, `honored`, optional `reason` |
 

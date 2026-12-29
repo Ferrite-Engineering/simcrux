@@ -71,6 +71,25 @@ WaveCrux.", "WaveCrux is not connected", or "This test did not capture a wavefor
 full list of notices, and how the hand-off works, is on
 [Cross-probe & the suite](integrations.md#deep-link).
 
+### Where the cursor lands, from 2.1 {#cursor}
+
+When a failing test's message names the time it failed at, **Open in
+WaveCrux**, **Cross-probe to** and **Cross-Probe Selection** send that time
+with the dump, and from WaveCrux 2.1 the cursor lands there. For example, a
+PicoRV32 testbench that prints
+
+```text
+TEST FAILED: trap at 220 ns: illegal instruction 0x0ff0000f at pc 0x00000004
+```
+
+opens with the cursor at 220 ns. SimCrux reads the time when the message
+names exactly one, with a unit (`fs`, `ps`, `ns`, `us`, `ms` or `s`), in forms
+such as `at 220 ns`, `@ 220ns`, `time 220 ns`, `t=220ns`, or a `$display`
+`%t` timestamp at the start of a line (`220 ns: ERROR ...`, `[220000 ps] ...`).
+A number without a unit, two different times, or no time at all opens the dump
+at time 0, as before: SimCrux never guesses. To print a unit with `%t`, set
+one with `$timeformat`, for example `$timeformat(-9, 0, " ns", 0);`.
+
 ## Formal counterexamples, from 1.2 {#formal}
 
 A [formal](formal.md) row has a waveform too: the counterexample (or cover
