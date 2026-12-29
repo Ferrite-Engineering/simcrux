@@ -184,4 +184,6 @@ The **Cross-Probe** panel lists connected suite peers and recent cross-probe
 activity: see [Cross-probe & the suite](integrations.md#peers). The
 **About SimCrux** box shows the version, build and platform, and offers **Visit
 Website**, **Documentation**, **Submit Issue…**, **Check for Updates**,
-**Privacy Policy**, **Terms of Service** and **Copy Version Info**.
+**Privacy Policy**, **Terms of Service**, **Acknowledgments** and **Copy Version Info**.
+**Acknowledgments** opens the license page: every open-source component SimCrux
+ships, with its license.
