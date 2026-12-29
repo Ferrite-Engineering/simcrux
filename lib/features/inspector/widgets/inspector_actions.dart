@@ -5,8 +5,8 @@ import 'dart:async';
 
 import 'package:crux_cxp/crux_cxp.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_telemetry/crux_telemetry.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action.dart';
 import 'package:simcrux/domain/enums/waveform_capture_policy.dart';

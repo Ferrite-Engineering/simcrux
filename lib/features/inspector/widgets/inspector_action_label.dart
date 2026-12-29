@@ -1,7 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// The label of an inspector action button: one line, ellipsized when the
 /// inspector is too narrow for it, with the whole label as a tooltip then.

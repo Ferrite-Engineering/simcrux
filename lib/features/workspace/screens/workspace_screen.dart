@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_window_chrome/crux_window_chrome.dart'
     show windowChromeLeftResizeEdge;
 import 'package:crux_workspace/crux_workspace.dart' as crux;
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/dashboard/widgets/simcrux_toolbar.dart';
 import 'package:simcrux/features/workspace/domain/simcrux_tab_payload.dart';

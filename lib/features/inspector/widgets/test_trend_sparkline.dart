@@ -1,7 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
 
 /// Tiny horizontal sparkline that renders a list of [TestStatus]

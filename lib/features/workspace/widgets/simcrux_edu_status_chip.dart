@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_license/crux_license.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_status_bar/crux_status_bar.dart';
-import 'package:flutter/material.dart';
 import 'package:simcrux/core/license/simcrux_license_badge_strings.dart';
 import 'package:simcrux/features/settings/open_license_settings.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';

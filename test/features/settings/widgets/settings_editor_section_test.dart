@@ -1,9 +1,9 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_settings/crux_settings.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,9 +28,9 @@ Future<Widget> _wrap({Locale locale = const Locale('en')}) async {
       locale: locale,
       localizationsDelegates: const [
         L10N.delegate,
-        GlobalMaterialLocalizations.delegate,
+        cruxMaterialLocalizationsDelegate,
         GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        cruxCupertinoLocalizationsDelegate,
       ],
       supportedLocales: L10N.supportedLocales,
       home: const Scaffold(

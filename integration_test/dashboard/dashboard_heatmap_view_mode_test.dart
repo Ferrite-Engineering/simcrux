@@ -11,7 +11,7 @@
 // Tapping a heatmap cell also drives the shared inspector selection, same
 // as a table row tap.
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:simcrux/features/dashboard/widgets/dashboard_heatmap_view.dart';

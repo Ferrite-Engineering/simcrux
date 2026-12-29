@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/core/license/simcrux_license_badge_strings.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
@@ -14,9 +14,9 @@ Future<L10N> _l10nFor(WidgetTester tester, Locale locale) async {
       locale: locale,
       delegates: const [
         ...L10N.localizationsDelegates,
-        GlobalMaterialLocalizations.delegate,
+        cruxMaterialLocalizationsDelegate,
         GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        cruxCupertinoLocalizationsDelegate,
       ],
       child: Builder(
         builder: (context) {

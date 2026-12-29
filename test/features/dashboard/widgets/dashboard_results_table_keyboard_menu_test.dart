@@ -4,9 +4,9 @@
 // LOCALE_SWEEP_EXEMPT: asserts which keys open the menu, not what its labels
 // say.
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
@@ -58,9 +58,9 @@ Future<void> _pumpTable(WidgetTester tester) async {
         theme: ThemeData(platform: TargetPlatform.linux),
         localizationsDelegates: const [
           L10N.delegate,
-          GlobalMaterialLocalizations.delegate,
+          cruxMaterialLocalizationsDelegate,
           GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          cruxCupertinoLocalizationsDelegate,
         ],
         supportedLocales: L10N.supportedLocales,
         home: const Scaffold(

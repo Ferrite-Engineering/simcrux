@@ -15,10 +15,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:simcrux/domain/interfaces/job_scheduler.dart';
+import 'package:simcrux/domain/models/dashboard_row.dart';
 import 'package:simcrux/domain/models/regression_config.dart';
 import 'package:simcrux/domain/models/regression_request.dart';
 import 'package:simcrux/domain/models/test_spec.dart';
-import 'package:simcrux/domain/models/dashboard_row.dart';
 import 'package:simcrux/services/job_scheduler/fake_process_runner.dart';
 import 'package:simcrux/services/job_scheduler/local_job_scheduler.dart';
 import 'package:simcrux/services/job_scheduler/orchestration_fixture.dart';

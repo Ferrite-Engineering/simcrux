@@ -18,9 +18,9 @@ import 'dart:ui' as ui;
 
 import 'package:crux_cxp_ui/crux_cxp_ui.dart' show CruxCxpSettings;
 import 'package:crux_eula/crux_eula.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_telemetry/crux_telemetry.dart';
 import 'package:crux_workspace/crux_workspace.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';

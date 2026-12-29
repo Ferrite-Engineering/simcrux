@@ -10,9 +10,9 @@ import 'dart:typed_data';
 import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_keybindings/crux_keybindings.dart'
     hide resolveShortcutConflicts;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/core/shortcuts/action_category.dart';
 import 'package:simcrux/core/shortcuts/keymap_presets.dart';

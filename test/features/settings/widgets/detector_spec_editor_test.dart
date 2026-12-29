@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/domain/enums/golden_compare_profile.dart';
 import 'package:simcrux/domain/models/pass_fail_config_codec.dart';
@@ -58,9 +58,9 @@ Widget _wrap(Widget child, {Locale? locale}) {
     locale: locale,
     localizationsDelegates: const [
       L10N.delegate,
-      GlobalMaterialLocalizations.delegate,
+      cruxMaterialLocalizationsDelegate,
       GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
+      cruxCupertinoLocalizationsDelegate,
     ],
     supportedLocales: L10N.supportedLocales,
     home: Scaffold(

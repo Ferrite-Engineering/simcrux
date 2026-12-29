@@ -12,9 +12,9 @@
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDesktopTokens;
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/domain/models/sby_script.dart';
 import 'package:simcrux/features/formal_import/widgets/import_formal_project_dialog.dart';
@@ -34,9 +34,9 @@ Future<void> _open(WidgetTester tester) async {
       ),
       localizationsDelegates: const [
         L10N.delegate,
-        GlobalMaterialLocalizations.delegate,
+        cruxMaterialLocalizationsDelegate,
         GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        cruxCupertinoLocalizationsDelegate,
       ],
       supportedLocales: L10N.supportedLocales,
       home: Scaffold(

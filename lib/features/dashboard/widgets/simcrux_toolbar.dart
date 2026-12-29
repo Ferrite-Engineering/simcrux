@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_cxp_ui/crux_cxp_ui.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_toolbar/crux_toolbar.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/core/shortcuts/action_category.dart';
 import 'package:simcrux/core/shortcuts/action_tier_label.dart';

@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_workspace/crux_workspace.dart';
-import 'package:flutter/material.dart';
 import 'package:simcrux/core/theme/simcrux_colors.dart';
 import 'package:simcrux/shared/widgets/simcrux_icon_image.dart';
 

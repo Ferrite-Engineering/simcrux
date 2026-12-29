@@ -3,8 +3,8 @@
 
 import 'dart:async';
 
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:simcrux/core/help_urls.dart';
 import 'package:simcrux/core/simcrux_url_launcher.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
