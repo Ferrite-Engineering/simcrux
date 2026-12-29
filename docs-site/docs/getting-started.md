@@ -29,7 +29,7 @@ From SimCrux 1.2 typing works over `ssh -X` from a client that keeps OpenSSH's d
 
 ### Building from source {#from-source}
 
-To build the open-core app yourself (Flutter stable; CI pins 3.47.7):
+To build the open-core app yourself (Flutter stable; CI pins 3.50.4):
 
 ```bash
 git clone https://github.com/Ferrite-Engineering/simcrux.git
