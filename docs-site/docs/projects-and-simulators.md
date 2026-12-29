@@ -73,6 +73,7 @@ suites:
 | `resources:` | suite, test | Named locks; tests sharing one never run concurrently. See [Resource locks](running-tests.md#locks). |
 | `pass_fail:` | defaults, suite, test | The detector. See [Pass/fail detection](pass-fail-detection.md). |
 | `waveform:` | defaults, suite, test | `capture:` and `format:`. See [Capture policy](waveforms-and-debug.md#policy). |
+| `signals_of_interest:` | defaults, suite, test | From 2.1. The signals **Open in WaveCrux** places on the canvas, in order, the first one selected: a list of signal paths or globs written from the testbench down, such as `[tb.clk, tb.dut.pc, tb.dut.reg_*]`. Without it the whole `top:` scope is placed. See [Open in WaveCrux](waveforms-and-debug.md#debug). |
 | `parameters:` | test | Named values that form the test id. A list value is a sweep axis. See [Seed sweeps](trends-and-flaky.md#sweeps). |
 | `seed:` / `seeds:` | test | One pinned seed, or a list / range to sweep. See [Seed sweeps](trends-and-flaky.md#sweeps). |
 | `description:` | suite | Free text. |
@@ -228,11 +229,12 @@ test: the test wins last. `sources:`, `include_dirs:` and `resources:` are
 appended to the suite's lists, so a suite can declare shared RTL once and each
 test adds only its own testbench. `defines:` and `riscv:` merge key by key with
 the test's value winning. From 1.2 `formal:` merges the same way. Every other key
-(`simulator`, `timeout`, `pass_fail`, `waveform`) replaces the inherited value
-outright.
+(`simulator`, `timeout`, `pass_fail`, `waveform`, and from 2.1
+`signals_of_interest`) replaces the inherited value outright: a test's
+`signals_of_interest:` list is not added to its suite's.
 
 `defaults:` accepts `simulator`, `pass_fail`, `waveform`, `timeout` and `riscv`,
-and from 1.2 `formal`.
+from 1.2 `formal`, and from 2.1 `signals_of_interest`.
 Shared `sources:`, `include_dirs:`, `defines:` and `resources:` belong on the
 suite.
 
@@ -253,8 +255,9 @@ includes:
 Included files are resolved relative to the including file, recursively, with
 cycle detection. Their suites and `simulators:` entries are merged in; on a
 conflict (same suite name, same simulator id) the including file wins. The
-including file's `defaults.simulator`, `pass_fail`, `waveform`, `timeout` and
-`riscv` fill gaps in an included file's own `defaults:`.
+including file's `defaults.simulator`, `pass_fail`, `waveform`, `timeout`,
+`riscv` and, from 2.1, `signals_of_interest` fill gaps in an included file's own
+`defaults:`.
 
 ## Filelists and FuseSoC import {#filelists}
 

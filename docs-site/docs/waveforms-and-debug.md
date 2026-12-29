@@ -96,8 +96,7 @@ remember which build directory a given test wrote into: the result knows.
 
 With a waveform captured, the Details panel's **Open in WaveCrux** action hands
 that file to [WaveCrux](https://wavecrux.app), the suite's waveform viewer, over
-the cross-probe (CXP) link, with a suggested signal list (the test's top module,
-`<top>.*`, unless it has a curated list). WaveCrux must be running on the same
+the cross-probe (CXP) link, with a suggested signal list. WaveCrux must be running on the same
 machine, and CXP enabled in both apps (**Settings → CXP Cross-Probe**, on by
 default). SimCrux then reports what WaveCrux did, for example "Opened in
 WaveCrux.", "WaveCrux is not connected", or "This test did not capture a waveform". The
@@ -122,6 +121,39 @@ such as `at 220 ns`, `@ 220ns`, `time 220 ns`, `t=220ns`, or a `$display`
 A number without a unit, two different times, or no time at all opens the dump
 at time 0, as before: SimCrux never guesses. To print a unit with `%t`, set
 one with `$timeformat`, for example `$timeformat(-9, 0, " ns", 0);`.
+
+### Choosing the signals, from 2.1 {#signals-of-interest}
+
+By default the suggestion is every signal under the test's `top:` scope, which
+for a full testbench can be hundreds. To open on the few that explain a
+failure, list them under `signals_of_interest:` at `defaults:`, a suite or a
+test (the nearest list wins; see [Defaults & inheritance](projects-and-simulators.md#inheritance)):
+
+```yaml
+suites:
+  cpu:
+    tests:
+      - name: illegal_insn
+        top: tb
+        signals_of_interest:
+          - tb.dut.trap      # selected when WaveCrux opens
+          - tb.dut.pc
+          - tb.dut.insn
+          - tb.dut.reg_*     # a glob: every signal whose path matches
+```
+
+WaveCrux places them in that order and selects the first that matches. Write
+each path from the testbench down, as Icarus names it. Verilator puts the
+whole model inside a `TOP` scope (`TOP.tb.dut.pc`), and SimCrux adds it for
+you: it reads the VCD header to see whether the dump is wrapped. An FST header
+is not read, so for a Verilator FST SimCrux sends each name both with and
+without `TOP.`, and WaveCrux uses the one that matches. A name that matches
+nothing in the dump is skipped.
+
+The list must name at least one signal, each entry a non-empty string, none
+twice; otherwise the project does not load, and the error names the key, the
+suite or test, and the line. Formal rows ignore the list: their suggestion
+comes from the scopes at the top of the counterexample trace (see below).
 
 ## Formal counterexamples, from 1.2 {#formal}
 

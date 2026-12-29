@@ -128,8 +128,10 @@ in its manifest **and** be connected, and sends two messages:
 
 1. A `notify_selection` whose element is the waveform path, carrying
    `simcrux.suggested_signals` (and, when known, the shared-workspace
-   `crux.design_id`) in `metadata`. When the test has no curated signal list,
-   the suggestion defaults to `['<top>.*']`.
+   `crux.design_id`) in `metadata`. The suggestion is the test's
+   `signals_of_interest:` list, in order, or `['<top>.*']` without one; for a
+   simulation dump Verilator roots at `TOP`, each name is sent under `TOP.`
+   (see [Choosing the signals](waveforms-and-debug.md#signals-of-interest)).
 2. A `request_highlight` for that same waveform path, after which SimCrux waits
    up to 5 seconds for WaveCrux's acknowledgment.
 
