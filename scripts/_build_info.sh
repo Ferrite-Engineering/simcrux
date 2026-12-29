@@ -13,7 +13,7 @@
 #
 #   BUILD_COMMIT           short commit of the checkout
 #   BUILD_ARCHITECTURE     CPU architecture of the bundle
-#   BUILD_FLUTTER_VERSION  Flutter SDK version, e.g. 3.47.7
+#   BUILD_FLUTTER_VERSION  Flutter SDK version, e.g. 3.50.4
 #   BUILD_YEAR             four-digit UTC year of the build
 #
 # Result: those four exported, and BUILD_INFO_DEFINES, an array of the four

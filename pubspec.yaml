@@ -85,6 +85,12 @@ dependencies:
   # bootstrap(); it is inert off Linux and off AppImage.
   crux_linux_integration:
     path: ./crux-shared/packages/crux_linux_integration
+  # The in-SDK Material library through one import. Flutter 3.50 deprecates
+  # `package:flutter/material.dart` in favour of the package:material_ui fork;
+  # crux_material re-exports the SDK library so pixels and goldens stay put
+  # until the suite moves to the fork in one deliberate step.
+  crux_material:
+    path: ./crux-shared/packages/crux_material
   # The suite's MCP server core, pure Dart: `simcrux mcp`'s stdio transport,
   # its tool table, the `--json` document run, results, test and trend
   # write, and path confinement (lib/headless/).
@@ -236,10 +242,10 @@ dependencies:
 
 dev_dependencies:
   # Resolved-AST source analysis for the static guards under `test/static/`
-  # (the per-tab provider scope-leak scanner). Pinned below 13.0.0: analyzer 13+
-  # requires Dart 3.13 and this package targets the 3.12 SDK. 12.1.0 is already
-  # the transitively resolved version, so the lockfile does not move.
-  analyzer: '>=12.1.0 <13.0.0'
+  # (the per-tab provider scope-leak scanner). Held to the window `test`
+  # accepts alongside the `test_api` that the pinned Flutter's flutter_test
+  # locks, the same window crux-shared holds, so one analyzer major resolves.
+  analyzer: '>=13.0.0 <15.0.0'
   # Deterministic control of `Timer` for the tests whose subject IS a timing
   # window (the trend-tick coalescing debounce). Polling cannot shorten a real
   # debounce window, and asserting after a wall-clock sleep loses the race
