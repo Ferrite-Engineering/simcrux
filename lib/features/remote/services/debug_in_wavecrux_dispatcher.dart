@@ -14,6 +14,7 @@ import 'package:simcrux/domain/models/test_result.dart';
 import 'package:simcrux/features/remote/services/cxp_workspace_link.dart';
 import 'package:simcrux/services/formal/vcd_top_scopes.dart';
 import 'package:simcrux/services/remote/cxp/formal_stream_coordinate.dart';
+import 'package:simcrux/services/remote/cxp/simulation_failure_time.dart';
 import 'package:simcrux/services/telemetry/formal_telemetry.dart';
 
 /// Product short-name string WaveCrux peers announce in their
@@ -169,12 +170,13 @@ class DebugInWaveCruxDispatcher {
   ///   that don't recognise the key ignore it (forward compatible).
   /// - [displayName] is a human-friendly label (typically the test
   ///   id) for the cross-probe-panel summary on both ends.
-  /// - [result] is the row being handed off, when the caller has it. Its
-  ///   only use here is [riscvStreamCoordinateFor]: a failing bounded proof
-  ///   yields a CXP §9.9 coordinate that turns "open this trace" into "open
-  ///   this trace at the step the assertion fired". Omitting it, or passing
-  ///   a row that cannot state a coordinate, degrades to exactly the
-  ///   file-level hand-off that shipped before — never to an error.
+  /// - [result] is the row being handed off, when the caller has it. A
+  ///   formal row yields a CXP §9.9 coordinate ([formalStreamCoordinateFor])
+  ///   that turns "open this trace" into "open this trace at the step the
+  ///   assertion fired"; a simulation row yields a CXP §9.3.3 `time`
+  ///   ([simulationFailureTimeFor]), the time its failure names. Omitting
+  ///   it, or passing a row that can state neither, degrades to exactly the
+  ///   file-level hand-off that shipped before, never to an error.
   /// - [ackTimeout] bounds the wait for the receiver's acknowledgement.
   ///   Exceeding it is [DebugInWaveCruxOutcome.unacknowledged], never a
   ///   claimed success.
@@ -310,6 +312,11 @@ class DebugInWaveCruxDispatcher {
     final coordinate = result == null
         ? null
         : formalStreamCoordinateFor(result, partition: partition);
+    // A simulation row's landing is a time (CXP §9.3.3): the failure time its
+    // driver recorded, or the one point in time its failure message names
+    // with a unit. Null for a formal row, which lands by its coordinate, and
+    // for every message that names no time or more than one.
+    final time = result == null ? null : simulationFailureTimeFor(result);
     // The registered `formal.` keys: the property's role and label, or an
     // EQY run's gold and gate scopes, so WaveCrux can arrange the miter.
     final formal = result == null
@@ -334,19 +341,21 @@ class DebugInWaveCruxDispatcher {
       ...formal,
       cxpDesignIdMetadataKey: ?designId,
     };
-    if (metadata.isNotEmpty || coordinate != null) {
+    if (metadata.isNotEmpty || coordinate != null || time != null) {
       runtime.sendTo(
         peerId,
         NotifySelection(
           elements: <ElementId>[element],
           displayName: displayName,
           coordinate: coordinate,
+          time: time,
           metadata: metadata,
         ),
       );
     }
-    // The coordinate rides the imperative message too, not only the courtesy
-    // ping. `request_highlight` is the one the receiver must act on, and a
+    // The coordinate and the time ride the imperative message too, not only
+    // the courtesy ping. `request_highlight` is the one the receiver must act
+    // on (a `time` on a `notify_selection` is context, CXP §9.3.3), and a
     // receiver that dropped the notify (unsubscribed, raced, or simply does
     // not implement §9.9's notify path) would otherwise land at time zero
     // while believing it had honoured the request.
@@ -362,6 +371,7 @@ class DebugInWaveCruxDispatcher {
       RequestHighlight(
         element: element,
         coordinate: coordinate,
+        time: time,
         metadata: <String, Object?>{
           ...formal,
           cxpDesignIdMetadataKey: ?designId,

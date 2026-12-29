@@ -225,6 +225,8 @@ void main() {
       // The counterexample coordinate and its `formal.` keys.
       'formalStreamCoordinateFor',
       'formalHandoffMetadata',
+      // A simulation row's failure time (CXP §9.3.3).
+      'simulationFailureTimeFor',
       // "Show in NetCrux" and the per-partition hand-off.
       'formalShowInNetCruxAttempts',
       'sendCrossProbeAttempts',

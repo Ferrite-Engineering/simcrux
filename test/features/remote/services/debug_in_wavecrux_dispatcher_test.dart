@@ -591,7 +591,94 @@ $enddefinitions $end
           received.firstWhere((m) => m.message is RequestHighlight).message
               as RequestHighlight;
       expect(msg.coordinate, isNull);
+      expect(msg.time, isNull);
       expect(result.outcome, DebugInWaveCruxOutcome.dispatched);
+    });
+
+    // A simulation row lands at the time its failure names (CXP §9.3.3).
+    // 220 ns is read off the message by hand.
+    TestResult simulationRow(String message) {
+      final now = DateTime.utc(2026, 12, 29);
+      return TestResult(
+        testId: 'picorv32/trap',
+        runId: 'run-1',
+        status: TestStatus.fail,
+        startedAt: now,
+        finishedAt: now,
+        waveformPath: waveformFile.path,
+        failureMessage: message,
+      );
+    }
+
+    test('a simulation row whose failure names a time sends it on the '
+        'request_highlight and the notify_selection', () async {
+      final container = newContainer();
+      final (client, received, result) = await dispatchTo(
+        container: container,
+        result: simulationRow(
+          'TEST FAILED: trap at 220 ns: illegal instruction 0x0ff0000f '
+          'at pc 0x00000004',
+        ),
+        peerId: 'wavecrux-time-1',
+      );
+      addTearDown(client.dispose);
+      expect(result.outcome, DebugInWaveCruxOutcome.dispatched);
+      final highlight =
+          received.firstWhere((m) => m.message is RequestHighlight).message
+              as RequestHighlight;
+      expect(highlight.time?.toJson(), '220ns');
+      expect(highlight.coordinate, isNull);
+      final notify =
+          received.firstWhere((m) => m.message is NotifySelection).message
+              as NotifySelection;
+      expect(notify.time?.toJson(), '220ns');
+      expect(notify.elements.single.path, waveformFile.path);
+    });
+
+    test('a simulation row whose failure names no time sends none', () async {
+      final container = newContainer();
+      final (client, received, _) = await dispatchTo(
+        container: container,
+        result: simulationRow('ERROR at 220'),
+        peerId: 'wavecrux-time-2',
+      );
+      addTearDown(client.dispose);
+      final highlight =
+          received.firstWhere((m) => m.message is RequestHighlight).message
+              as RequestHighlight;
+      expect(highlight.time, isNull);
+      expect(received.where((m) => m.message is NotifySelection), isEmpty);
+    });
+
+    test('a formal row keeps its stream coordinate and sends no time, even '
+        'when its message names one', () async {
+      final container = newContainer();
+      final row = counterexampleRow();
+      final (client, received, _) = await dispatchTo(
+        container: container,
+        result: TestResult(
+          testId: row.testId,
+          runId: row.runId,
+          status: row.status,
+          startedAt: row.startedAt,
+          finishedAt: row.finishedAt,
+          waveformPath: row.waveformPath,
+          failureMessage: 'assertion failed at 220 ns',
+          metrics: row.metrics,
+        ),
+        peerId: 'wavecrux-time-3',
+      );
+      addTearDown(client.dispose);
+      final highlight =
+          received.firstWhere((m) => m.message is RequestHighlight).message
+              as RequestHighlight;
+      expect(highlight.coordinate?.sequenceIndex, 7);
+      expect(highlight.time, isNull);
+      final notify =
+          received.firstWhere((m) => m.message is NotifySelection).message
+              as NotifySelection;
+      expect(notify.coordinate?.sequenceIndex, 7);
+      expect(notify.time, isNull);
     });
   });
 

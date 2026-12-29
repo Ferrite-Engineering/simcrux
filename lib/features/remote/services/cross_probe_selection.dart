@@ -10,6 +10,7 @@ import 'package:simcrux/features/flow/providers/flow_providers.dart';
 import 'package:simcrux/features/inspector/providers/selected_test_provider.dart';
 import 'package:simcrux/features/remote/services/flow_path_selection.dart';
 import 'package:simcrux/services/remote/cxp/formal_stream_coordinate.dart';
+import 'package:simcrux/services/remote/cxp/simulation_failure_time.dart';
 
 /// What SimCrux sends a cross-probe about for the test [row]: the test, named
 /// in every kind it can be expressed in, most precise first.
@@ -27,10 +28,12 @@ import 'package:simcrux/services/remote/cxp/formal_stream_coordinate.dart';
 /// [designId] is the active project's `crux.design_id`, which lets a peer
 /// with nothing open resolve the design through the shared workspace.
 ///
-/// The selection carries no time (CXP §9.3.3): a test row is not at a point
-/// in simulation time, and SimCrux forwards no selection it received, so it
-/// has no time to pass on. A row that comes to state one (a first-failure
-/// time a log gives) would add it here.
+/// A simulation row with a waveform carries the time it failed at (CXP
+/// §9.3.3), when it can state one ([simulationFailureTimeFor]: the
+/// `sim.failure_time` metric, or the one point in time its failure message
+/// names with a unit), so WaveCrux puts its cursor there. Every other row
+/// carries no time: SimCrux forwards no selection it received, and a row
+/// with no stated failure time is not at a point in simulation time.
 ///
 /// A formal row's waveform is its counterexample (or cover witness). It
 /// travels as the `source` element with the `formal.trace_step` coordinate
@@ -43,6 +46,7 @@ CrossProbeSelection crossProbeSelectionForRow(
   String? designId,
 }) {
   final waveform = row.result.waveformPath;
+  final hasWaveform = waveform != null && waveform.isNotEmpty;
   return CrossProbeSelection(
     candidates: <ElementId>[
       ElementId(kind: ElementKind.test, path: row.testId),
@@ -51,9 +55,8 @@ CrossProbeSelection crossProbeSelectionForRow(
       ElementId(kind: ElementKind.scope, path: row.testId),
     ],
     displayName: row.testName,
-    coordinate: waveform == null || waveform.isEmpty
-        ? null
-        : formalStreamCoordinateFor(row.result),
+    coordinate: hasWaveform ? formalStreamCoordinateFor(row.result) : null,
+    time: hasWaveform ? simulationFailureTimeFor(row.result) : null,
     metadata: <String, Object?>{
       ...formalHandoffMetadata(row.result),
       cxpDesignIdMetadataKey: ?designId,
