@@ -55,6 +55,7 @@ export 'package:simcrux/domain/models/project_identity.dart';
 //   - config_loader_sweeps.dart    — `parameters:` / `seeds:` sweeps
 //   - config_loader_pass_fail.dart — `pass_fail:` detectors
 //   - config_loader_sections.dart  — `output:` / `waveform:` /
+//                                     `signals_of_interest:` /
 //                                     `simulators:` / `resources:`
 //   - config_loader_riscv.dart     — `riscv:`
 //   - config_loader_formal.dart    — `formal:` (the `sby` driver)
@@ -472,6 +473,7 @@ class ConfigLoader {
     Duration? inheritedTimeout,
     RiscvConfig? inheritedRiscv,
     FormalConfig? inheritedFormal,
+    List<String>? inheritedSignalsOfInterest,
   }) async {
     if (visited.contains(absPath)) {
       throw ConfigLoaderException([
@@ -516,6 +518,7 @@ class ConfigLoader {
       inheritedTimeout: inheritedTimeout,
       inheritedRiscv: inheritedRiscv,
       inheritedFormal: inheritedFormal,
+      inheritedSignalsOfInterest: inheritedSignalsOfInterest,
     );
     final includes = _readIncludesList(content, absPath);
 
@@ -533,6 +536,10 @@ class ConfigLoader {
     final mergedRiscv = root.defaultRiscv ?? inheritedRiscv;
     // The same first level for the general `formal:` block.
     final mergedFormal = root.defaultFormal ?? inheritedFormal;
+    // Read back like the timeout: RegressionConfig does not keep the list.
+    final mergedSignalsOfInterest =
+        _ownDefaultSignalsOfInterest(content, absPath) ??
+        inheritedSignalsOfInterest;
 
     final includeConfigs = <RegressionConfig>[];
     for (final inc in includes) {
@@ -548,6 +555,7 @@ class ConfigLoader {
           inheritedTimeout: mergedTimeout,
           inheritedRiscv: mergedRiscv,
           inheritedFormal: mergedFormal,
+          inheritedSignalsOfInterest: mergedSignalsOfInterest,
         ),
       );
     }
@@ -565,6 +573,20 @@ class ConfigLoader {
       const ['defaults', 'timeout'],
       path,
       <ConfigLoaderError>[],
+    );
+  }
+
+  /// The `defaults.signals_of_interest` written in [content] itself, or null
+  /// when the file sets none (or sets one `parse` has already rejected).
+  List<String>? _ownDefaultSignalsOfInterest(String content, String path) {
+    final node = loadYamlNode(content, sourceUrl: Uri.file(path));
+    if (node is! YamlMap) return null;
+    return _readSignalsOfInterest(
+      node,
+      const ['defaults', 'signals_of_interest'],
+      path,
+      <ConfigLoaderError>[],
+      where: '`defaults.signals_of_interest`',
     );
   }
 
@@ -910,7 +932,7 @@ class ConfigLoader {
   /// literal YAML string.
   ///
   /// [inheritedSimulatorId] / [inheritedPassFail] / [inheritedWaveform] /
-  /// [inheritedTimeout] are propagated by [_loadInternal] when this
+  /// [inheritedTimeout] / [inheritedSignalsOfInterest] are propagated by [_loadInternal] when this
   /// file was reached through a parent's `includes:` directive — they
   /// fill in fallbacks for the included file's own `defaults:` block,
   /// so an include without its own `defaults.simulator` inherits the
@@ -925,6 +947,7 @@ class ConfigLoader {
     Duration? inheritedTimeout,
     RiscvConfig? inheritedRiscv,
     FormalConfig? inheritedFormal,
+    List<String>? inheritedSignalsOfInterest,
   }) {
     final errors = <ConfigLoaderError>[];
 
@@ -988,6 +1011,15 @@ class ConfigLoader {
     final defaultWaveform =
         _readWaveformPolicy(root, ['defaults', 'waveform'], path, errors) ??
         inheritedWaveform;
+    final defaultSignalsOfInterest =
+        _readSignalsOfInterest(
+          root,
+          ['defaults', 'signals_of_interest'],
+          path,
+          errors,
+          where: '`defaults.signals_of_interest`',
+        ) ??
+        inheritedSignalsOfInterest;
     final defaultTimeoutValue =
         _readDuration(root, ['defaults', 'timeout'], path, errors) ??
         inheritedTimeout ??
@@ -1108,6 +1140,7 @@ class ConfigLoader {
           inheritedTimeout: defaultTimeoutValue,
           inheritedRiscv: defaultRiscv,
           inheritedFormal: defaultFormal,
+          inheritedSignalsOfInterest: defaultSignalsOfInterest,
         );
         if (suite != null) suites.add(suite);
       }
@@ -1151,6 +1184,7 @@ class ConfigLoader {
     required Duration inheritedTimeout,
     required RiscvConfig? inheritedRiscv,
     required FormalConfig? inheritedFormal,
+    required List<String>? inheritedSignalsOfInterest,
   }) {
     final description = _readString(suiteNode, ['description']);
     final suiteSimulatorId =
@@ -1167,6 +1201,15 @@ class ConfigLoader {
     final suiteWaveform =
         _readWaveformPolicy(suiteNode, ['waveform'], path, errors) ??
         inheritedWaveform;
+    final suiteSignalsOfInterest =
+        _readSignalsOfInterest(
+          suiteNode,
+          ['signals_of_interest'],
+          path,
+          errors,
+          where: '`signals_of_interest` in suite `$suiteName`',
+        ) ??
+        inheritedSignalsOfInterest;
     final suiteTimeout =
         _readDuration(suiteNode, ['timeout'], path, errors) ?? inheritedTimeout;
     // Inheritance level 3 of 4: the suite's own `riscv:`.
@@ -1295,6 +1338,15 @@ class ConfigLoader {
           _readWaveformPolicy(testNode, ['waveform'], path, errors) ??
           suiteWaveform ??
           const WaveformPolicy();
+      final testSignalsOfInterest =
+          _readSignalsOfInterest(
+            testNode,
+            ['signals_of_interest'],
+            path,
+            errors,
+            where: '`signals_of_interest` in test `$suiteName/$testName`',
+          ) ??
+          suiteSignalsOfInterest;
       final testTimeout =
           _readDuration(testNode, ['timeout'], path, errors) ?? suiteTimeout;
       // Inheritance level 4 of 4: the test's own `riscv:`. Completeness is
@@ -1516,6 +1568,7 @@ class ConfigLoader {
         parameters: testBoundParameters,
         passFail: testPassFail,
         waveform: testWaveform,
+        signalsOfInterest: testSignalsOfInterest,
         resources: mergedResources,
         timeout: testTimeout,
         sourceLanguages: mergedSourceLanguages,

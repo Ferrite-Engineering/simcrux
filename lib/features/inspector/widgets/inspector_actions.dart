@@ -181,11 +181,16 @@ class InspectorActions extends ConsumerWidget {
         ? selection.result.waveformPath
         : eqyPartitionTracePath(selection.result, partition);
     // A formal row's `top:` is its task or check name, not the design the
-    // trace is rooted at, so the scope hint is read from the trace itself.
+    // trace is rooted at, so the scope hint is read from the trace itself. A
+    // simulation row sends its `signals_of_interest:`, or its testbench scope,
+    // spelled as its trace roots them (under Verilator's `TOP`).
+    final spec = selection.spec;
     final hint = await debugSignalHintFor(
       result: selection.result,
       waveformPath: waveformPath,
-      specTop: selection.spec?.top,
+      specTop: spec?.top,
+      simulatorId: spec?.simulatorId,
+      signalsOfInterest: spec?.signalsOfInterest ?? const <String>[],
     );
     if (!context.mounted) return;
     final designId = _designId(ref);

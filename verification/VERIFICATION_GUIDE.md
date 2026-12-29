@@ -1307,6 +1307,13 @@ Every mutation targets the ACTIVE tab's provider scope (the handler resolves the
 - CXP disabled in settings → snackbar: "Cross-probe is disabled. Enable it in Settings > CXP Cross-Probe to use Open in WaveCrux." No outbound events.
 - Test has no captured waveform → button enabled but click produces snackbar: "This test did not capture a waveform. Re-run with waveform capture enabled."
 
+**Suggested signals (simulation rows).** The names come from `debugSignalHintFor`.
+1. A test with `top: tb` and no `signals_of_interest:`, run under Icarus with `waveform: {capture: always, format: vcd}`: WaveCrux places every signal under `tb` on the canvas.
+2. The same test under Verilator (its VCD is rooted at `TOP`): every signal under `TOP.tb` is placed (the hint is `TOP.tb.*`; `tb.*` matches nothing in that dump).
+3. The Verilator test with `format: fst`: the same signals are placed (SimCrux sends `TOP.tb.*` and `tb.*`; WaveCrux skips the one that matches nothing).
+4. Add `signals_of_interest: [tb.clk, tb.dut.pc]` to the test and re-run: only those two are placed, in that order, and `tb.clk` (`TOP.tb.clk` under Verilator) is the selected signal.
+5. `signals_of_interest: tb.clk` (not a list), `[]`, or a name listed twice: the project does not load, and the error names the key, the test and the line.
+
 **Tier-gate scenarios.** Open-core feature; no tier gating applies. Unrestricted regardless of `kBetaPeriod`.
 
 **Automation assessment.** Eight cases covered by `test/features/remote/services/debug_in_wavecrux_dispatcher_test.dart` (including the metadata round-trip and the four outcome branches), plus a connector-linked-peer case standing up a full WaveCrux-style peer stack (server + manifest writer + discovery + connector, sharing a manifest directory with SimCrux's own real discovery service — not a raw client dialing directly into SimCrux's server): it asserts the peer's OWN `server.inbound` genuinely receives the `RequestHighlight` and SimCrux's OWN `server.inbound` genuinely receives the peer's ack back. This is the regression pin for delivery being assumed rather than observed — `dispatch()` returning `outcome: dispatched` is not proof of delivery; this case fails on the `dispatched: true` return value alone and only passes when the peer's product-level stream actually observes the frame. Manual sign-off required for the end-to-end WaveCrux-actually-opens-the-waveform flow.

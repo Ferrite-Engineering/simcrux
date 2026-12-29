@@ -234,6 +234,18 @@ is no need to copy it. Report what the
 document says: every status comes from the simulator and SimCrux's pass/fail
 detectors, and SimCrux adds no verdict of its own.
 
+## Project keys
+
+**`signals_of_interest:`** (at `defaults:`, a suite or a test, the nearest
+list winning whole) names the signals the app's Open in WaveCrux puts on the
+canvas for a test, in order, the first one selected; without it the whole
+`top:` scope goes. Each entry is a signal path or glob written from the
+testbench down (`tb.dut.pc`, `tb.dut.reg_*`); the app adds Verilator's `TOP`
+scope itself. It changes no run and no document: adding it to a project a
+person asked you to help debug is fine, but say so, and never list a signal
+the trace does not have. The loader refuses a value that is not a list, an
+empty list, an empty entry and a name listed twice, as an `input_error`.
+
 ## Never
 
 - Never edit a test, a testbench, a threshold or a `simcrux.yaml` to make a

@@ -442,44 +442,66 @@ final Provider<DebugInWaveCruxDispatcher> debugInWaveCruxDispatcherProvider =
       (ref) => DebugInWaveCruxDispatcher(ref: ref),
     );
 
-/// Extract suggested signals from a [TestSpec] when present.
+/// The suggestion for a simulation test with no `signals_of_interest:`: the
+/// glob `<top>.*`, every signal under the testbench scope the test names in
+/// `top:`. Empty when there is no top.
 ///
-/// SimCrux's test config schema does not yet expose a
-/// `signals_of_interest:` field. Absent that field, the dispatcher reads the top module name and
-/// returns a small heuristic list (`<top>.*`) — handy when the user
-/// has not yet curated their own list and at worst is silently
-/// ignored by WaveCrux's RequestHighlight handler.
-///
-/// Lives on the dispatcher as a static helper rather than the
-/// caller's responsibility so the heuristic stays in one place.
+/// WaveCrux reads a trailing `.*` as "the prefix itself or anything under
+/// `prefix.`", so this places the whole testbench on the canvas; a project
+/// narrows that with `signals_of_interest:` (see [debugSignalHintFor]).
 List<String> deriveSuggestedSignalsFromTopModule(String? topModule) {
   if (topModule == null || topModule.isEmpty) return const <String>[];
-  // A receiver that interprets the list as glob patterns picks up
-  // every signal under the top module's scope. Inert otherwise.
   return <String>['$topModule.*'];
 }
 
+/// The scope Verilator wraps its whole model in, in a VCD and in an FST.
+const String kVerilatorTopScope = 'TOP';
+
 /// The scope hint a "Debug in WaveCrux" hand-off of [result] carries.
 ///
-/// A simulation row names its testbench in `top:`, which is the scope its dump
-/// is rooted at, so [specTop] is the hint. A formal row (`sby`, `eqy`,
-/// riscv-formal) cannot: the importers name each test after its task or check
-/// (`top: prove_bug`) while the trace is rooted at the design the job script
-/// elaborated (`handshake_slang`). For those rows the hint comes from the
-/// trace itself, the named scopes at the top of its header, and a trace that
-/// cannot be read yields no hint rather than the test's name, which matches
-/// nothing in it.
+/// **A simulation row** suggests the test's [signalsOfInterest] (the
+/// `signals_of_interest:` key), in order, so WaveCrux selects the first; with
+/// none, the glob `<specTop>.*` ([deriveSuggestedSignalsFromTopModule]).
+/// Those names are written from the testbench down (`tb.dut.pc`), which is
+/// how a dump rooted at the testbench (Icarus) spells them. Verilator roots
+/// its dump at a `TOP` scope that holds the testbench (`TOP.tb.dut.pc`), where
+/// `tb.*` matches nothing. So the trace's own header is read, as for a formal
+/// row ([vcdTopScopeTree]), and when a VCD has exactly one top scope, not the
+/// testbench, holding a scope named [specTop], every name not already under
+/// that wrapper is sent under it. An FST cannot be read here: for a test
+/// whose [simulatorId] is `verilator` and whose trace is an `.fst`, each name
+/// is sent under `TOP` and as written, the wrapped one first. WaveCrux skips
+/// a suggestion that matches nothing, and the two spellings never match the
+/// same dump, so exactly one of them takes effect.
 ///
-/// [DebugSignalHint.topModule] is the first of those scopes, for the shared
-/// workspace record's resolver hint.
+/// **A formal row** (`sby`, `eqy`, riscv-formal) cannot use `top:`: the
+/// importers name each test after its task or check (`top: prove_bug`) while
+/// the trace is rooted at the design the job script elaborated
+/// (`handshake_slang`). For those rows the hint comes from the trace itself,
+/// the named scopes at the top of its header, and a trace that cannot be read
+/// yields no hint rather than the test's name, which matches nothing in it.
+///
+/// [DebugSignalHint.topModule] is [specTop] for a simulation row and the
+/// first top scope for a formal row, for the shared workspace record's
+/// resolver hint.
 Future<DebugSignalHint> debugSignalHintFor({
   required TestResult result,
   required String? waveformPath,
   required String? specTop,
+  String? simulatorId,
+  List<String> signalsOfInterest = const <String>[],
 }) async {
   if (FormalResultSummary.fromMetrics(result.metrics) == null) {
+    final names = signalsOfInterest.isNotEmpty
+        ? signalsOfInterest
+        : deriveSuggestedSignalsFromTopModule(specTop);
     return DebugSignalHint(
-      signals: deriveSuggestedSignalsFromTopModule(specTop),
+      signals: await _underSimulationWrapper(
+        names,
+        waveformPath: waveformPath,
+        specTop: specTop,
+        simulatorId: simulatorId,
+      ),
       topModule: specTop,
     );
   }
@@ -492,13 +514,61 @@ Future<DebugSignalHint> debugSignalHintFor({
   );
 }
 
-/// What [debugSignalHintFor] found: the globs to suggest and the top module
+/// [names] as a simulation row's trace at [waveformPath] spells them: see
+/// [debugSignalHintFor]. Order is kept; a name the rewrite repeats is sent
+/// once, where it first appears.
+Future<List<String>> _underSimulationWrapper(
+  List<String> names, {
+  required String? waveformPath,
+  required String? specTop,
+  required String? simulatorId,
+}) async {
+  if (names.isEmpty) return const <String>[];
+  if (waveformPath == null || specTop == null || specTop.isEmpty) {
+    return List<String>.of(names);
+  }
+  final lowerPath = waveformPath.toLowerCase();
+  if (lowerPath.endsWith('.fst')) {
+    if (simulatorId != 'verilator') return List<String>.of(names);
+    return _distinct(<String>[
+      for (final name in names) ...<String>[
+        _under(kVerilatorTopScope, name),
+        name,
+      ],
+    ]);
+  }
+  if (!lowerPath.endsWith('.vcd')) return List<String>.of(names);
+  final tree = await vcdTopScopeTree(waveformPath);
+  if (tree.length != 1) return List<String>.of(names);
+  final wrapper = tree.single;
+  if (wrapper.name == specTop || !wrapper.children.contains(specTop)) {
+    return List<String>.of(names);
+  }
+  return _distinct(<String>[
+    for (final name in names) _under(wrapper.name, name),
+  ]);
+}
+
+/// [name] under the scope [wrapper], unless it is already under it.
+String _under(String wrapper, String name) =>
+    name.startsWith('$wrapper.') ? name : '$wrapper.$name';
+
+List<String> _distinct(List<String> names) {
+  final seen = <String>{};
+  return <String>[
+    for (final name in names)
+      if (seen.add(name)) name,
+  ];
+}
+
+/// What [debugSignalHintFor] found: the names to suggest and the top module
 /// they stand for.
 class DebugSignalHint {
   /// Creates a hint.
   const DebugSignalHint({required this.signals, required this.topModule});
 
-  /// The `<scope>.*` globs to send as suggested signals; empty for none.
+  /// The signal paths and globs to send as suggested signals, in order (the
+  /// receiver selects the first that resolves); empty for none.
   final List<String> signals;
 
   /// The design's top module, when known.

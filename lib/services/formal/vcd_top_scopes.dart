@@ -20,12 +20,44 @@ import 'dart:io';
 Future<List<String>> vcdTopLevelScopes(
   String path, {
   int maxBytes = 64 * 1024 * 1024,
+}) async => <String>[
+  for (final scope in await vcdTopScopeTree(path, maxBytes: maxBytes))
+    scope.name,
+];
+
+/// One scope at the top of a VCD header and the scopes declared directly
+/// inside it.
+class VcdTopScope {
+  /// Creates a top scope entry.
+  const VcdTopScope(this.name, this.children);
+
+  /// The scope's name, as the header spells it.
+  final String name;
+
+  /// The names of the scopes one level down, in header order, without
+  /// repeats. Scopes further down are not read.
+  final List<String> children;
+}
+
+/// The scopes at the top of the VCD at [path] with their direct child scopes:
+/// the same scopes as [vcdTopLevelScopes], in the same order, read the same
+/// way (header only, up to `$enddefinitions` or [maxBytes]).
+///
+/// A top scope the header opens twice is one entry holding the children of
+/// both. Empty when the file is missing, unreadable or declares no scope.
+///
+/// Verilator wraps its whole model in one `TOP` scope, so the testbench a
+/// test names in `top:` is a child of it (`TOP.tb.clk`), where Icarus puts
+/// the testbench at the top (`tb.clk`). This is how a simulation row's
+/// hand-off tells the two apart without reading past the header.
+Future<List<VcdTopScope>> vcdTopScopeTree(
+  String path, {
+  int maxBytes = 64 * 1024 * 1024,
 }) async {
-  final scopes = <String>[];
+  final tokens = _VcdHeaderTokens();
   try {
     final file = File(path);
-    if (!file.existsSync()) return scopes;
-    final tokens = _VcdHeaderTokens(scopes);
+    if (!file.existsSync()) return const <VcdTopScope>[];
     var read = 0;
     await for (final chunk in file.openRead().transform(latin1.decoder)) {
       read += chunk.length;
@@ -33,22 +65,25 @@ Future<List<String>> vcdTopLevelScopes(
     }
   } on Object {
     // A trace that cannot be read has no scopes to offer; the hand-off still
-    // opens it.
+    // opens it. What was read before the failure is kept.
   }
-  return scopes;
+  return <VcdTopScope>[
+    for (final entry in tokens.tree.entries)
+      VcdTopScope(entry.key, List<String>.unmodifiable(entry.value)),
+  ];
 }
 
 /// Reads a VCD header as a stream of whitespace-separated tokens, keeping
 /// track of scope depth. Inside a command only `$end` means anything: a
 /// variable may be called `$procmux$12`, and a comment may mention `$scope`.
 class _VcdHeaderTokens {
-  _VcdHeaderTokens(this._topLevel);
-
-  final List<String> _topLevel;
+  /// Each top scope's name, in header order, to its direct children.
+  final Map<String, List<String>> tree = <String, List<String>>{};
   final StringBuffer _partial = StringBuffer();
   String? _command;
   final List<String> _scopeArguments = <String>[];
   int _depth = 0;
+  String? _openTop;
 
   /// Feeds [chunk]; true once `$enddefinitions` has been seen.
   bool feed(String chunk) {
@@ -89,13 +124,25 @@ class _VcdHeaderTokens {
     _command = null;
     if (command == r'$scope') {
       // `$scope <type> <name> $end`
-      if (_depth == 0 && _scopeArguments.length >= 2) {
-        final name = _scopeArguments[1];
-        if (!_topLevel.contains(name)) _topLevel.add(name);
+      final name = _scopeArguments.length >= 2 ? _scopeArguments[1] : null;
+      if (name != null) {
+        if (_depth == 0) {
+          tree.putIfAbsent(name, () => <String>[]);
+          _openTop = name;
+        } else if (_depth == 1) {
+          final children = tree[_openTop];
+          if (children != null && !children.contains(name)) {
+            children.add(name);
+          }
+        }
+      } else if (_depth == 0) {
+        // A nameless top scope: nothing below it belongs to the last one.
+        _openTop = null;
       }
       _depth++;
     } else if (command == r'$upscope') {
       if (_depth > 0) _depth--;
+      if (_depth == 0) _openTop = null;
     }
     return false;
   }
