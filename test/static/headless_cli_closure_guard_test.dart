@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Static guard: the headless `simcrux` binary's import closure never reaches
-// Flutter, and never reaches a language-model client (the binary serves
-// `simcrux mcp`, whose verdicts come from the simulators alone).
+// Flutter, never reaches a language-model client (the binary serves
+// `simcrux mcp`, whose verdicts come from the simulators alone), and never
+// reaches the desktop app's single-instance claim.
 //
 // ## The defect class this closes
 //
@@ -148,6 +149,36 @@ void main() {
             p.isWithin(p.join(root.path, 'anthropic_sdk_dart'), f),
       ),
       hasLength(2),
+    );
+  });
+
+  test('bin/ never takes the desktop single-instance claim', () {
+    // The desktop app claims one running instance per session on Windows and
+    // Linux (`lib/core/platform/single_instance_handoff.dart`). The headless
+    // binary runs in parallel in CI, so nothing it reaches may take that
+    // claim or hand a project to a running window.
+    final result = _walk(_entries(), packages);
+    final claimRoot = p.normalize(
+      p.absolute(packages['crux_single_instance']!),
+    );
+    final claimFiles = <String>[
+      for (final f in result.reached)
+        if (p.isWithin(claimRoot, f) ||
+            p.basename(f) == 'single_instance_handoff.dart')
+          f,
+    ];
+    expect(
+      claimFiles.map((f) => result.chainTo(f).map(p.basename).join(' -> ')),
+      isEmpty,
+    );
+    // And the check sees the claim where it is taken: the desktop entry point.
+    final desktop = _walk(<String>[
+      p.normalize(p.absolute(p.join('lib', 'main.dart'))),
+    ], packages);
+    expect(
+      desktop.reached.where((f) => p.isWithin(claimRoot, f)),
+      isNotEmpty,
+      reason: 'lib/main.dart no longer reaches the claim; the check is vacuous',
     );
   });
 

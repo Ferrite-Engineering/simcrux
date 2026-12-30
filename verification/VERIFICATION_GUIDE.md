@@ -4399,7 +4399,8 @@ The native half is `application(_:open:)` in `macos/Runner/AppDelegate.swift`,
 registered in `MainFlutterWindow.swift`; the Dart half is
 `lib/core/platform/incoming_file_service.dart`, and the routing is
 `CliRegressionBootstrapper`. Windows and Linux receive files as command-line
-arguments and are unaffected.
+arguments, in a new process; §22.7 covers how that process hands them to a
+SimCrux already running.
 
 ### 22.2 Setup
 
@@ -4452,6 +4453,70 @@ Open Core — every tier and every build.
 | `.yaml`/`.yml` and `.crux-project` are registered `Alternate` and SimCrux's own extensions are not | `[Coverage: STATIC]` | `test/static/macos_document_open_handler_test.dart` |
 | The Swift half compiles | `[Coverage: BUILD]` | `flutter build macos` |
 | Finder double-click, `open -a`, Dock drop on a real Mac | `[Coverage: MANUAL]` | release build |
+
+### 22.7 Windows and Linux: a second launch hands its files to the running SimCrux
+
+Windows and Linux start a new process for every file a file manager opens
+and for every `simcrux <file>` typed in a terminal. With SimCrux already
+running, a launch whose arguments are all files hands them to the running
+SimCrux and exits with status 0 before it shows a window; the running window
+opens them by the route a Finder open takes (§22.1: a project, manifest or
+session file becomes a tab, a workspace document loads as `--workspace`
+does, with the same tooling gate and the same refusals) and comes forward.
+
+- Only files are handed over: `.yaml`, `.yml`, `.crux-project`,
+  `.simcrux-session` and `.simcrux-workspace`, each an existing regular file.
+  Relative paths are made absolute against the launching terminal's folder.
+- A launch with any option (`--no-restore`, `--reset`, `--workspace`,
+  `--session`, `--allow-project-tooling`, `--ci`, ...), a launch that names a
+  design directory, a missing file or another kind of file, and a plain
+  `simcrux` with nothing to open each run in their own window, as every
+  launch did before.
+- Headless runs never take part: `--ci`, the imports, `flow`,
+  `export-dashboard` and the standalone `simcrux` binary neither hand files
+  over nor become the running instance, so CI jobs run side by side.
+- The open-core and Pro builds keep separate claims, as they keep separate
+  settings, and never hand files to each other.
+- An orderly quit gives the claim up, so the next launch becomes the running
+  SimCrux. After a crash the operating system releases it.
+- macOS delivers files to the running application itself (§22.1) and is
+  unaffected.
+
+The claim is `crux_single_instance` (a Unix domain socket in a folder private
+to the user on Linux, a token-guarded loopback socket on Windows), taken in
+`lib/core/platform/single_instance_handoff.dart` and wired in `bootstrap`
+(`lib/app.dart`).
+
+#### Step-by-step expected behavior (Windows and Linux, release build)
+
+1. Start SimCrux. In a terminal, `cd` to a project folder and run
+   `simcrux simcrux.yaml`: the command returns at once with status 0, no
+   second window appears, the project opens in a new tab of the running
+   window, and that window comes forward.
+2. Double-click a `.simcrux-workspace` in the file manager: the workspace
+   loads in the running window.
+3. Run `simcrux a/simcrux.yaml b/regress.yml`: both open, in that order.
+4. Run `simcrux --no-restore simcrux.yaml`: a second window opens with the
+   project, as before.
+5. Run `simcrux` with nothing to open: a second window opens, as before.
+6. Run `simcrux missing.yaml`: a second window opens and reports the file.
+7. Run `simcrux --ci simcrux.yaml` twice at once in two terminals while the
+   window is open: both runs finish with their own exit codes; the window
+   opens nothing.
+8. Quit SimCrux, then run `simcrux simcrux.yaml`: SimCrux starts with the
+   project open; it is now the running instance for the next launch.
+9. With both the open-core and the Pro build installed and the open-core one
+   running, launch the Pro build with a project file: the Pro build opens its
+   own window.
+
+#### Automation Assessment
+
+| Test | Coverage | File |
+|---|---|---|
+| Which launches hand over; the delivery-to-files mapping; the file policy matches the desktop entry; a delivered launch ends from `bootstrap` with status 0; `--ci` never claims; refused files run on their own and can still become the running instance; the running instance's refusal; release on exit | `[Coverage: UNIT]` (Linux and macOS, a real claim in a private folder) | `test/core/platform/single_instance_handoff_test.dart` |
+| A handed-over project opens in a tab and brings the window forward; a real second launch's project opens; several files open in order after the command line; a manifest opens its config; a malformed manifest gets the existing refusal; a link or an activation opens nothing | `[Coverage: WIDGET]` | `test/features/dashboard/widgets/single_instance_open_test.dart` |
+| The standalone binary's import closure never reaches the claim | `[Coverage: STATIC]` | `test/static/headless_cli_closure_guard_test.dart` |
+| The window coming forward, real file-manager double-clicks, two installed builds | `[Coverage: MANUAL]` | release build on Windows and on Linux |
 
 ---
 

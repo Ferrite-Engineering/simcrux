@@ -785,7 +785,7 @@ only direct dev dependencies as such, so the shipped subset
 cannot be computed exactly, and over-listing is the safe side
 of an attribution question.
 
-  Apache-2.0 4,  BSD-2-Clause 2,  BSD-3-Clause 81,  MIT 20,  MPL-2.0 1,  SDK 52
+  Apache-2.0 4,  BSD-2-Clause 2,  BSD-3-Clause 81,  MIT 20,  MPL-2.0 1,  SDK 53
 
   _fe_analyzer_shared                          112.0.0          BSD-3-Clause
   analyzer                                     14.8.0           BSD-3-Clause
@@ -830,6 +830,7 @@ of an attribution question.
   crux_settings_ui                             0.2.0            SDK
   crux_shortcut_action                         0.0.1            SDK
   crux_signing                                 0.1.0            SDK
+  crux_single_instance                         0.2.0            SDK
   crux_sqlite                                  0.5.0            SDK
   crux_stats_strip                             0.1.0            SDK
   crux_status_bar                              0.1.0            SDK

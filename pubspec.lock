@@ -314,6 +314,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  crux_single_instance:
+    dependency: "direct main"
+    description:
+      path: "crux-shared/packages/crux_single_instance"
+      relative: true
+    source: path
+    version: "0.2.0"
   crux_sqlite:
     dependency: "direct main"
     description:

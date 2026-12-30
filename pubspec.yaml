@@ -125,6 +125,12 @@ dependencies:
     path: ./crux-shared/packages/crux_settings_ui
   crux_shortcut_action:
     path: ./crux-shared/packages/crux_shortcut_action
+  # One running instance per desktop session on Windows and Linux: a launch
+  # that names only files hands them to the running app and exits
+  # (lib/core/platform/single_instance_handoff.dart). The desktop app only;
+  # the headless binary never takes the claim.
+  crux_single_instance:
+    path: ./crux-shared/packages/crux_single_instance
   # The one SQLite open path in the suite (migration runner, open policy,
   # PRECIOUS/DERIVABLE recovery, typed failure vocabulary) — see
   # `sql_trend_store_io.dart`. Pure Dart; the headless `dart build cli`

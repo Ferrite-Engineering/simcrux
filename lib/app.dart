@@ -18,6 +18,8 @@ import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart'
     show CruxPolicyLockScope;
+import 'package:crux_single_instance/crux_single_instance.dart'
+    show SingleInstance, SingleInstanceDelivered, SingleInstancePrimary;
 import 'package:crux_telemetry/crux_telemetry.dart';
 import 'package:crux_theme/crux_theme.dart';
 import 'package:crux_updates/crux_updates.dart';
@@ -36,7 +38,10 @@ import 'package:simcrux/core/cli/flow_cli.dart';
 import 'package:simcrux/core/cli/simcrux_cli.dart';
 import 'package:simcrux/core/eula/simcrux_eula_storage.dart';
 import 'package:simcrux/core/issue_reporter/simcrux_issue_reporter_strings.dart';
+import 'package:simcrux/core/platform/bring_window_forward.dart';
+import 'package:simcrux/core/platform/incoming_file_service.dart';
 import 'package:simcrux/core/platform/linux_desktop_identity.dart';
+import 'package:simcrux/core/platform/single_instance_handoff.dart';
 import 'package:simcrux/core/policy/simcrux_policy_keys.dart';
 import 'package:simcrux/core/router/app_router.dart';
 import 'package:simcrux/core/shortcuts/shortcut_manager_widget.dart';
@@ -142,6 +147,10 @@ void attachDiagnosticSinks({SevereLogStderrSink? stderrSink}) {
   if (!kIsWeb) (stderrSink ?? SevereLogStderrSink.instance).attach();
 }
 
+/// Releases the single-instance claim on an orderly quit; set by [bootstrap]
+/// when this process is the running instance.
+AppLifecycleListener? _singleInstanceExitListener;
+
 /// Entry-point body shared by the open-core `lib/main.dart` and the Pro
 /// overlay's `lib/main.dart` (through [runSimcrux]). Open-core
 /// runs `bootstrap(args: args)`; the Pro overlay adds
@@ -151,7 +160,15 @@ void attachDiagnosticSinks({SevereLogStderrSink? stderrSink}) {
 /// from an AppImage: open core passes nothing and gets
 /// [kSimcruxLinuxDesktopApp]; the Pro overlay passes its own. Null rather
 /// than a default value because the identity declares file types, which are
-/// built and not compile-time constants.
+/// built and not compile-time constants. Its application id also names the
+/// single-instance claim, so the two builds never hand files to each other.
+///
+/// On Windows and Linux a launch whose arguments are all project files hands
+/// them to the instance already running and ends before a window is shown
+/// ([claimSingleInstance]); the running instance opens them as it opens a
+/// file macOS hands it. A launch with any option, or with nothing to open,
+/// runs as before. [singleInstance] replaces the platform's claim and switches
+/// it on for any host; tests only.
 ///
 /// [cxpLaunchSettings] replaces the CXP settings this launch would load from
 /// storage, for a harness that needs the server on a port of its own. It is a
@@ -162,12 +179,14 @@ void attachDiagnosticSinks({SevereLogStderrSink? stderrSink}) {
 ///
 /// Returns true when [args] selected a headless flow (`--help`, `--ci`,
 /// an import, `export-dashboard`, or an argument error) that has finished and
-/// set `exitCode`; false once the GUI is running.
+/// set `exitCode`, or handed its files to the running instance; false once
+/// the GUI is running.
 Future<bool> bootstrap({
   List<String> args = const [],
   List<Override> extraOverrides = const [],
   LinuxDesktopApp? linuxDesktopApp,
   CruxCxpSettings? cxpLaunchSettings,
+  @visibleForTesting SingleInstance? singleInstance,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
   // Over X forwarding from XQuartz the engine reads Backspace, Escape, Return
@@ -379,6 +398,42 @@ Future<bool> bootstrap({
     return true;
   }
 
+  // Windows and Linux start a new process for every file a file manager
+  // opens. When another instance is running, a launch whose arguments are all
+  // project files hands them over and ends before a window is shown (the
+  // runner shows it on the first frame); the running instance opens them and
+  // comes forward. A launch with an option, or with nothing to open, keeps
+  // its own window as before. Every headless branch above has returned
+  // already, so a `--ci` run, an import or a sub-command never takes the
+  // claim. macOS delivers files to the running application itself and the
+  // browser has no command line, so there the claim is skipped.
+  final claim = await claimSingleInstance(
+    desktopApp: linuxDesktopApp ?? kSimcruxLinuxDesktopApp,
+    launchFiles: singleInstanceLaunchFiles(
+      args,
+      workingDirectory: kIsWeb ? '' : Directory.current.path,
+    ),
+    singleInstance: singleInstance,
+  );
+  if (claim is SingleInstanceDelivered) {
+    exitCode = 0;
+    return true;
+  }
+  // What later launches hand over takes the route a file macOS opens the app
+  // with takes (`CliRegressionBootstrapper`); each delivery brings the window
+  // forward as it arrives, whenever the app first listens.
+  ForwardedIncomingFileService? forwardedFiles;
+  if (claim is SingleInstancePrimary) {
+    // The running instance gives up its claim on an orderly quit, so the next
+    // launch finds no socket, advert or lock left behind.
+    _singleInstanceExitListener?.dispose();
+    _singleInstanceExitListener = releaseSingleInstanceOnExit(claim);
+    forwardedFiles = ForwardedIncomingFileService(
+      claim.deliveries,
+      onFiles: () => unawaited(bringWindowForward()),
+    );
+  }
+
   // `--reset` is the documented escape hatch for a session so corrupt it
   // wedges startup: wipe the auto-managed workspace.json and every per-tab
   // session sidecar, then launch into an empty workspace. Runs BEFORE the
@@ -450,6 +505,11 @@ Future<bool> bootstrap({
         dashboardColumnLayout,
       ),
       ...flowTableLayouts,
+      // Windows and Linux, when this process is the running instance: the
+      // files later launches hand over, in place of the macOS channel (which
+      // emits nothing off macOS).
+      if (forwardedFiles != null)
+        incomingFileServiceProvider.overrideWithValue(forwardedFiles),
       // Beta-release infrastructure. Both spread before
       // `extraOverrides` so the Pro overlay can layer its own
       // bindings on top (open-core first, Pro last, later overrides win) —

@@ -1096,6 +1096,7 @@ flutter build windows --release --dart-define=TELEMETRY_DEV=true   # or: build l
 - [ ] `open -a SimCrux <file>` and a drop on the Dock icon open the file — `[Coverage: MANUAL]`
 - [ ] A double-clicked project whose `simulators:` entry sets `path:` loads with the tooling advisory and runs nothing while the Settings switch is off — `[Coverage: UNIT]` (`cli_regression_bootstrapper_test.dart`) + `[Coverage: MANUAL]`
 - [ ] The native channel contract (launch file first, then later files; silent without a native half) — `[Coverage: UNIT]` (`incoming_file_service_test.dart`); the Swift half compiles — `[Coverage: BUILD]`
+- [ ] Windows and Linux (guide §22.7): with SimCrux running, `simcrux <file>` or a file-manager double-click opens the file in the running window, which comes forward, and the launch exits 0 with no window; a launch with an option, nothing to open, a missing file or a directory opens its own window; `--ci` and the standalone binary never take part; Open Core and Pro keep separate claims — `[Coverage: UNIT]` (`single_instance_handoff_test.dart`) + `[Coverage: WIDGET]` (`single_instance_open_test.dart`) + `[Coverage: STATIC]` (`headless_cli_closure_guard_test.dart`) + `[Coverage: MANUAL]` (Windows, Linux)
 
 ---
 
