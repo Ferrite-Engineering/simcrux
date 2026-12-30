@@ -330,8 +330,25 @@ The project does not load until they are fixed.
 
 Validation does not check that source files exist (apart from `.f` filelists,
 which must be readable) or that a simulator binary is installed: those surface
-when the test runs, as a compile failure or an `unknown` result. Unrecognized
-keys are ignored rather than rejected.
+when the test runs, as a compile failure or an `unknown` result.
+
+A key SimCrux does not read is a warning, not an error: the project still
+loads, and the test runs without that setting. The warning names the key,
+where it is and, for a near miss, the key you probably meant:
+
+```text
+warning: /home/me/proj/simcrux.yaml:9:9: suite f, test p: unknown key include_dir; did you mean include_dirs?
+```
+
+That is the line `simcrux --ci` prints on stderr. In the app the warning is
+listed under **This project loaded with 1 warning** above the results table,
+and
+`simcrux run --json` and the MCP server's `run` tool give it in `diagnostics`
+as `config.unknown_key`, with the file and line. An included file's keys warn
+with that file's own path. The `formal:` and `flow:` blocks are stricter: an
+unknown key there stops the load. The names you choose yourself, under
+`defines:`, `parameters:` and a simulator's `env:` and `options:`, are never
+checked.
 
 **Tools → Tab Diagnostics…** shows the loaded config's path, schema version,
 and suite and test counts (see [Diagnostics](interface.md#diagnostics)).
