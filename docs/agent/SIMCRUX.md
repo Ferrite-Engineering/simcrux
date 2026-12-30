@@ -191,8 +191,12 @@ models cannot simulate; `unmodelled_cells` names them with a reason token
 each (`no_function`, `statetable_edge`, `statetable_disagrees`, `bank`,
 `function_unparseable`, `x_function`, `bus_pin`, `cell_not_in_liberty`).
 Report that as not run, never as a pass, and never substitute an empty module
-for a cell to get a result. `models_missing` with `sdf_needs_pdk_models` means
-generated models were asked for with a delay file, which they cannot take.
+for a cell to get a result. A `models_missing` test may carry `reason_detail`:
+`sdf_needs_pdk_models` means generated models were asked for with a delay
+file, which they cannot take; `liberty_not_recorded` that the run names no
+Liberty for its default corner; `liberty_unreadable` that its Liberty does
+not parse. None of the three is fixed by setting a PDK root; without a
+`reason_detail`, a model or Liberty file was not found.
 `simcrux flow models <liberty> --out <file> --json` writes the models alone
 and lists the cells it could not model (exit 1 when there are some).
 

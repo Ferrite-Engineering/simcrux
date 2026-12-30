@@ -6585,8 +6585,15 @@ that cannot be modelled (`no_function`, `statetable_edge`,
 (`cell_not_in_liberty`) makes every test `not_run` with `cells_unmodelled`,
 naming the cells; a delay file with generated models is `models_missing`
 (`sdf_needs_pdk_models`); a run with no Liberty for its corner is
-`models_missing` (`liberty_not_recorded`). The result records `models` and
-`models_liberty` (a base name). `PdkGlsTable` keeps a second status per family
+`models_missing` (`liberty_not_recorded`), and one whose Liberty does not
+parse `models_missing` (`liberty_unreadable`). Those three closed details are
+the result's `reason_detail` (metrics, `--json`, the CLI text line after the
+reason), and the inspector and the spoken row say each one's own remedy in
+place of the PDK-root sentence. A clock gate whose flagged clock, enable or
+test pin neither its table nor its output reads is `statetable_disagrees`
+with the pin named. The result records `models` and `models_liberty` (a base
+name), and `version_differs` from the Liberty's lookup for generated models
+(from the model files' for the PDK's). `PdkGlsTable` keeps a second status per family
 for generated models: sky130 measured (GLS-GATE.md, "Models generated from the
 Liberty"), every other family bannered. `simcrux flow models <liberty> --out
 <file>` runs the generator alone.
@@ -6598,15 +6605,20 @@ Liberty"), every other family bannered. `simcrux flow models <liberty> --out
    netlist check, determinism.
 2. With an OSS CAD Suite (`OSS_CAD_SUITE`) and the three PDKs under ciel,
    `flutter test test/static/liberty_cell_models_live_test.dart` passes: the
-   README's truth tables and sequences under Icarus with and without the power
-   define; no cell of sky130_fd_sc_hd, gf180mcu_fd_sc_mcu7t5v0 or
-   sg13g2_stdcell unmodellable; every combinational cell proved equal to Yosys
-   `read_liberty`; every cell equal to the PDK model after every input change.
+   README's truth tables, sequences and x and z steps under Icarus with and
+   without the power define; no cell of sky130_fd_sc_hd,
+   gf180mcu_fd_sc_mcu7t5v0 or sg13g2_stdcell unmodellable; every
+   combinational cell proved equal to Yosys `read_liberty`; every cell equal to
+   the PDK model after every input change, each sequential cell through the
+   README's fixed sequences by pin role (no `NOROLE` line, a `SEQ` line for
+   every one), every single-pin flip from every input combination, and a
+   seeded random walk.
 
 | Test | Coverage | File |
 |---|---|---|
 | Generator on the fixture library; physical stubs; netlist check | `[Coverage: UNIT]` | `test/services/flow/gate_level/liberty_cell_models_test.dart` |
-| Planner with generated models: file in place of the models, `cells_unmodelled`, refusals, metrics, banner | `[Coverage: UNIT]` | `test/services/flow/gate_level/gls_runner_test.dart`, `test/services/flow/gate_level/pdk_cell_models_test.dart` |
+| Planner with generated models: file in place of the models, `cells_unmodelled`, refusals, `reason_detail`, the Liberty's version warning, metrics, banner | `[Coverage: UNIT]` | `test/services/flow/gate_level/gls_runner_test.dart`, `test/services/flow/gate_level/pdk_cell_models_test.dart` |
+| Each `reason_detail`'s own sentence in the inspector and the spoken row, every locale | `[Coverage: UNIT]` | `test/features/flow/gls_results_table_test.dart` |
 | `--models` flag, the delay-file refusal, `flow models` | `[Coverage: UNIT]` | `test/core/cli/flow_cli_gls_extension_test.dart`, `test/core/cli/flow_cli_models_test.dart` |
 | Fixture sequences, coverage, Yosys and PDK-model oracles on the real tools | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/liberty_cell_models_live_test.dart`, `.github/workflows/flow-live.yml` |
 | `flow gls --models liberty` on the MAC and the adder, real Icarus | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/flow_gls_live_test.dart` |

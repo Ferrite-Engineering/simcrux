@@ -97,10 +97,13 @@ abstract final class PdkGlsTable {
         '(verification/fixtures/flow/gate_level/GLS-GATE.md)',
     generated: PdkGlsStatus.measured,
     generatedProvenance:
-        'models generated from sky130_fd_sc_hd__tt_025C_1v80.lib: every cell '
-        'checked against the PDK models and Yosys; the adder, PicoRV32 and '
-        'clock-gated PicoRV32 classify as with the PDK models under Icarus '
-        '(GLS-GATE.md, "Models generated from the Liberty")',
+        'models generated from sky130_fd_sc_hd__tt_025C_1v80.lib: no cell '
+        'unmodellable; every combinational cell proved equal to Yosys '
+        'read_liberty; every cell equal to the PDK model under Icarus, the '
+        'sequential ones through the fixed sequences the fixture README '
+        'writes by pin role; the adder, PicoRV32 and clock-gated PicoRV32 '
+        'classify as with the PDK models (GLS-GATE.md, "Models generated '
+        'from the Liberty")',
   );
 
   /// The gf180mcuD row. Bannered: the models resolve and the netlist binds,
@@ -186,7 +189,13 @@ class PdkCellModelResolution {
     this.liberty,
     this.libertyProblem = PdkModelsProblem.notRecorded,
     this.libertyProblemDetail,
+    this.libertyVersionDiffers = false,
   });
+
+  /// Whether [liberty] was found only under a PDK version other than the
+  /// run's (the enabled PDK of a manager root): the generated models' own
+  /// [PdkModelsWarning.versionDiffers], apart from the PDK models'.
+  final bool libertyVersionDiffers;
 
   /// The run's Liberty file for its default corner (the `LIB` entry whose
   /// pattern matches `DEFAULT_CORNER`, first file), resolved and contained
@@ -430,6 +439,7 @@ abstract final class PdkCellModels {
       liberty: lib?.files.isEmpty ?? true ? null : lib!.files.single,
       problem: lib == null ? PdkModelsProblem.notRecorded : lib.problem,
       detail: lib?.detail,
+      versionDiffers: lib != null && lib.files.isNotEmpty && !lib.sameVersion,
     );
 
     PdkCellModelResolution failed(
@@ -446,6 +456,7 @@ abstract final class PdkCellModels {
       liberty: libertyFields.liberty,
       libertyProblem: libertyFields.problem,
       libertyProblemDetail: libertyFields.detail,
+      libertyVersionDiffers: libertyFields.versionDiffers,
     );
 
     if (recordedModels.isEmpty) return failed(PdkModelsProblem.notRecorded);
@@ -465,6 +476,7 @@ abstract final class PdkCellModels {
       liberty: libertyFields.liberty,
       libertyProblem: libertyFields.problem,
       libertyProblemDetail: libertyFields.detail,
+      libertyVersionDiffers: libertyFields.versionDiffers,
     );
   }
 

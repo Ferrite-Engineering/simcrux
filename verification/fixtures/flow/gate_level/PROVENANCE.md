@@ -112,12 +112,18 @@ without any tool.
   `power_down_function`. Its `README.md` gives every truth table, sequence and
   the expected unmodellable list, derived by hand from the Liberty strings
   before the generator existed; `test/fixtures/liberty_models/tb_cells.v`
-  holds the same values as checks.
+  holds the same values as checks. Its "x and z" steps (an asynchronous input
+  at x or z, a clock or enable through x, a state-table input no row matches)
+  were added at review on 2026-12-30, derived by hand from the rules stated
+  there, and its "The PDK-model oracle's fixed sequences" section writes the
+  oracle's per-cell sequences by pin role.
 - **The per-cell oracles** (`test/static/liberty_cell_models_live_test.dart`)
   read each library's Liberty and its PDK models from the PDK's own tree
   (ciel layout under `PDK_ROOT` or `~/.ciel`), rename every generated module
   to `lcm_gen_<cell>` and compile it beside the PDK model:
   `iverilog -g2012 -s tb -DFUNCTIONAL -DUNIT_DELAY=#1 <PDK models> gen.v tb.v`.
+  The bench's sequences for a sequential cell come from that cell's Liberty
+  `ff`, `latch` and clock-gate pin attributes, never from either model.
   The Yosys oracle reads the Liberty without `-lib`
   (`read_liberty -ignore_miss_func -ignore_miss_dir -ignore_miss_data_latch`)
   and runs `equiv_make <cell> lcm_gen_<cell>`, `equiv_simple` and

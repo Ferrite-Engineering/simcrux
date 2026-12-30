@@ -4550,6 +4550,18 @@
   "@glsReasonModelsMissing": {
     "description": "Why a gate-level test did not run. PDK is process design kit. The menu path is spoken as written."
   },
+  "glsReasonSdfNeedsPdkModels": "Models generated from the Liberty have no timing arcs. Use the PDK's own models (models: pdk) for a delay-annotated simulation.",
+  "@glsReasonSdfNeedsPdkModels": {
+    "description": "Why a gate-level test did not run: generated cell models met a delay (SDF) file. Liberty is a file format name, never translated. 'models: pdk' is a configuration key and value, never translated."
+  },
+  "glsReasonLibertyNotRecorded": "The run records no Liberty file for its default corner, so no cell models could be generated.",
+  "@glsReasonLibertyNotRecorded": {
+    "description": "Why a gate-level test did not run with cell models generated from the Liberty file. Liberty is a file format name, never translated."
+  },
+  "glsReasonLibertyUnreadable": "The run's Liberty file could not be read, so no cell models could be generated.",
+  "@glsReasonLibertyUnreadable": {
+    "description": "Why a gate-level test did not run with cell models generated from the Liberty file. Liberty is a file format name, never translated."
+  },
   "glsReasonCellsUnmodelled": "The netlist uses cells that the models generated from the Liberty cannot simulate, so nothing was run.",
   "@glsReasonCellsUnmodelled": {
     "description": "Why a gate-level test did not run, when its cell models were generated from the Liberty file. Liberty is a file format name, never translated."

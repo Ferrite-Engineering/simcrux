@@ -13,6 +13,7 @@ import 'package:simcrux/domain/models/regression_request.dart';
 import 'package:simcrux/domain/models/test_result.dart';
 import 'package:simcrux/domain/models/test_spec.dart';
 import 'package:simcrux/services/flow/flow_metric_keys.dart';
+import 'package:simcrux/services/flow/gate_level/gls_export.dart';
 import 'package:simcrux/services/flow/gate_level/gls_outcome.dart';
 import 'package:simcrux/services/flow/gate_level/gls_result.dart';
 import 'package:simcrux/services/flow/gate_level/gls_run_info.dart';
@@ -1086,6 +1087,140 @@ endmodule
       final b = await plan(absent, <TestSpec>[macTest()], options: liberty);
       expect(b.plans.single.skip, GlsNotRunReason.modelsMissing);
       expect(b.plans.single.skipDetail, 'gone.lib');
+    });
+
+    /// The one result of scheduling [set]'s plans.
+    Future<TestResult> runOnly(
+      GlsRunInfo info,
+      GlsPlanSet set,
+      GlsOptions options,
+    ) async {
+      final scheduler = GlsScheduler(
+        inner: _FakeInner((_) => _ok()),
+        plans: set.plans,
+        info: info,
+        options: options,
+      );
+      final results = <TestResult>[];
+      await for (final e in scheduler.submit(
+        RegressionRequest(
+          runId: 'gls-run',
+          tests: <TestSpec>[for (final one in set.plans) one.submitSpec],
+        ),
+      )) {
+        if (e is TestFinished) results.add(e.result);
+      }
+      return results.single;
+    }
+
+    /// The `--json` entry of [result].
+    Map<String, Object?> jsonOf(TestResult result) =>
+        (glsJson(
+                      <GlsResultView>[GlsResultView.of(result)!],
+                      runDir: run,
+                      exitCode: 2,
+                      exitLabel: 'not_run',
+                      note: kGlsFindingsNote,
+                    )['tests']!
+                    as List<Object?>)
+                .single!
+            as Map<String, Object?>;
+
+    test('generated models with a delay file carry the closed detail '
+        'sdf_needs_pdk_models in the metrics, the view and --json', () async {
+      final info = await libertyRun('  INV u0 (.A(a[0]), .Y(n0));');
+      final options = GlsOptions(
+        models: GlsModelSource.liberty,
+        delayFile: p.join(run, 'any.sdf'),
+      );
+      final set = await plan(info, <TestSpec>[macTest()], options: options);
+      final result = await runOnly(info, set, options);
+      expect(
+        result.metrics[GlsMetricKeys.reasonDetail],
+        'sdf_needs_pdk_models',
+      );
+      final view = GlsResultView.of(result)!;
+      expect(view.reason, GlsNotRunReason.modelsMissing);
+      expect(view.reasonDetail, GlsReasonDetail.sdfNeedsPdkModels);
+      expect(jsonOf(result)['reason_detail'], 'sdf_needs_pdk_models');
+    });
+
+    test('a run with no Liberty for its corner carries '
+        'liberty_not_recorded', () async {
+      final info = await libertyRun('', recordLib: false);
+      final set = await plan(info, <TestSpec>[macTest()], options: liberty);
+      final result = await runOnly(info, set, liberty);
+      expect(
+        GlsResultView.of(result)!.reasonDetail,
+        GlsReasonDetail.libertyNotRecorded,
+      );
+      expect(jsonOf(result)['reason_detail'], 'liberty_not_recorded');
+    });
+
+    test('a Liberty that does not parse is models_missing with '
+        'liberty_unreadable', () async {
+      final info = await libertyRun('  INV u0 (.A(a[0]), .Y(n0));');
+      File(info.models.liberty!).writeAsStringSync('library (broken) { cell (');
+      final set = await plan(info, <TestSpec>[macTest()], options: liberty);
+      expect(set.plans.single.skip, GlsNotRunReason.modelsMissing);
+      expect(set.plans.single.skipDetail, 'liberty_unreadable');
+      final result = await runOnly(info, set, liberty);
+      expect(
+        GlsResultView.of(result)!.reasonDetail,
+        GlsReasonDetail.libertyUnreadable,
+      );
+      expect(jsonOf(result)['reason_detail'], 'liberty_unreadable');
+    });
+
+    test('a Liberty that is not here names the file in the message but '
+        'carries no closed detail', () async {
+      final info = await libertyRun(
+        '',
+        libName: 'gone.lib',
+        copyLib: false,
+      );
+      final set = await plan(info, <TestSpec>[macTest()], options: liberty);
+      final result = await runOnly(info, set, liberty);
+      expect(result.metrics.containsKey(GlsMetricKeys.reasonDetail), isFalse);
+      expect(GlsResultView.of(result)!.reasonDetail, isNull);
+      expect(jsonOf(result).containsKey('reason_detail'), isFalse);
+      expect(result.failureMessage, 'did not run: models_missing (gone.lib)');
+    });
+
+    test("the version warning of generated models is the Liberty's, not "
+        "the PDK models'", () async {
+      // The run records the versioned PDK; the Liberty is found only under
+      // the enabled PDK of the manager root, a different version.
+      final info = await libertyRun('  INV u0 (.A(a[0]), .Y(n0));');
+      final enabledLib = p.join(
+        tmp.path,
+        '.ciel',
+        'sky130A',
+        'libs.ref',
+        'lcm',
+        'lib',
+        'cells.lib',
+      );
+      Directory(p.dirname(enabledLib)).createSync(recursive: true);
+      File(info.models.liberty!).renameSync(enabledLib);
+      final moved = (await GlsRunInfo.read(
+        runRoot: run,
+        home: tmp.path,
+        flowRunId: 'flow-run-1',
+      )).info!;
+      expect(
+        File(moved.models.liberty!).resolveSymbolicLinksSync(),
+        File(enabledLib).resolveSymbolicLinksSync(),
+      );
+      expect(moved.models.libertyVersionDiffers, isTrue);
+      expect(moved.models.warnings, isEmpty, reason: 'PDK models found');
+      final set = await plan(moved, <TestSpec>[macTest()], options: liberty);
+      final result = await runOnly(moved, set, liberty);
+      expect(result.metrics[GlsMetricKeys.versionDiffers], 'true');
+      // The same run with the PDK models: those are the recorded version.
+      final pdkSet = await plan(moved, <TestSpec>[macTest()]);
+      final pdkResult = await runOnly(moved, pdkSet, const GlsOptions());
+      expect(pdkResult.metrics[GlsMetricKeys.versionDiffers], 'false');
     });
 
     test('the result records where its models came from, and the banner '

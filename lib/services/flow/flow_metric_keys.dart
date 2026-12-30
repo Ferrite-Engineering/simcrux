@@ -79,6 +79,11 @@ abstract final class GlsMetricKeys {
   /// Why the test did not run (`GlsNotRunReason` wire name), when it did not.
   static const String reason = 'flow.gls.reason';
 
+  /// The closed `GlsReasonDetail` token of a `models_missing` result whose
+  /// cause is not a missing PDK file (`sdf_needs_pdk_models`,
+  /// `liberty_not_recorded`, `liberty_unreadable`). Absent otherwise.
+  static const String reasonDetail = 'flow.gls.reason_detail';
+
   /// `nl` or `pnl`.
   static const String netlist = 'flow.gls.netlist';
 

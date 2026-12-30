@@ -85,7 +85,7 @@ List<GlsNote> glsNoteLines(
     if (view.outcome == GlsOutcome.xOnly)
       (text: l10n.glsOutcomeXOnlyTooltip, title: false),
     if (notRun && view.reason != null)
-      (text: GlsLabels.reason(l10n, view.reason!), title: false),
+      (text: GlsLabels.reasonOf(l10n, view), title: false),
     if (view.unmodelledCells != null)
       (text: l10n.glsNoteUnmodelledCells(view.unmodelledCells!), title: false),
     if (view.bannered)

@@ -305,12 +305,14 @@ abstract final class GlsPlanner {
     final delayFile = options.delayFile;
     if (generated) {
       // Generated models have no timing arcs for a delay file to annotate.
-      if (delayFile != null) return missing(kSdfNeedsPdkModels);
+      if (delayFile != null) {
+        return missing(GlsReasonDetail.sdfNeedsPdkModels.wireName);
+      }
       if (models.liberty == null) {
         return missing(
           models.libertyProblem == PdkModelsProblem.notRecorded ||
                   models.libertyProblemDetail == null
-              ? kLibertyNotRecorded
+              ? GlsReasonDetail.libertyNotRecorded.wireName
               : models.libertyProblemDetail,
         );
       }
@@ -389,18 +391,6 @@ abstract final class GlsPlanner {
     return GlsPlanSet(plans: plans, info: info);
   }
 
-  /// The [GlsPlan.skipDetail] of [GlsNotRunReason.modelsMissing] when
-  /// generated models meet a delay file.
-  static const String kSdfNeedsPdkModels = 'sdf_needs_pdk_models';
-
-  /// The [GlsPlan.skipDetail] of [GlsNotRunReason.modelsMissing] when the run
-  /// records no Liberty for its default corner.
-  static const String kLibertyNotRecorded = 'liberty_not_recorded';
-
-  /// The [GlsPlan.skipDetail] of [GlsNotRunReason.modelsMissing] when the
-  /// run's Liberty does not parse.
-  static const String kLibertyUnreadable = 'liberty_unreadable';
-
   /// [cells] as the result names them: `<cell> <reason>` for up to ten, then
   /// `and <n> more`.
   static String formatUnmodelledCells(List<LibertyUnmodelledCell> cells) {
@@ -434,9 +424,15 @@ abstract final class GlsPlanner {
         physicalCells: physicalCells,
       );
     } on LibertyParseException {
-      return (problem: kLibertyUnreadable, unmodelled: null);
+      return (
+        problem: GlsReasonDetail.libertyUnreadable.wireName,
+        unmodelled: null,
+      );
     } on FileSystemException {
-      return (problem: kLibertyUnreadable, unmodelled: null);
+      return (
+        problem: GlsReasonDetail.libertyUnreadable.wireName,
+        unmodelled: null,
+      );
     }
     await File(out).writeAsString(set.text);
     final GlsNetlistCells? cells;
@@ -1331,8 +1327,14 @@ class GlsScheduler implements JobScheduler {
         GlsMetricKeys.modelsLiberty: p.basename(models.liberty!),
       if (reason == GlsNotRunReason.cellsUnmodelled && plan.skipDetail != null)
         GlsMetricKeys.unmodelledCells: plan.skipDetail!,
-      GlsMetricKeys.versionDiffers:
-          '${models.warnings.contains(PdkModelsWarning.versionDiffers)}',
+      // The version of the files actually simulated: the Liberty's for
+      // generated models, the model files' otherwise.
+      GlsMetricKeys.versionDiffers: options.models == GlsModelSource.liberty
+          ? '${models.libertyVersionDiffers}'
+          : '${models.warnings.contains(PdkModelsWarning.versionDiffers)}',
+      if (reason == GlsNotRunReason.modelsMissing &&
+          GlsReasonDetail.fromWireName(plan.skipDetail) != null)
+        GlsMetricKeys.reasonDetail: plan.skipDetail!,
       GlsMetricKeys.rtlTest: plan.original.id,
       if (plan.clock != null) GlsMetricKeys.clock: plan.clock!,
       if (plan.scope != null) GlsMetricKeys.scope: plan.scope!,

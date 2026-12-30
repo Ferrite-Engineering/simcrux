@@ -45,6 +45,27 @@ abstract final class GlsLabels {
     GlsNotRunReason.cancelled => l10n.glsReasonCancelled,
   };
 
+  /// The sentence for why [view]'s test did not run: its
+  /// [GlsResultView.reasonDetail]'s own sentence where it has one (a
+  /// `models_missing` that no PDK root setting would fix), else [reason]'s.
+  /// Empty when the view gives no reason.
+  static String reasonOf(L10N l10n, GlsResultView view) {
+    final detail = view.reasonDetail;
+    if (view.reason == GlsNotRunReason.modelsMissing && detail != null) {
+      return reasonDetail(l10n, detail);
+    }
+    final r = view.reason;
+    return r == null ? '' : reason(l10n, r);
+  }
+
+  /// The sentence for a closed `models_missing` detail.
+  static String reasonDetail(L10N l10n, GlsReasonDetail detail) =>
+      switch (detail) {
+        GlsReasonDetail.sdfNeedsPdkModels => l10n.glsReasonSdfNeedsPdkModels,
+        GlsReasonDetail.libertyNotRecorded => l10n.glsReasonLibertyNotRecorded,
+        GlsReasonDetail.libertyUnreadable => l10n.glsReasonLibertyUnreadable,
+      };
+
   /// Both counts, always: "2 real differences, 12 X-asymmetries".
   static String counts(L10N l10n, GlsResultView view) => l10n.glsCountsJoined(
     l10n.glsRealDifferences(view.realDiffs ?? 0),
@@ -65,10 +86,7 @@ abstract final class GlsLabels {
   /// the outcome and both counts (or the reason it did not run).
   static String spoken(L10N l10n, GlsResultView view, String test) {
     if (view.outcome == GlsOutcome.notRun) {
-      return l10n.glsRowSpokenNotRun(
-        test,
-        view.reason == null ? '' : reason(l10n, view.reason!),
-      );
+      return l10n.glsRowSpokenNotRun(test, reasonOf(l10n, view));
     }
     return l10n.glsRowSpoken(
       test,

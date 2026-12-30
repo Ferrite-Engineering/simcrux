@@ -23,6 +23,7 @@ class GlsResultView {
     required this.simulator,
     required this.strictX,
     this.reason,
+    this.reasonDetail,
     this.realDiffs,
     this.xDiffs,
     this.firstDiffPs,
@@ -66,6 +67,9 @@ class GlsResultView {
       testId: result.testId,
       outcome: outcome,
       reason: GlsNotRunReason.fromWireName(m[GlsMetricKeys.reason]),
+      reasonDetail: GlsReasonDetail.fromWireName(
+        m[GlsMetricKeys.reasonDetail],
+      ),
       netlist: m[GlsMetricKeys.netlist] ?? 'nl',
       delays: m[GlsMetricKeys.delays] ?? 'functional',
       simulator: m[GlsMetricKeys.simulator] ?? 'icarus',
@@ -99,6 +103,10 @@ class GlsResultView {
 
   /// Why it did not run, when it did not.
   final GlsNotRunReason? reason;
+
+  /// The closed detail of a [GlsNotRunReason.modelsMissing] result whose
+  /// cause is not a missing PDK file, when it has one.
+  final GlsReasonDetail? reasonDetail;
 
   /// `nl` or `pnl`.
   final String netlist;

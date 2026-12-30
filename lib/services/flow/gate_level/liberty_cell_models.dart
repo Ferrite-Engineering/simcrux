@@ -997,6 +997,13 @@ final class _CellWriter {
       for (final v in outExpr.variables)
         if (!table.inputs.contains(v) && !table.nodes.contains(v)) v,
     ];
+    // A flagged clock-gate pin the table and the output never read cannot be
+    // checked against the type: the cell is reported, never a crash.
+    for (final pin in <String?>[clock, enable, testPin]) {
+      if (pin != null && !vars.contains(pin)) {
+        throw _Unmodellable(LibertyUnmodelledReason.statetableDisagrees, pin);
+      }
+    }
     final nIn = vars.length;
     final nNodes = table.nodes.length;
     bool out(Map<String, bool> values) {

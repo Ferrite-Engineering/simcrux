@@ -124,6 +124,34 @@ enum GlsNotRunReason {
   }
 }
 
+/// The closed detail of a [GlsNotRunReason.modelsMissing] result whose cause
+/// is not a missing PDK file, so the remedy said is the right one. Wire names
+/// are tokens: never translated.
+enum GlsReasonDetail {
+  /// Models generated from the Liberty met a delay file: they have no timing
+  /// arcs to annotate.
+  sdfNeedsPdkModels('sdf_needs_pdk_models'),
+
+  /// The run records no Liberty file for its default corner.
+  libertyNotRecorded('liberty_not_recorded'),
+
+  /// The run's Liberty file does not parse.
+  libertyUnreadable('liberty_unreadable');
+
+  const GlsReasonDetail(this.wireName);
+
+  /// The token in metrics, JSON and the CLI text.
+  final String wireName;
+
+  /// The detail [wireName] names, or null (a file name, or nothing).
+  static GlsReasonDetail? fromWireName(String? wireName) {
+    for (final value in values) {
+      if (value.wireName == wireName) return value;
+    }
+    return null;
+  }
+}
+
 /// The simulator gate-level simulation uses for a test whose RTL runs under
 /// [rtlSimulatorId], or null when gate level does not apply to it.
 ///

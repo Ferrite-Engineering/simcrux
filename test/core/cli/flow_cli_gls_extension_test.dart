@@ -188,10 +188,20 @@ suites:
       final t = (json['tests'] as List).single as Map<String, dynamic>;
       expect(t['outcome'], 'not_run');
       expect(t['reason'], 'models_missing');
+      expect(t['reason_detail'], 'liberty_not_recorded');
       expect(t['models'], 'liberty');
       expect(r.inner.submitted, isEmpty);
     },
   );
+
+  test('the text line names the closed detail beside models_missing', () async {
+    final r = await gls(null, <String>['--models', 'liberty']);
+    expect(r.code, 2);
+    expect(
+      r.out,
+      contains('gls/mac/plain: not_run (models_missing: liberty_not_recorded)'),
+    );
+  });
 
   test('with two LibreLane entries and no --entry, the run takes the gls: '
       'block of the entry whose runs/ holds it (simcrux#69)', () async {

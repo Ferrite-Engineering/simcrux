@@ -30,6 +30,7 @@ Map<String, Object?> glsJson(
         'rtl_test': ?v.rtlTest,
         'outcome': v.outcome.wireName,
         'reason': ?v.reason?.wireName,
+        'reason_detail': ?v.reasonDetail?.wireName,
         'real_diffs': v.realDiffs,
         'x_diffs': v.xDiffs,
         'first_diff_ps': v.firstDiffPs,

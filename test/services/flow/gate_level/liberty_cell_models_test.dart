@@ -264,6 +264,48 @@ void main() {
       expect(again.text, set.text);
     });
 
+    test('a clock gate whose flagged test pin the table and the output never '
+        'read is reported by name, and the library still generates', () {
+      // TE carries clock_gate_test_pin but is in neither the table's inputs
+      // nor GCLK's state_function, so the type check has no value for it.
+      const text = '''
+library (stray_pin) {
+  cell (ICG_STRAY) {
+    clock_gating_integrated_cell : "latch_posedge_precontrol" ;
+    statetable ("CLK GATE", "M0") {
+      table : "L L : - : L, L H : - : H, H - : - : N" ;
+    }
+    pin (CLK) { direction : input ; clock_gate_clock_pin : true ; }
+    pin (GATE) { direction : input ; clock_gate_enable_pin : true ; }
+    pin (TE) { direction : input ; clock_gate_test_pin : true ; }
+    pin (GCLK) {
+      direction : output ;
+      clock_gate_out_pin : true ;
+      state_function : "CLK M0" ;
+    }
+    pin (M0) { direction : internal ; internal_node : M0 ; }
+  }
+  cell (BUF) {
+    pin (A) { direction : input ; }
+    pin (Y) { direction : output ; function : "A" ; }
+  }
+}
+''';
+      final stray = LibertyCellModels.generate(
+        LibertyParser.parseString(text, path: 'stray.lib'),
+      );
+      expect(stray.unmodelled, <LibertyUnmodelledCell>[
+        const LibertyUnmodelledCell(
+          'ICG_STRAY',
+          LibertyUnmodelledReason.statetableDisagrees,
+          line: 2,
+          detail: 'TE',
+        ),
+      ]);
+      expect(stray.modelled, <String>['BUF']);
+      expect(stray.text, isNot(contains('module ICG_STRAY')));
+    });
+
     test('another power define is the one the ports sit under', () {
       final other = LibertyCellModels.generate(
         LibertyParser.parseFile(_fixture),

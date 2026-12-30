@@ -953,11 +953,12 @@ class FlowCli {
         }
       }
       for (final v in views) {
+        final detail = v.unmodelledCells ?? v.reasonDetail?.wireName;
         final reason = v.reason == null
             ? ''
-            : v.unmodelledCells == null
+            : detail == null
             ? ' (${v.reason!.wireName})'
-            : ' (${v.reason!.wireName}: ${v.unmodelledCells})';
+            : ' (${v.reason!.wireName}: $detail)';
         final counts = v.outcome == GlsOutcome.notRun
             ? ''
             : '  real ${v.realDiffs ?? 0}, x-asymmetry ${v.xDiffs ?? 0}';

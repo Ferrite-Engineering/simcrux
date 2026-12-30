@@ -239,7 +239,10 @@ x-asymmetry bit count, the power-aware netlist behaves as with the PDK
 models, and every per-cell check below passes for the family's library.
 gf180mcuD and ihp-sg13g2 stay bannered whatever their numbers: only the adder
 exists for them, and Icarus cannot judge it. Verilator is recorded, never
-gated.
+gated. sky130A is measured on the gate-level cases below and the per-cell
+checks for sky130_fd_sc_hd: no unmodellable cell, the Yosys proof of every
+combinational cell, and the PDK-model oracle, whose fixed sequences decide
+the sequential cells (design §7.1 step 2).
 
 ### Per cell, every cell of three libraries
 
@@ -251,7 +254,18 @@ sky130_fd_sc_hd (tt_025C_1v80, 428 cells), gf180mcu_fd_sc_mcu7t5v0
 |---|---|---|---|
 | Cells that cannot be modelled | none | none | none |
 | Combinational cells proved equal to Yosys `read_liberty` (`equiv_make`, `equiv_simple`, `equiv_status -assert`; three-state cells excluded) | all | all | all |
-| Every cell with an output against the PDK model (`-DFUNCTIONAL`) under Icarus: every input combination (combinational, up to ten inputs), then 1,200 single-input changes, outputs equal with x and z after each | 0 differences | 0 differences | 0 differences |
+| Every cell with storage or a state table through the fixed sequences of `test/fixtures/liberty_models/README.md` ("The PDK-model oracle's fixed sequences": capture and hold for every data value, each asynchronous input alone from each state, both released in each order, a release with the clock active, every enable and test value of a clock gate), then every single-pin flip from every input combination, against the PDK model (`-DFUNCTIONAL`) under Icarus, outputs equal with x and z after each step | 69 cells, 0 differences | 54 cells, 0 differences | 16 cells, 0 differences |
+| Every cell with an output against the PDK model: every input combination (combinational, up to ten inputs), then 1,200 single-input changes of a seeded pseudo-random walk | 0 differences | 0 differences | 0 differences |
+
+The fixed sequences replaced, on 2026-12-30 at review, an oracle that gave
+every sequential cell only the random walk, which neither guaranteed nor
+measured that the named transitions were hit. A cell whose pin roles cannot be
+read from its Liberty, or whose sequence does not finish, fails the test; none
+does. The fixed sequences catch a release of clear or preset while the clock
+is high that captures (a deliberate fault: the capture test reduced to "the
+clock is 1") on all three libraries, at the steps that release with the clock
+active. The PDK oracle drives no x or z; the x and z behaviour is the fixture
+README's "x and z" steps, derived by hand and run by `tb_cells.v`.
 
 The clock gates Yosys skips (`dlclkp`, `sdlclkp`, `icgtn`, `icgtp`, `lgcp`,
 `slgcp`) are written from their level-sensitive state tables, each checked

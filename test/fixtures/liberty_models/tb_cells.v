@@ -101,6 +101,14 @@ module tb;
     clk = 0; #1; check("DFF 3 fall", q_dff, 1'b1);
     clk = 1; #1; check("DFF 4 rise", q_dff, 1'b0);
     d = 1; clk = 0; #1; check("DFF 5 fall", q_dff, 1'b0);
+    // DFF: a clock through x (README "x and z").
+    clk = 1'bx; #1; check("DFF 6 0-x Q!=D", q_dff, 1'bx);
+    clk = 1; #1; check("DFF 7 x-1 Q!=D", q_dff, 1'bx);
+    clk = 0; #1; clk = 1; #1; check("DFF 8 clean edge", q_dff, 1'b1);
+    clk = 0; #1; clk = 1'bx; #1; check("DFF 9 0-x Q==D", q_dff, 1'b1);
+    clk = 1; #1; check("DFF 9 x-1 Q==D", q_dff, 1'b1);
+    d = 0; #1; clk = 1'bx; #1; check("DFF 10 1-x", q_dff, 1'b1);
+    clk = 0; #1; check("DFF 10 x-0", q_dff, 1'b1);
 
     // DFFN: capture on the falling edge only.
     clkn = 1; dn = 1; #1; clkn = 0; #1; check("DFFN 1", q_dffn, 1'b1);
@@ -135,6 +143,20 @@ module tb;
     rn = 0; #1; check("DFFRS 10 clear", q_rs, 1'b0);
     rn = 1; #1; check("DFFRS 10 release high", q_rs, 1'b0);
     rs_clk = 0; #1; rs_clk = 1; #1; check("DFFRS 10 next edge", q_rs, 1'b1);
+    // DFFRS: an asynchronous input at x or z (README "x and z").
+    rs_clk = 0; #1;
+    rn = 1'bx; #1; check("DFFRS 11 clear x Q", q_rs, 1'bx);
+    check("DFFRS 11 clear x QN", qn_rs, 1'bx);
+    rn = 1; #1; check("DFFRS 12 release Q", q_rs, 1'bx);
+    check("DFFRS 12 release QN", qn_rs, 1'bx);
+    rs_d = 0; #1; rs_clk = 1; #1; check("DFFRS 13 capture Q", q_rs, 1'b0);
+    check("DFFRS 13 capture QN", qn_rs, 1'b1);
+    rs_clk = 0; #1;
+    sn = 1'bz; #1; check("DFFRS 14 preset z Q", q_rs, 1'bx);
+    check("DFFRS 14 preset z QN", qn_rs, 1'bx);
+    sn = 1; #1; check("DFFRS 14 release Q", q_rs, 1'bx);
+    rs_d = 1; #1; rs_clk = 1; #1; check("DFFRS 15 capture Q", q_rs, 1'b1);
+    check("DFFRS 15 capture QN", qn_rs, 1'b0);
 
     // LATCH: transparent while G is 1.
     g = 1; ld = 1; #1; check("LATCH 1 open d1", q_latch, 1'b1);
@@ -143,6 +165,12 @@ module tb;
     g = 0; #1; check("LATCH 2 close", q_latch, 1'b1);
     ld = 0; #1; check("LATCH 2 closed d0", q_latch, 1'b1);
     g = 1; #1; check("LATCH 3 open", q_latch, 1'b0);
+    // LATCH: an enable at x (README "x and z").
+    g = 0; #1; ld = 1; #1; check("LATCH 4 closed", q_latch, 1'b0);
+    g = 1'bx; #1; check("LATCH 4 enable x Q!=D", q_latch, 1'bx);
+    g = 0; #1; check("LATCH 5 closed on x", q_latch, 1'bx);
+    g = 1; #1; check("LATCH 5 open", q_latch, 1'b1);
+    g = 0; #1; g = 1'bx; #1; check("LATCH 6 enable x Q==D", q_latch, 1'b1);
 
     // ICG: latch_posedge.
     ck = 0; gate = 0; #1; check("ICG 1 low", gclk, 1'b0);
@@ -152,6 +180,11 @@ module tb;
     gate = 0; #1; check("ICG 3 closed", gclk, 1'b1);
     ck = 0; #1; check("ICG 4 low", gclk, 1'b0);
     ck = 1; #1; check("ICG 4 gated", gclk, 1'b0);
+    // ICG: an input no table row matches (README "x and z").
+    ck = 0; #1; gate = 1'bx; #1; check("ICG 5 gate x low", gclk, 1'b0);
+    ck = 1; #1; check("ICG 6 gate x high", gclk, 1'bx);
+    ck = 0; #1; gate = 1; #1; check("ICG 7 low", gclk, 1'b0);
+    ck = 1; #1; check("ICG 7 passes", gclk, 1'b1);
 
     if (fails == 0) $display("PASS");
     else $display("FAILED %0d", fails);

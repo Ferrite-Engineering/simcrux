@@ -341,6 +341,59 @@ void main() {
       expect(lines.where((l) => l.startsWith('Compared on')), isEmpty);
     });
 
+    // Each closed models_missing detail has its own remedy; the PDK-root
+    // sentence is for a model file that was not found, and only that.
+    for (final (token, sentence) in <(String, String Function(L10N))>[
+      (
+        'sdf_needs_pdk_models',
+        (l) => l.glsReasonSdfNeedsPdkModels,
+      ),
+      (
+        'liberty_not_recorded',
+        (l) => l.glsReasonLibertyNotRecorded,
+      ),
+      (
+        'liberty_unreadable',
+        (l) => l.glsReasonLibertyUnreadable,
+      ),
+    ]) {
+      test('models_missing with $token says its own remedy, never the PDK '
+          'root', () {
+        final v = view(
+          _metrics(
+            'not_run',
+            reason: 'models_missing',
+            extra: {
+              GlsMetricKeys.reasonDetail: token,
+              GlsMetricKeys.models: 'liberty',
+            },
+          ),
+        );
+        final lines = glsNoteLines(en(), v).map((l) => l.text).toList();
+        expect(lines[1], sentence(en()));
+        expect(lines, isNot(contains(en().glsReasonModelsMissing)));
+        expect(
+          GlsLabels.spoken(en(), v, 'alu'),
+          contains(sentence(en())),
+        );
+      });
+    }
+
+    test('models_missing without a closed detail (a file not found) keeps '
+        'the PDK-root sentence', () {
+      final lines = glsNoteLines(
+        en(),
+        view(
+          _metrics(
+            'not_run',
+            reason: 'models_missing',
+            extra: {GlsMetricKeys.reasonDetail: 'gone.lib'},
+          ),
+        ),
+      ).map((l) => l.text).toList();
+      expect(lines[1], en().glsReasonModelsMissing);
+    });
+
     test('a PDK that is not yet measured carries the banner, and a version '
         'that differs carries the warning', () {
       final lines = glsNoteLines(
@@ -453,6 +506,21 @@ void main() {
       expect(text, isNotEmpty);
       expect(text, isNot(reason.wireName), reason: reason.name);
       expect(text, isNot(contains('_')), reason: reason.name);
+    }
+  });
+
+  test('every models_missing detail has its own sentence in every locale, '
+      'none the PDK-root one', () {
+    for (final locale in L10N.supportedLocales) {
+      final l10n = lookupL10N(locale);
+      final seen = <String>{};
+      for (final detail in GlsReasonDetail.values) {
+        final text = GlsLabels.reasonDetail(l10n, detail);
+        expect(text, isNotEmpty, reason: '$locale ${detail.name}');
+        expect(text, isNot(contains(detail.wireName)));
+        expect(text, isNot(l10n.glsReasonModelsMissing));
+        expect(seen.add(text), isTrue, reason: '$locale ${detail.name}');
+      }
     }
   });
 }
