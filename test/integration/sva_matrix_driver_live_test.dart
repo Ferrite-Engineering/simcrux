@@ -27,11 +27,13 @@ import 'package:simcrux/domain/enums/test_status.dart';
 import 'package:simcrux/domain/interfaces/simulator_driver.dart';
 import 'package:simcrux/domain/models/formal_config.dart';
 import 'package:simcrux/domain/models/formal_result_summary.dart';
+import 'package:simcrux/domain/models/formal_toolchain_report.dart';
 import 'package:simcrux/domain/models/simulator_binary_config.dart';
 import 'package:simcrux/domain/models/test_spec.dart';
 import 'package:simcrux/services/simulator/sby_driver.dart';
 
 import '../support/formal_fixture_checks.dart';
+import '../support/yosys_slang_staging.dart';
 
 bool get _required => Platform.environment['FORMAL_LIVE_REQUIRED'] == '1';
 
@@ -66,15 +68,10 @@ void main() {
         return;
       }
       final yosys = p.join(p.dirname(sby), 'yosys');
-      if (Process.runSync(yosys, [
-            '-Q',
-            '-q',
-            '-p',
-            'plugin -i slang',
-          ]).exitCode !=
-          0) {
+      final slang = await slangSourceOf(yosys);
+      if (slang == null) {
         if (_required) fail('FORMAL_LIVE_REQUIRED=1 and no yosys-slang');
-        markTestSkipped('this build has no yosys-slang plugin');
+        markTestSkipped('this build has no yosys-slang frontend');
         return;
       }
       final expected = readJsonObject(
@@ -97,7 +94,8 @@ void main() {
           File(p.join(dir.path, 'probe.sv')).writeAsStringSync(text);
           final read = fe == 'builtin'
               ? 'read_verilog -formal -sv probe.sv'
-              : 'plugin -i slang\nread_slang probe.sv --top m';
+              : '${slang == SlangSource.builtIn ? '' : 'plugin -i slang\n'}'
+                    'read_slang probe.sv --top m';
           File(p.join(dir.path, 'probe.sby')).writeAsStringSync(
             '[options]\nmode ${cover ? 'cover' : 'bmc'}\ndepth 2\n\n'
             '[engines]\nsmtbmc yices\n\n[script]\n$read\nprep -top m\n\n'

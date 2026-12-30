@@ -284,6 +284,31 @@ void main() {
     expect(find.text(l10n.settingsFormalToolsOptionalMissing), findsNothing);
   });
 
+  testWidgets('a Yosys with read_slang built in says so', (tester) async {
+    await pump(
+      tester,
+      answers: {
+        ..._everyToolAnswers()..remove('yosys -q -m slang -p help read_slang'),
+        'yosys -Q -T -p help read_slang': (
+          exitCode: 0,
+          lines: ['read_slang [options] [filenames]'],
+        ),
+      },
+      platform: RiscvHostPlatform.linux,
+    );
+    await tester.tap(find.byKey(const ValueKey('formalToolsCheck')));
+    await tester.pumpAndSettle();
+    final l10n = l10nOf(tester);
+    expect(
+      find.text(l10n.settingsFormalToolsSlangBuiltIn('yosys-slang')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.settingsFormalToolsMissing('yosys-slang')),
+      findsNothing,
+    );
+  });
+
   for (final locale in const [
     Locale('zh', 'CN'),
     Locale('zh'),

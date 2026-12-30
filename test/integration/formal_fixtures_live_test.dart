@@ -25,8 +25,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:simcrux/domain/models/formal_toolchain_report.dart';
 
 import '../support/formal_fixture_checks.dart';
+import '../support/yosys_slang_staging.dart';
 
 bool get _required => Platform.environment['FORMAL_LIVE_REQUIRED'] == '1';
 
@@ -60,10 +62,6 @@ String? _tool(String tool) {
   final candidate = p.join(bin, tool);
   return File(candidate).existsSync() ? candidate : null;
 }
-
-/// Whether [yosys] can load the yosys-slang plugin.
-bool _hasSlang(String yosys) =>
-    Process.runSync(yosys, ['-Q', '-q', '-p', 'plugin -i slang']).exitCode == 0;
 
 String get _root => p.absolute(kFormalFixtureRoot);
 
@@ -104,6 +102,13 @@ void main() {
         caseDir,
         work,
         (f) => f.endsWith('.sv') || f.endsWith('.v') || f.endsWith('.sby'),
+      );
+      // A Yosys with read_slang built in errors on `plugin -i slang`: the
+      // scratch copy of the script runs without it; the committed one stays.
+      final yosysForSlang = _tool('yosys');
+      stageSbyFilesIn(
+        Directory(work),
+        yosysForSlang == null ? null : await slangSourceOf(yosysForSlang),
       );
       await Process.run(sby, ['-f', '$name.sby'], workingDirectory: work);
       final status = await Process.run(sby, [
@@ -158,8 +163,9 @@ void main() {
       _markToolMissing('yosys');
       return;
     }
-    if (!_hasSlang(yosys)) {
-      _markToolMissing('the yosys-slang plugin for $yosys');
+    final slang = await slangSourceOf(yosys);
+    if (slang == null) {
+      _markToolMissing('the yosys-slang frontend for $yosys');
       return;
     }
     final expected = readJsonObject(
@@ -176,7 +182,8 @@ void main() {
       for (final fe in kFormalSvaFrontends) {
         final read = fe == 'builtin'
             ? 'read_verilog -formal -sv $source'
-            : 'plugin -i slang; read_slang $source --top m';
+            : '${slang == SlangSource.builtIn ? '' : 'plugin -i slang; '}'
+                  'read_slang $source --top m';
         final cellsFile = File(cells);
         if (cellsFile.existsSync()) cellsFile.deleteSync();
         final result = await Process.run(yosys, [

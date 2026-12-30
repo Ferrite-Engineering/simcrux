@@ -3043,6 +3043,15 @@
       }
     }
   },
+  "settingsFormalToolsSlangBuiltIn": "{tool}: 내장",
+  "@settingsFormalToolsSlangBuiltIn": {
+    "description": "Formal tools report line for {tool} (a program name, never translated) when its frontend is built into Yosys and needs no plugin.",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
   "settingsFormalToolsMissing": "{tool}: 찾지 못함",
   "@settingsFormalToolsMissing": {
     "description": "Formal tools report line for {tool} (a program name, never translated) when it was not found.",

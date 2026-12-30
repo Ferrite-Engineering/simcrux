@@ -222,6 +222,9 @@ class _FormalToolchainCheckState extends ConsumerState<FormalToolchainCheck> {
 String formalToolLine(L10N l10n, FormalToolReport row) {
   final name = row.tool.binaryName;
   if (!row.found) return l10n.settingsFormalToolsMissing(name);
+  if (row.slangSource == SlangSource.builtIn) {
+    return l10n.settingsFormalToolsSlangBuiltIn(name);
+  }
   final version = row.version;
   if (row.tool == FormalTool.yosys && version != null) {
     final licenseError = row.verificLicenseError;

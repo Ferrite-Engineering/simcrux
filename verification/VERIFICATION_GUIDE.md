@@ -5097,7 +5097,9 @@ shortcut opens one copy. It reads no tab, so it is window-modal.
 **The probe** (`lib/services/formal/formal_toolchain_probe.dart`). Check
 formal tools in Settings > Engines > Formal tools reports, in words, `sby`,
 `eqy`, `yosys` (with whether it was built with Verific: `verific -cfg`
-succeeds only then), the yosys-slang plugin (whether Yosys loads it),
+succeeds only then), yosys-slang (`read_slang` built into Yosys, asked without `-m`
+first, else the `slang` plugin via `-m slang`; the live tests stage a copy of each
+`plugin -i slang` script without that line when it is built in),
 `yices-smt2`, `boolector`, `bitwuzla`, `z3`, `yosys-abc` and `rIC3`. It
 starts from the `sby` path set above it and looks for every other tool
 beside that `sby` first (an OSS CAD Suite keeps them in one `bin/`), then
