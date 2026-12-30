@@ -84,6 +84,16 @@ exits `2` from either executable: the desktop app does not open a window for
 it. A headless invocation of the desktop app (`--ci`, `--help`, the imports,
 `export-dashboard`) exits as soon as it finishes.
 
+From 2.1, on Windows and Linux, a desktop launch whose arguments are all
+project files (`.yaml`, `.yml`, `.crux-project`, `.simcrux-session` or
+`.simcrux-workspace`) opens them in the SimCrux window already running, which
+comes to the front, and exits `0` without a window of its own. A file opened
+from the file manager does the same. A launch with any option, with nothing to
+open, or naming a design directory or a missing file opens its own window as
+before. `--ci` runs, the imports and the standalone `simcrux` binary never hand
+anything to a running window, so CI jobs run side by side. The Open Core and Pro
+apps each keep their own window. macOS already opens files in the running app.
+
 ## Work folders {#work-folders}
 
 Each test runs in its own folder, `<scratch>/runs/<run_id>/<test>/`, in
