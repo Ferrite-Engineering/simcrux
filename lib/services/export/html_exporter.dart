@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:simcrux/domain/enums/test_status.dart';
 import 'package:simcrux/domain/models/dashboard_row.dart';
 import 'package:simcrux/domain/models/test_run.dart';
+import 'package:simcrux/services/export/formal_verdict_export_label.dart';
 import 'package:simcrux/services/export/html_report_shell.dart';
 import 'package:simcrux/services/export/result_exporter.dart';
 
@@ -17,7 +18,10 @@ import 'package:simcrux/services/export/result_exporter.dart';
 /// - Status filter chips (clickable) that hide/show rows in the
 ///   table via tiny inline JavaScript.
 /// - A sortable table (click any header to sort ascending /
-///   descending) with rows colored by status.
+///   descending) with rows colored by status, and a Verdict cell carrying a
+///   formal row's verdict in the results table's English words
+///   ([formalVerdictExportLabel]; empty for a simulation row), so a bounded
+///   pass never reads as a proof.
 /// - A simple substring search input.
 ///
 /// No CDN, no framework — only a few hundred lines of CSS + JS
@@ -52,6 +56,9 @@ class HtmlExporter implements ResultExporter {
           'name': row.testName,
           'simulator': row.simulatorId,
           'status': row.result.status.name,
+          // The formal verdict in the results table's English words; null
+          // for a simulation row.
+          'verdict': formalVerdictExportLabelOf(row),
           'runtime_ms': row.result.runtime.inMilliseconds,
           'started_at': row.result.startedAt.toUtc().toIso8601String(),
           'exit_code': row.result.exitCode,
@@ -89,6 +96,7 @@ class HtmlExporter implements ResultExporter {
   <thead>
     <tr>
       <th data-col="status">Status</th>
+      <th data-col="verdict">Verdict</th>
       <th data-col="suite">Suite</th>
       <th data-col="name">Test</th>
       <th data-col="simulator">Simulator</th>
@@ -130,6 +138,7 @@ class HtmlExporter implements ResultExporter {
       const fmsg = r.failure_message ? '<div class="failure">' + escapeHtml(r.failure_message) + '</div>' : '';
       return '<tr>'
         + '<td class="status"><span class="chip status-' + r.status + '">' + r.status + '</span></td>'
+        + '<td class="verdict">' + (r.verdict ? escapeHtml(r.verdict) : '') + '</td>'
         + '<td>' + escapeHtml(r.suite) + '</td>'
         + '<td>' + escapeHtml(r.name) + fmsg + '</td>'
         + '<td>' + escapeHtml(r.simulator) + '</td>'

@@ -3,12 +3,19 @@
 
 import 'package:simcrux/domain/models/dashboard_row.dart';
 import 'package:simcrux/domain/models/test_run.dart';
+import 'package:simcrux/services/export/formal_verdict_export_label.dart';
 import 'package:simcrux/services/export/result_exporter.dart';
 
 /// CSV exporter — one row per test, columns aligned with the
 /// dashboard table:
 ///
-/// `test_id,suite,test,simulator,status,runtime_ms,started_at,exit_code,failure_message`
+/// `test_id,suite,test,simulator,status,runtime_ms,started_at,exit_code,failure_message,verdict`
+///
+/// `verdict` is a formal row's verdict in the results table's English words
+/// ([formalVerdictExportLabel]): "Proved" for an unbounded proof, "Proved
+/// over 20 steps" for a bounded one, "Counterexample", "Inconclusive" and so
+/// on. It is empty for a simulation row. It is the last column so a script
+/// that reads the earlier columns by position keeps working.
 ///
 /// Excel and Numbers both parse the RFC 4180 dialect this exporter
 /// produces (CRLF line endings, double-quoted fields containing
@@ -39,6 +46,7 @@ class CsvExporter implements ResultExporter {
           'started_at',
           'exit_code',
           'failure_message',
+          'verdict',
         ]),
       );
     for (final row in rows) {
@@ -53,6 +61,7 @@ class CsvExporter implements ResultExporter {
           row.result.startedAt.toUtc().toIso8601String(),
           row.result.exitCode?.toString() ?? '',
           row.result.failureMessage ?? '',
+          formalVerdictExportLabelOf(row) ?? '',
         ]),
       );
     }
