@@ -181,6 +181,17 @@ void main() {
       );
     });
 
+    test('the Source header never carries an absolute machine path (#107)', () {
+      final sby = write('proj/formal/check.sby', _multiTask);
+      String header(String outDir) => SbyProjectImporter()
+          .importJobs(path: sby, outputDirectory: outDir)
+          .simcruxYaml
+          .split('\n')
+          .firstWhere((l) => l.startsWith('# Source:'));
+      expect(header(p.join(tmp.path, 'proj')), '# Source: formal/check.sby');
+      expect(header(p.join(tmp.path, 'other')), '# Source: check.sby');
+    });
+
     test("the detector keys on the parser's own pass marker", () {
       final sby = write('fifo.sby', _single);
       final yaml = SbyProjectImporter()

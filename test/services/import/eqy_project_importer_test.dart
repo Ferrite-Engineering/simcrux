@@ -68,6 +68,21 @@ void main() {
       expect(yaml, contains(p.normalize(file)));
     });
 
+    test('the Source header never carries an absolute machine path (#107)', () {
+      final file = copyCorpus('alu_pass');
+      final inside = Directory(p.join(tmp.path, 'formal'))..createSync();
+      final moved = File(p.join(inside.path, 'alu_pass.eqy'))
+        ..writeAsStringSync(File(file).readAsStringSync());
+      String header(String path, String outDir) => EqyProjectImporter()
+          .importFile(path: path, outputDirectory: outDir)
+          .simcruxYaml
+          .split('\n')
+          .firstWhere((l) => l.startsWith('# Source:'));
+      expect(header(moved.path, tmp.path), '# Source: formal/alu_pass.eqy');
+      final elsewhere = Directory(p.join(tmp.path, 'out'))..createSync();
+      expect(header(file, elsewhere.path), '# Source: alu_pass.eqy');
+    });
+
     test('--eqy-binary lands under defaults.formal', () {
       final yaml = EqyProjectImporter()
           .importFile(

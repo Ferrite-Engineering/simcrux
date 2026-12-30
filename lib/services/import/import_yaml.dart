@@ -1,11 +1,30 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:path/path.dart' as p;
 import 'package:simcrux/domain/models/eqy_outcome.dart';
 import 'package:simcrux/domain/models/sby_outcome.dart';
 
 // The YAML spelling helpers the formal importers share, so the general
 // `.sby` importer and the riscv-formal importer quote a value the same way.
+
+/// How the `# Source:` header of a generated project file names [source]:
+/// relative to [outputDirectory] (posix separators) when it lies inside it,
+/// else the file name alone, so the file meant to be committed never carries
+/// the author's absolute path. Both arguments are absolute and normalised.
+/// [context] defaults to the host's path style.
+String importSourceLabel(
+  String source,
+  String outputDirectory, {
+  p.Context? context,
+}) {
+  final c = context ?? p.context;
+  if (source == outputDirectory) return '.';
+  if (c.isWithin(outputDirectory, source)) {
+    return c.relative(source, from: outputDirectory).replaceAll(r'\', '/');
+  }
+  return c.basename(source);
+}
 
 /// [key] as a YAML map key: anything outside `[A-Za-z0-9_-]` becomes `_`,
 /// and an empty key becomes `imported`.
