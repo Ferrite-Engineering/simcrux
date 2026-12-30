@@ -93,8 +93,8 @@ whatever the table is currently filtered to. Exporting is open core.
 |---|---|---|
 | JUnit XML | `junit` | Every CI system's test-report format. Failed and timed-out tests are `<failure>` elements; `unknown` and canceled tests are `<error>` elements. |
 | JSON | `json` | Programmatic consumption; the full structured result set. |
-| CSV | `csv` | Spreadsheets and ad-hoc analysis. |
-| HTML | `html` | A single self-contained page with sortable columns, status filters and search: archive it or attach it to a build. |
+| CSV | `csv` | Spreadsheets and ad-hoc analysis. One row per test; the columns, in order: `test_id`, `suite`, `test`, `simulator`, `status`, `runtime_ms`, `started_at`, `exit_code`, `failure_message`, `verdict`. |
+| HTML | `html` | A single self-contained page with sortable columns (Status, Verdict, Suite, Test, Simulator, Runtime, Started), status filters and search: archive it or attach it to a build. |
 
 In the app, **Export Results…** asks for the format, then a location, suggesting
 `<run id>.<extension>` as the file name.
@@ -107,8 +107,23 @@ For the full read-only web dashboard instead of a single HTML file, see
     each failing test's failure message. Check both before publishing a report
     for a private design somewhere public.
 
-Every export carries, per test, a `failure_message` and, for a test whose work
-directory was kept (every failed, timed-out or unclassified test, and a passing
+A formal row (SymbiYosys, EQY or RISC-V formal) carries its verdict in CSV
+(the `verdict` column) and HTML (the Verdict column), in the words the results
+table's **Verdict** column uses: `Proved` for an unbounded proof,
+`Proved over 20 steps` for a bounded check of depth 20,
+`Proved over the configured bound` when the depth was not recorded,
+`Proved equivalent, all 4 partitions` for an EQY run, `Reached`
+and `Not reached` for a cover task, `Counterexample`, `Inconclusive` (an
+engine that gave up or ran out of its own time budget), `Did not run`, and
+`Passed, no properties checked` when nothing was checked. A bounded pass never
+reads as `Proved`, although its `status` is `pass` like a proof's. The verdict
+is written in English whatever language the app is set to, and is empty for a
+simulation row. The JSON export carries the stored verdict token instead, as
+`formal.verdict` (`riscv.formal.verdict` on a RISC-V formal row) in each test's
+`metrics`.
+
+Every export carries, per test, a `failure_message`. The JSON export and the
+web dashboard also carry, for a test whose work directory was kept (every failed, timed-out or unclassified test, and a passing
 test under `capture: always`), the paths of its captured output, `stdout_path`
 and `stderr_path` (`sim_stdout.log` and `sim_stderr.log` beside the dump in
 `<run root>/runs/<run id>/<test>/`), plus `waveform_path` when one was written.
