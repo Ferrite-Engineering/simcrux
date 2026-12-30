@@ -80,6 +80,23 @@ class SbyJob {
   /// The project file's directory, for property locations.
   final String? projectRoot;
 
+  /// This job with no spawn directory, for a replay whose `.sby` could not
+  /// be read: with a directory but no `[files]` map, a bare copy name would
+  /// be placed beside the `.sby`, a path that does not exist.
+  SbyJob withoutSpawnDirectory() => SbyJob(
+    taskDirectory: taskDirectory,
+    problem: problem,
+    validationProblems: validationProblems,
+    sbyFile: sbyFile,
+    task: task,
+    argv: argv,
+    demo: demo,
+    demoCaseDir: demoCaseDir,
+    projectRoot: projectRoot,
+    subject: subject,
+    unavailableMessage: unavailableMessage,
+  );
+
   /// How a failure message names the run (`task \`prove\``, `insn_add_ch0`).
   final String subject;
 
@@ -786,6 +803,7 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
     var exitCode = 0;
     SbyScript? script;
     SbyStatusSnapshot? database;
+    var terminalJob = job;
 
     if (caseDir == null) {
       controller.add(
@@ -825,7 +843,10 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
         depth: manifest.depth,
         files: project?.files ?? const <String, String>{},
       );
-      if (project == null) {
+      if (project == null) terminalJob = job.withoutSpawnDirectory();
+      // A track with no project root (the riscv-formal demo job) never
+      // normalises locations, so a `[files]` map could change nothing.
+      if (project == null && job.projectRoot != null) {
         controller.add(
           TestLogLine(
             line:
@@ -889,7 +910,7 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
     controller.add(
       await buildTerminalEvent(
         request: request,
-        job: job,
+        job: terminalJob,
         outcome: reader.outcome,
         live: live,
         database: database,

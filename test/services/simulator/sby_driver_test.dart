@@ -1051,6 +1051,16 @@ void main() {
         expect(failingLocation(done), 'handshake_imm.sv:45.15-45.38');
         expect(lines.any((l) => l.contains('[files]')), isTrue);
       });
+
+      test('an unreadable .sby keeps the task-local location, never a path '
+          'beside the .sby', () async {
+        File(ciSby).setLastModifiedSync(DateTime.now());
+        final chmod = Process.runSync('chmod', ['000', ciSby]);
+        expect(chmod.exitCode, 0);
+        addTearDown(() => Process.runSync('chmod', ['644', ciSby]));
+        final done = await replay(sby: ciSby);
+        expect(failingLocation(done), 'handshake_imm.sv:45.15-45.38');
+      });
     });
 
     test('a demo case name that is a path is refused', () async {
