@@ -69,12 +69,40 @@ String? _blocker() {
   return null;
 }
 
+/// The first line of `iverilog -V` from [suite], or '' when it cannot run.
+String _icarusVersion(String suite) {
+  final r = Process.runSync('$suite/bin/iverilog', <String>['-V']);
+  if (r.exitCode != 0) return '';
+  return '${r.stdout}'.split('\n').first.trim();
+}
+
+/// True for Icarus 13.x and earlier, which ignore timing checks under
+/// -gspecify. A 14.x or development build may enforce them (Icarus master
+/// eb2f75a2: `vvp/tchk.cc`), and the version string alone does not say which:
+/// SDF-GATE.md's own "14.0 (devel) s20260301" build still ignores them.
+bool _icarusIgnoresTimingChecks(String version) {
+  final m = RegExp(r'version (\d+)\.').firstMatch(version);
+  return m != null && int.parse(m.group(1)!) < 14;
+}
+
 Map<String, dynamic> _tool(List<String> args, String out, String file) {
   final r = Process.runSync('python3', <String>['-I', _script, ...args]);
   if (r.exitCode != 0) {
     fail('sdf_gate.py exited ${r.exitCode}\n${r.stdout}\n${r.stderr}');
   }
   return _json(p.join(out, file));
+}
+
+/// The PicoRV32 case asserts no timing message, measured on Icarus 13 only. It
+/// was not measured on 14 (simcrux#95), so a non-13 Icarus skips it.
+Object _picoSkip() {
+  final suite = _env('OSS_CAD_SUITE');
+  if (suite == null) return false;
+  final version = _icarusVersion(suite);
+  return _icarusIgnoresTimingChecks(version)
+      ? false
+      : 'PicoRV32 timing assertions not measured on Icarus 14 ($version), '
+            'simcrux#95';
 }
 
 void main() {
@@ -129,10 +157,31 @@ void main() {
       final rows = (got['periods'] as List).cast<Map<String, dynamic>>();
       expect(rows.first['samples_with_real_difference'], 0);
       expect(rows.last['samples_with_real_difference'], greaterThan(0));
+      final version = _icarusVersion(suite);
+      final old = _icarusIgnoresTimingChecks(version);
       for (final row in rows) {
         final split = row['split'] as Map<String, dynamic>;
-        expect(split['real_gate_x_bits'], mac['gate_x_where_rtl_known']);
-        expect(row['timing_messages'], isEmpty);
+        final messages = row['timing_messages'] as List;
+        final enforced =
+            !old &&
+            row['samples_with_real_difference'] == 197 &&
+            messages.any((l) => '$l'.contains(r'$setuphold'));
+        if (enforced) {
+          // simcrux#95, Icarus master at 12 ns: 197 differing samples, 1759
+          // gate-side X bits and $setuphold messages, where Icarus 13.0 gives
+          // 195, 848 bits of wrong known values and no message. Only this
+          // measured profile passes on a non-13 build.
+          expect(split['real_gate_x_bits'], 1759, reason: version);
+        } else {
+          // Icarus 13.x, and any build that still ignores timing checks:
+          // the original assertions, unchanged.
+          expect(
+            split['real_gate_x_bits'],
+            mac['gate_x_where_rtl_known'],
+            reason: version,
+          );
+          expect(row['timing_messages'], isEmpty, reason: version);
+        }
       }
     });
 
@@ -180,15 +229,24 @@ void main() {
           case 'partial':
             expect(count('ModPath'), want['iopath_unmatched'], reason: key);
           case 'failed':
-            final other =
-                (got['annotation'] as Map<String, dynamic>)['other_lines']
-                    as List;
+            final annotation = got['annotation'] as Map<String, dynamic>;
+            final other = annotation['other_lines'] as List;
             expect(count('malformed COND'), 1, reason: key);
+            // The abort wording differs (Icarus 13: "Too many errors: syntax
+            // error"; master: "SDF parsing stopped ... First parser error at
+            // line N"), so assert the recorded line of the malformed COND and
+            // that Icarus printed an abort line, not its text.
+            final examples = (annotation['examples'] as Map<String, dynamic>)
+                .entries
+                .where((e) => e.key.contains('malformed COND'))
+                .expand((e) => e.value as List)
+                .map((e) => (e as Map)['line']);
             expect(
-              other.any((l) => '$l'.contains('Too many errors')),
-              isTrue,
+              examples,
+              contains(want['malformed_cond_line']),
               reason: key,
             );
+            expect(other, isNotEmpty, reason: key);
         }
       }
     });
@@ -295,7 +353,7 @@ void main() {
       },
       skip: _env('GATE_LEVEL_RUNS') == null
           ? 'GATE_LEVEL_RUNS is unset'
-          : false,
+          : _picoSkip(),
     );
   }, skip: blocker);
 }
