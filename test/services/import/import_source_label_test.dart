@@ -62,4 +62,50 @@ void main() {
       'check.sby',
     );
   });
+
+  group('importJobFileSpelling', () {
+    test('inside: relative', () {
+      expect(
+        importJobFileSpelling(
+          '/home/a/proj/formal/check.sby',
+          '/home/a/proj',
+          context: posix,
+        ),
+        'formal/check.sby',
+      );
+    });
+
+    test('outside: ../ steps, no machine path', () {
+      expect(
+        importJobFileSpelling(
+          '/home/a/jobs/check.sby',
+          '/home/a/proj',
+          context: posix,
+        ),
+        '../jobs/check.sby',
+      );
+    });
+
+    test('a Windows path outside on the same drive: ../ with slashes', () {
+      expect(
+        importJobFileSpelling(
+          r'C:\Users\a\jobs\check.sby',
+          r'C:\Users\a\proj',
+          context: windows,
+        ),
+        '../jobs/check.sby',
+      );
+    });
+
+    test('another Windows drive has no relative spelling: absolute', () {
+      expect(
+        importJobFileSpelling(
+          r'D:\work\check.sby',
+          r'C:\Users\a\proj',
+          context: windows,
+        ),
+        r'D:\work\check.sby',
+      );
+    });
+  });
 }

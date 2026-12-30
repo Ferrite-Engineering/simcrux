@@ -45,8 +45,8 @@ class SbyImportJob {
 /// - `defaults.simulator: sby` and the `string_match` detector on
 ///   `SbyLogReader.kPassMarker` ([writeSbyPassDetector]).
 /// - One suite per job file, named after it, one test per task with
-///   `formal.sby_file` (relative to the emitted file's directory when it
-///   lies below it) and `formal.task`.
+///   `formal.sby_file` (relative to the emitted file's directory) and
+///   `formal.task`.
 /// - `top:` is the test name: a required `TestSpec` field the job file, not
 ///   SimCrux, really decides.
 ///
@@ -287,14 +287,10 @@ class SbyProjectImporter {
     );
   }
 
-  /// [sbyPath] as the emitted file should spell it: relative (with `/`)
-  /// when it lies under [outDir], absolute otherwise, so the project file
-  /// keeps working when its directory moves with the job files and never
-  /// depends on where the importer ran.
-  static String _sbyFileFor(String sbyPath, String outDir) {
-    if (p.isWithin(outDir, sbyPath)) {
-      return p.relative(sbyPath, from: outDir).replaceAll(r'\', '/');
-    }
-    return sbyPath;
-  }
+  /// [sbyPath] as the emitted file should spell it: relative to [outDir]
+  /// (with `/`, `../` steps when it lies outside), so the project file
+  /// never depends on where the importer ran; absolute only when no
+  /// relative spelling exists.
+  static String _sbyFileFor(String sbyPath, String outDir) =>
+      importJobFileSpelling(sbyPath, outDir);
 }

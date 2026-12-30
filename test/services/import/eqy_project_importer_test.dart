@@ -59,28 +59,40 @@ void main() {
       },
     );
 
-    test('a file outside the output directory is spelled absolute', () {
+    test('a file outside the output directory is spelled with ../ steps', () {
       final file = copyCorpus('alu_pass');
       final elsewhere = Directory(p.join(tmp.path, 'out'))..createSync();
       final yaml = EqyProjectImporter()
           .importFile(path: file, outputDirectory: elsewhere.path)
           .simcruxYaml;
-      expect(yaml, contains(p.normalize(file)));
+      expect(yaml, contains('eqy_file: ../alu_pass.eqy'));
     });
 
-    test('the Source header never carries an absolute machine path (#107)', () {
+    test('the generated file never carries an absolute machine path, and '
+        'still resolves to the job (#107)', () async {
       final file = copyCorpus('alu_pass');
       final inside = Directory(p.join(tmp.path, 'formal'))..createSync();
       final moved = File(p.join(inside.path, 'alu_pass.eqy'))
         ..writeAsStringSync(File(file).readAsStringSync());
-      String header(String path, String outDir) => EqyProjectImporter()
+      String yamlFor(String path, String outDir) => EqyProjectImporter()
           .importFile(path: path, outputDirectory: outDir)
-          .simcruxYaml
-          .split('\n')
-          .firstWhere((l) => l.startsWith('# Source:'));
-      expect(header(moved.path, tmp.path), '# Source: formal/alu_pass.eqy');
+          .simcruxYaml;
+      String header(String yaml) =>
+          yaml.split('\n').firstWhere((l) => l.startsWith('# Source:'));
+      final in1 = yamlFor(moved.path, tmp.path);
+      expect(header(in1), '# Source: formal/alu_pass.eqy');
+      expect(in1, isNot(contains(tmp.path)));
       final elsewhere = Directory(p.join(tmp.path, 'out'))..createSync();
-      expect(header(file, elsewhere.path), '# Source: alu_pass.eqy');
+      final out1 = yamlFor(file, elsewhere.path);
+      expect(header(out1), '# Source: alu_pass.eqy');
+      expect(out1, isNot(contains(tmp.path)));
+      final project = File(p.join(elsewhere.path, 'simcrux.yaml'))
+        ..writeAsStringSync(out1);
+      final config = await ConfigLoader().load(project.path);
+      expect(
+        p.normalize(config.suites.single.tests.single.formal!.eqyFile!),
+        p.normalize(file),
+      );
     });
 
     test('--eqy-binary lands under defaults.formal', () {

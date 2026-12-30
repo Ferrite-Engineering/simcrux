@@ -26,6 +26,24 @@ String importSourceLabel(
   return c.basename(source);
 }
 
+/// How the emitted file spells the path of the job file it points at
+/// (`sby_file:` / `eqy_file:`): relative to [outputDirectory] with posix
+/// separators whenever the two share a root, `../` steps included, so the
+/// committed file carries no machine path and the loader (which resolves a
+/// relative value against the project file's directory) still finds the job.
+/// Only when no relative spelling exists (another Windows drive or UNC root)
+/// is [source] kept absolute. Both arguments are absolute and normalised.
+String importJobFileSpelling(
+  String source,
+  String outputDirectory, {
+  p.Context? context,
+}) {
+  final c = context ?? p.context;
+  final rel = c.relative(source, from: outputDirectory);
+  if (c.isAbsolute(rel)) return source;
+  return rel.replaceAll(r'\', '/');
+}
+
 /// [key] as a YAML map key: anything outside `[A-Za-z0-9_-]` becomes `_`,
 /// and an empty key becomes `imported`.
 String importYamlKey(String key) {
