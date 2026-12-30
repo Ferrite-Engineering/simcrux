@@ -403,6 +403,14 @@ class NextpnrFlowDriver extends FlowProcessDriver {
         ),
       );
 
+  // The parser reads an unlabelled location-prefixed line as an error and
+  // knows only capitalised warning labels; GHDL and slang write
+  // `file:l:c:warning:` in lower case.
+  static final _notAnError = RegExp(
+    r':\s*(warning|note|info)\s*:',
+    caseSensitive: false,
+  );
+
   /// The one line a failed synthesis quotes as its reason: the first
   /// `ERROR:` line (with its `file.v:12:` location prefix, if any) of stderr,
   /// then of stdout; else the last non-empty line (Yosys ends on what stopped
@@ -414,7 +422,8 @@ class NextpnrFlowDriver extends FlowProcessDriver {
         final raw = d.rawLine?.trim();
         if (d.severity == YosysDiagnosticSeverity.error &&
             raw != null &&
-            raw.isNotEmpty) {
+            raw.isNotEmpty &&
+            !_notAnError.hasMatch(raw)) {
           return _bounded(raw);
         }
       }

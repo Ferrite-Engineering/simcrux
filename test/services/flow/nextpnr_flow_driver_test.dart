@@ -485,6 +485,26 @@ void main() {
         expect(reason, contains('synthesis failed: ERROR: Cannot open'));
       });
 
+      test('prefers stderr over stdout when both carry an ERROR', () async {
+        final reason = await reasonFor(
+          stderr: 'ERROR: from stderr\n',
+          stdout: 'ERROR: from stdout\n',
+        );
+        expect(reason, contains('synthesis failed: ERROR: from stderr'));
+      });
+
+      test('skips a lowercase GHDL warning before the error', () async {
+        final reason = await reasonFor(
+          stderr:
+              'top.vhd:3:1:warning: x hides y\n'
+              'top.vhd:9:5: no declaration for "z"\n',
+        );
+        expect(
+          reason,
+          contains('synthesis failed: top.vhd:9:5: no declaration for "z"'),
+        );
+      });
+
       test('is the last non-empty line when there is no ERROR', () async {
         final reason = await reasonFor(
           stderr: 'Warning: first\nWarning: second\nkilled by signal\n\n',
