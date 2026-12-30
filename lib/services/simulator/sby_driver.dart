@@ -45,7 +45,8 @@ class SbyJob {
     this.demo = false,
     this.demoCaseDir,
     this.projectRoot,
-    this.subject = 'the proof',
+    this.subject = 'the check',
+    this.subjectFromMode = false,
     this.unavailableMessage = '',
   });
 
@@ -81,6 +82,28 @@ class SbyJob {
 
   /// How a failure message names the run (`task \`prove\``, `insn_add_ch0`).
   final String subject;
+
+  /// True when [subject] is only the neutral fallback and the run names
+  /// itself by its mode and `.sby` file once the script is read
+  /// ([subjectFor]): a run with no task.
+  final bool subjectFromMode;
+
+  /// How a failure message names the run once [mode] (the `[options] mode`)
+  /// is known. A run with a task, or one that names itself (a riscv-formal
+  /// check), keeps [subject]. Otherwise: ``the bounded check in `x.sby` ``
+  /// for `bmc`, `the proof in …` for `prove`, `the cover check in …` for
+  /// `cover`, `the check in …` for any other mode. The file's name, never
+  /// its path. "The proof" is only ever a `prove` run.
+  String subjectFor(String? mode) {
+    if (!subjectFromMode) return subject;
+    final what = switch (mode?.toLowerCase()) {
+      'bmc' => 'the bounded check',
+      'prove' => 'the proof',
+      'cover' => 'the cover check',
+      _ => 'the check',
+    };
+    return sbyFile.isEmpty ? what : '$what in `${p.basename(sbyFile)}`';
+  }
 
   /// The remediation when the binary is not found.
   final String unavailableMessage;
@@ -430,7 +453,7 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
         task ??
         (sbyFile.isEmpty ? 'proof' : p.basenameWithoutExtension(sbyFile));
     final taskDir = p.join(request.workingDirectory, segment);
-    final subject = task == null ? 'the proof' : 'task `$task`';
+    final subject = task == null ? 'the check' : 'task `$task`';
     final segmentProblem = FormalContainment.segmentProblem(segment);
     if (segmentProblem != null ||
         !p.isWithin(request.workingDirectory, taskDir)) {
@@ -442,7 +465,7 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
             'cannot name the SymbiYosys task directory '
             '(${segmentProblem ?? 'it leaves the working directory'}). '
             '`sby -f` deletes its task directory before it runs, so the '
-            'proof was not started.',
+            'check was not started.',
       );
     }
     if (cfg.effectiveMode == FormalRunMode.demo) {
@@ -483,7 +506,7 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
         problem:
             '`formal.extra_args` may not pass ${reserved.join(', ')}: '
             'SimCrux alone chooses and clears the SymbiYosys work directory, '
-            'so the proof was not started.',
+            'so the check was not started.',
       );
     }
     final binary =
@@ -525,6 +548,7 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
       argv: argv,
       projectRoot: cfg.projectRoot,
       subject: subject,
+      subjectFromMode: task == null,
       unavailableMessage:
           'SymbiYosys (`$binary`) was not found. Put the directory holding '
           '`sby` (an OSS CAD Suite `bin/`, for example) on PATH, or give its '
@@ -952,11 +976,13 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
     };
 
     var status = verdict.status;
+    final runMode = metrics[kMetricMode] ?? script?.modeFor(job.task);
+    final subject = job.subjectFor(runMode);
     var failureMessage = describe(
       verdict,
       outcome,
-      job.subject,
-      proofMode: metrics[kMetricMode] ?? script?.modeFor(job.task),
+      subject,
+      proofMode: runMode,
       failingStep: reconciliation.properties
           .where((r) => r.status == FormalPropertyStatus.counterexample)
           .map((r) => r.step)
@@ -969,7 +995,7 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
           .toList(growable: false);
       final first = unproved.first;
       failureMessage =
-          'SymbiYosys reported PASS for ${job.subject}, but '
+          'SymbiYosys reported PASS for $subject, but '
           '${unproved.length} ${unproved.length == 1 ? 'property' : 'properties'} '
           'did not end proved (first: ${first.displayName}, '
           '${first.status.wireName}). The more conservative result stands.';
@@ -980,8 +1006,8 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
     if (verdict.proved && exitCode != null && exitCode != 0) {
       status = TestStatus.fail;
       failureMessage =
-          'SymbiYosys reported PASS but exited $exitCode — the proof result '
-          'is contradicted by the process outcome.';
+          'SymbiYosys reported PASS but exited $exitCode: the result is '
+          'contradicted by the process outcome.';
     }
 
     final explained = _applyAnalysis(
@@ -1145,6 +1171,7 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
       metrics[kMetricFrontend] = analysis.frontend.wireName;
     }
     String? message;
+    final subject = job.subjectFor(metrics[kMetricMode]);
     final refusal = analysis.refusal;
     if (refusal != null && !verdict.proved) {
       final location = refusal.file == null
@@ -1173,12 +1200,12 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
       message =
           '$what$where is ${_classPhrase(refusal.constructClass)}. '
           '$frontend does not support it, so SymbiYosys did not run '
-          '${job.subject}; nothing was proved.';
+          '$subject; nothing was proved.';
     } else if (verdict == FormalVerdict.error &&
         outcome.errorLine == null &&
         analysis.frontendError != null) {
       message =
-          'SymbiYosys could not read the design for ${job.subject}: '
+          'SymbiYosys could not read the design for $subject: '
           '${analysis.frontendError}';
     }
 
@@ -1191,7 +1218,7 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
           'The sources declare $declared ${cover ? 'cover' : 'assert'} '
           '${declared == 1 ? 'statement' : 'statements'}, but none reached '
           'the elaborated design: the frontend dropped '
-          '${declared == 1 ? 'it' : 'them'}, so ${job.subject} checked '
+          '${declared == 1 ? 'it' : 'them'}, so $subject checked '
           'nothing and did not run.';
     }
 
@@ -1305,23 +1332,23 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
       case FormalVerdict.unknown:
         // Deliberately not the word "pass" in any form.
         return 'inconclusive: SymbiYosys returned UNKNOWN for $subject'
-            '${depth == null ? '' : ' (reached step $depth)'} — the property '
+            '${depth == null ? '' : ' (reached step $depth)'}: the property '
             'was neither proved nor refuted.';
       case FormalVerdict.timeout:
         return 'inconclusive: SymbiYosys hit its own solver timeout for '
-            '$subject${depth == null ? '' : ' at step $depth'} — the property '
+            '$subject${depth == null ? '' : ' at step $depth'}: the property '
             'was not proved.';
       case FormalVerdict.error:
         final error = outcome.errorLine;
         if (error == null) {
-          return 'SymbiYosys errored out for $subject — the proof did not run.';
+          return 'SymbiYosys errored out for $subject. It did not run.';
         }
         final inStep = _stepError.firstMatch(error);
         if (inStep == null) return error;
         return 'SymbiYosys stopped in its `${inStep.group(1)}` step for '
-            '$subject, so the proof did not run: ${inStep.group(2)}';
+            '$subject, so it did not run: ${inStep.group(2)}';
       case FormalVerdict.noOutcome:
-        return 'SymbiYosys produced no verdict for $subject — no '
+        return 'SymbiYosys produced no verdict for $subject: no '
             '`DONE (…)` line was reported, so nothing was proved.';
     }
   }

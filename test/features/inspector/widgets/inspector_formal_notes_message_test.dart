@@ -18,7 +18,7 @@ import 'package:simcrux/features/inspector/widgets/inspector_formal_notes.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 
 const String _readError =
-    'SymbiYosys stopped in its `base` step for task `prove`, so the proof '
+    'SymbiYosys stopped in its `base` step for task `prove`, so it '
     'did not run: ERROR: Unsupported bounded eventually at sva_eventually '
     '(i5) at refused.sv:2.';
 
