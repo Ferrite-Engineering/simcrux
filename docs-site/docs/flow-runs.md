@@ -79,6 +79,11 @@ and its worst slack and its counts of paths that miss are under **Metrics**.
 A run ingested without its netlists lists its paths and says "This run holds no
 synthesized netlist, so its paths are not mapped to the RTL."
 
+From SimCrux 2.1 the same paths, in the same order and with the same mapping,
+are in the JSON that `simcrux flow ingest --json` prints and
+`simcrux flow export --format json` writes, so a script can go from a failed
+run to the line of RTL the table shows. See [the JSON document](flow-ci.md#json).
+
 ## Mapping to your RTL and the fidelity labels {#mapping}
 
 Synthesis and place and route restructure logic, rename cells and merge them, so

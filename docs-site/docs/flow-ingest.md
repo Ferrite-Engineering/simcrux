@@ -78,7 +78,10 @@ simcrux flow ingest runs/ build/fpga/report.json
 
 One line for each run: its kind, tag and verdict, then ` (reader not verified)`
 when that applies, then the directory. `--json` prints one document
-(`simcrux-flow-ingest/1`) with every run and the exit code. It writes nothing.
+(`simcrux-flow-ingest/1`) with every run and the exit code. From SimCrux 2.1
+each run also lists its worst timing paths and how they map to your RTL;
+`--paths <n>` sets how many (see [the JSON document](flow-ci.md#json)). It
+writes nothing.
 
 The exit code follows [the flow contract](flow-ci.md#exit-codes): `0` when
 every run is met, `1` when any is violated, `2` when any could not be

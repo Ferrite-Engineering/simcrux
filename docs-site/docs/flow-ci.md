@@ -19,12 +19,13 @@ telemetry, and `-h` or `--help` anywhere on the line prints the usage and exits
 
 ```
 simcrux flow run    [--entry <name>]... [--allow-project-tooling] [--json] [<project>]
-simcrux flow ingest <run-dir|report.json>... [--json]
+simcrux flow ingest <run-dir|report.json>... [--paths <n>] [--json]
 simcrux flow gate   <run-dir|report.json>
                     [--fail-on-wns <ns>] [--fail-on-hold-wns <ns>] [--fail-on-fmax-below <MHz>]
                     [--fail-on '<metric><op><value>']... [--baseline <file>]
                     [--sarif <out>] [--junit <out>] [--json]
 simcrux flow export <run-dir|report.json> --format json|junit|sarif|html --out <file>
+                    [--paths <n>]
 simcrux flow gls    <run-dir> [--entry <name>] [--test <name>]... [--netlist nl|pnl]
                     [--strict-x] [--clock <port>] [--allow-project-tooling]
                     [--junit <out>] [--json]
@@ -52,6 +53,81 @@ simcrux-pro flow gls --sdf <corner> <run-dir> [the options of simcrux flow gls]
 
 Results go to stdout and diagnostics to stderr. `--json` prints one document on
 stdout with the exit code and its label.
+
+## The JSON document {#json}
+
+`flow ingest --json` prints one `simcrux-flow/1` document per run (in `runs`),
+and `flow export --format json` writes the same document for one run: the kind,
+the verdict, the reader, the steps, the metrics, the WNS and its derivation for
+a nextpnr run, `timing_paths` (how many paths the run's report lists), and,
+from SimCrux 2.1, `worst_paths`: the run's worst timing paths with their
+mapping to your RTL, the paths and mapping the
+[Flow Runs panel](flow-runs.md#paths) shows, in its order, worst first.
+
+`--paths <n>` sets how many: 10 by default, `0` for none. A negative or
+fractional count is a usage error (exit `64`), and so is `--paths` on
+`flow ingest` without `--json` or on `flow export` with any other format, where
+nothing lists paths. `flow gate --json` lists no paths.
+
+Each entry of `worst_paths` has, in this order:
+
+| Member | What it is |
+|---|---|
+| `rank` | The path's place in the tool's report, from 1 |
+| `clock` | The clock that captures the path, else the one that launches it; absent when there is neither |
+| `startpoint`, `endpoint` | The cells, as the tool names them |
+| `delay_ns` | The path delay the tool reported |
+| `slack_ns` | The slack, only when the tool reports one: a LibreLane run's OpenSTA listing does; a nextpnr report does not, and SimCrux derives none |
+| `fidelity` | How near the path maps to your RTL, the weaker of its two ends: `register`, `statement`, `span` (shown as **Block** in the panel) or `unmapped`. See [the fidelity labels](flow-runs.md#mapping) |
+| `startpoint_mapping`, `endpoint_mapping` | Where each end lands: its `fidelity`, the `register` when one is named, and `spans` when known |
+| `segments` | Each segment's `type` (the tool's own word), its `from` and `to` cells, the `net` of a routing segment, its `delay_ns` and its `mapping` |
+
+A span has the `file` as synthesis recorded it, which can be an absolute path on
+the machine that ran synthesis, its `start_line`, and its `start_col`,
+`end_line` and `end_col` when recorded. The first span of a register mapping is
+the register's declaration. A run whose netlist is not there lists its paths
+with every mapping `unmapped`.
+
+For example, the worst path of an iCE40 nextpnr run of a 24-bit adder, cut to
+one of its 53 segments:
+
+```json
+{
+  "rank": 1,
+  "clock": "clk$SB_IO_IN_$glb_clk",
+  "startpoint": "src_a_SB_DFF_Q_23_DFFLC",
+  "endpoint": "sum_q_SB_DFF_Q_DFFLC",
+  "delay_ns": 16.419000029563904,
+  "fidelity": "register",
+  "startpoint_mapping": {
+    "fidelity": "register",
+    "register": "src_a",
+    "spans": [{"file": "path_adder.v", "start_line": 10, "start_col": 14, "end_line": 10, "end_col": 19}]
+  },
+  "endpoint_mapping": {
+    "fidelity": "register",
+    "register": "sum_q",
+    "spans": [
+      {"file": "path_adder.v", "start_line": 12, "start_col": 14, "end_line": 12, "end_col": 19},
+      {"file": "path_adder.v", "start_line": 16, "start_col": 14, "end_line": 16, "end_col": 27}
+    ]
+  },
+  "segments": [
+    {
+      "type": "routing",
+      "from": "src_a_SB_DFF_Q_23_DFFLC",
+      "to": "sum_q_SB_DFF_Q_24_D_SB_LUT4_O_LC",
+      "net": "src_a[0]",
+      "delay_ns": 1.7610000371932983,
+      "mapping": {"fidelity": "register", "register": "src_a", "spans": [{"file": "path_adder.v", "start_line": 10, "start_col": 14, "end_line": 10, "end_col": 19}]}
+    }
+  ]
+}
+```
+
+The SARIF that `flow gate --sarif` and `flow export --format sarif` write maps a
+nextpnr run's worst path per clock the same way, so its finding points at the
+same register and line.
 
 ## Thresholds {#thresholds}
 
