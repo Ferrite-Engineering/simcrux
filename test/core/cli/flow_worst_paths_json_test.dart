@@ -4,10 +4,13 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crux_flow/crux_flow.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/core/cli/flow_cli.dart';
 import 'package:simcrux/core/cli/flow_exit_code.dart';
+import 'package:simcrux/services/flow/flow_export.dart';
+import 'package:simcrux/services/flow/flow_run_reading.dart';
 import 'package:simcrux/services/simulator/simulator_driver_registry.dart';
 
 /// `simcrux flow ingest --json` and `flow export --format json` carry the
@@ -69,12 +72,21 @@ void main() {
   );
 
   /// The violated iCE40 run, with the netlist as `synth.json` unless
-  /// [netlist] is false.
-  String run({bool netlist = true, String dir = 'run'}) {
+  /// [netlist] is false. The report is written as [reportName], with
+  /// [reportText] in place of the fixture's when given.
+  String run({
+    bool netlist = true,
+    String dir = 'run',
+    String reportName = 'report.json',
+    String? reportText,
+  }) {
     final root = Directory(p.join(tmp.path, dir))..createSync();
-    File(
-      '$nextpnr/path_ice40_violated/report.json',
-    ).copySync(p.join(root.path, 'report.json'));
+    final target = p.join(root.path, reportName);
+    if (reportText == null) {
+      File('$nextpnr/path_ice40_violated/report.json').copySync(target);
+    } else {
+      File(target).writeAsStringSync(reportText);
+    }
     if (netlist) {
       File(
         '$nextpnr/path_ice40_met/netlist.json',
@@ -313,9 +325,99 @@ void main() {
         'mapping',
       ]);
     });
+
+    test('a report under another name maps the paths it lists', () async {
+      final want = worst(await ingest(run()));
+      final root = run(dir: 'renamed', reportName: 'pnr.json');
+      final report = p.join(root, 'pnr.json');
+      final got = await ingest(report);
+      expect(got['timing_paths'], reportPaths.length);
+      expect(worst(got), want);
+      expect(worst(got).first['fidelity'], 'register');
+
+      final target = p.join(tmp.path, 'renamed.json');
+      expect(
+        await cli().run([
+          'export',
+          report,
+          '--format',
+          'json',
+          '--out',
+          target,
+        ]),
+        FlowExitCode.met,
+        reason: err.join('\n'),
+      );
+      final exported =
+          jsonDecode(File(target).readAsStringSync()) as Map<String, Object?>;
+      expect(worst(exported), want);
+    });
+
+    test('never lists the paths of a report.json beside it', () async {
+      final want = worst(await ingest(run()));
+      final root = run(dir: 'shared', reportName: 'pnr.json');
+      // Another run's report in the same directory, with other cells.
+      const other = '$nextpnr/path_ecp5_violated/report.json';
+      File(other).copySync(p.join(root, 'report.json'));
+      final otherReport =
+          jsonDecode(File(other).readAsStringSync()) as Map<String, Object?>;
+      final otherCells = <Object?>{
+        for (final path in otherReport['critical_paths']! as List<Object?>)
+          ((((path! as Map)['path']! as List).first as Map)['from']!
+              as Map)['cell'],
+      };
+      expect(otherCells, isNotEmpty);
+
+      final got = worst(await ingest(p.join(root, 'pnr.json')));
+      expect(got, want);
+      for (final path in got) {
+        expect(otherCells, isNot(contains(path['startpoint'])));
+      }
+    });
   });
 
   group('--paths', () {
+    test('lists the first 10 when given none and the report has 12', () async {
+      // The fixture's three paths written four times over, each copy's
+      // last segment 1 ps longer than the one before, so every path is
+      // told apart by its delay.
+      final twelve = <Map<String, Object?>>[];
+      for (var i = 0; i < 12; i++) {
+        final copy =
+            jsonDecode(jsonEncode(reportPaths[i % reportPaths.length]))
+                as Map<String, Object?>;
+        final steps = (copy['path']! as List<Object?>)
+            .cast<Map<String, Object?>>();
+        steps.last['delay'] = (steps.last['delay']! as num) + i / 1000;
+        twelve.add(copy);
+      }
+      final written = <String, Object?>{...report, 'critical_paths': twelve};
+      final doc = await ingest(
+        run(dir: 'twelve', reportText: jsonEncode(written)),
+      );
+      expect(doc['timing_paths'], 12);
+      final paths = worst(doc);
+      expect(paths, hasLength(10));
+      for (final (i, got) in paths.indexed) {
+        final steps = (twelve[i]['path']! as List<Object?>)
+            .cast<Map<String, Object?>>();
+        expect(got['rank'], i + 1);
+        expect(got['startpoint'], (steps.first['from']! as Map)['cell']);
+        expect(got['endpoint'], (steps.last['to']! as Map)['cell']);
+        expect(
+          got['delay_ns'],
+          closeTo(
+            steps.fold<double>(
+              0,
+              (sum, s) => sum + (s['delay']! as num).toDouble(),
+            ),
+            1e-9,
+          ),
+          reason: 'path ${i + 1}',
+        );
+      }
+    });
+
     test('0 lists none, 1 the worst, 3 all three', () async {
       final root = run();
       final all = worst(await ingest(root));
@@ -439,4 +541,43 @@ void main() {
     expect(first['slack_ns'], (slack * 1000).round() / 1000);
     expect(first['slack_ns'], lessThan(0));
   });
+
+  test(
+    'a mapping that fails part-way still writes the SARIF, unmapped',
+    () async {
+      final root = run();
+      final reading = await const NextpnrRunReader().readRunDir(root);
+      final registers = await RtlRegisterSet.read(p.join(root, 'synth.json'));
+      final log =
+          jsonDecode(flowSarif(reading, resolver: _FailingResolver(registers)))
+              as Map<String, Object?>;
+      final results =
+          ((log['runs']! as List).single as Map)['results']! as List;
+      // The one clock that misses its constraint, anchored at its worst path
+      // (report.json's first), with nothing mapped and no location.
+      final result = (results.single as Map).cast<String, Object?>();
+      final props = (result['properties']! as Map).cast<String, Object?>();
+      final steps = (reportPaths.first['path']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect(props['startpoint'], (steps.first['from']! as Map)['cell']);
+      expect(props['endpoint'], (steps.last['to']! as Map)['cell']);
+      expect(props['startFidelity'], 'unmapped');
+      expect(props['endFidelity'], 'unmapped');
+      expect(result.containsKey('locations'), isFalse);
+      expect(result.containsKey('relatedLocations'), isFalse);
+    },
+  );
+}
+
+/// A resolver whose mapping fails part-way, as a netlist that reads but
+/// whose cells do not parse would.
+class _FailingResolver extends RtlRegisterResolver {
+  const _FailingResolver(super.registers);
+
+  @override
+  TimingPathMapping resolvePath(TimingPath path) =>
+      throw const FlowReadException(
+        FlowReadFailure.malformed,
+        'a cell attribute does not parse',
+      );
 }

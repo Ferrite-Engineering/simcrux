@@ -77,11 +77,16 @@ Map<String, Object?> flowRunJson(
   'note': kFlowFindingsNote,
 };
 
-/// [flowRunJson] for [reading] with its [paths] worst timing paths read and
-/// mapped to the RTL as the Flow Runs panel maps them
-/// ([readFlowWorstPaths]): the first [paths] rows in the panel's order, the
-/// tool's own order, worst first. [paths] 0 carries an empty list and reads
-/// nothing. Reads files; off the UI isolate.
+/// [flowRunJson] for [reading] with its [paths] worst timing paths mapped
+/// to the RTL as the Flow Runs panel maps them
+/// ([mapFlowReadingWorstPaths]): the paths [reading] already holds, never a
+/// second read of the run, the first [paths] rows in the tool's own order,
+/// worst first. [paths] 0 carries an empty list and reads nothing. Reads
+/// the run's netlists; off the UI isolate.
+///
+/// The command line knows no project, so the flow entry's `netlist:` is
+/// never read: the synthesised netlist is the run's `synth.json`, else its
+/// one top-level Yosys netlist.
 Future<Map<String, Object?>> flowRunJsonWithPaths(
   FlowReading reading, {
   int paths = kFlowWorstPathsDefault,
@@ -90,7 +95,7 @@ Future<Map<String, Object?>> flowRunJsonWithPaths(
   if (paths == 0 || reading.run.timing.isEmpty) {
     return flowRunJson(reading, worstPaths: const <FlowPathRow>[]);
   }
-  final read = await readFlowWorstPaths(reading.run.ref);
+  final read = await mapFlowReadingWorstPaths(reading);
   return flowRunJson(
     reading,
     worstPaths: read.rows.take(paths).toList(growable: false),
@@ -307,10 +312,10 @@ String flowSarif(
 }
 
 /// [flowSarif] for [reading] with its paths mapped first, as the Flow Runs
-/// panel maps them: a LibreLane run's worst setup path read and mapped
-/// ([readFlowWorstPaths]), a nextpnr run's paths through its netlist
+/// panel maps them: a LibreLane run's worst setup path mapped
+/// ([mapFlowReadingWorstPaths]), a nextpnr run's paths through its netlist
 /// ([flowRunResolver]), so each timing finding names the registers and
-/// points at the source. Reads files; off the UI isolate.
+/// points at the source. Reads the run's netlists; off the UI isolate.
 Future<String> flowSarifWithPaths(
   FlowReading reading, {
   String? sourceRoot,
@@ -318,7 +323,7 @@ Future<String> flowSarifWithPaths(
   FlowPathRow? worst;
   RtlRegisterResolver? resolver;
   if (reading.librelane != null && reading.run.timing.isNotEmpty) {
-    final paths = await readFlowWorstPaths(reading.run.ref);
+    final paths = await mapFlowReadingWorstPaths(reading);
     worst = paths.rows.isEmpty ? null : paths.rows.first;
   } else if (reading.nextpnrReport != null && reading.run.timing.isNotEmpty) {
     resolver = await flowRunResolver(reading.run.ref.root);

@@ -248,6 +248,15 @@ the `file` as synthesis recorded it, `start_line`, and `start_col`,
 `end_line` and `end_col` when recorded. A span is where synthesis says the
 logic came from, which is evidence, not proof of the exact line.
 
+The paths are the ones the run's own report lists, whatever the report file
+is called. A nextpnr run maps them through the run directory's synthesised
+netlist: `synth.json`, else the one top-level `*.json` there that reads as a
+Yosys netlist (none, or several, lists every path `unmapped`). The command
+line knows no project, so it never reads a flow entry's `netlist:` setting
+as the desktop app does: a run whose netlist only that setting names maps in
+the app and lists `unmapped` here. Copy or link the netlist into the run
+directory as `synth.json` to map it from the command line.
+
 **Cite a timing path by its endpoint span as `file:line`,** from the first
 span of `endpoint_mapping`, with the register it names and the fidelity.
 Never call a path at `statement` or `span` fidelity a register, and never
