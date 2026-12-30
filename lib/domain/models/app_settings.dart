@@ -32,7 +32,6 @@ class AppSettings {
     this.editorCommandTemplate = 'code --goto {file}:{line}:{column}',
     this.simulatorBinaryOverrides = const <String, String>{},
     this.allowProjectDefinedTooling = false,
-    this.simulatorDefaultOptions = const <String, List<String>>{},
     this.reusableDetectors = const <String, DetectorSpec>{},
     this.autoCheckForUpdates = true,
     this.autoRunOnOpen = false,
@@ -105,12 +104,6 @@ class AppSettings {
   /// per-project trust record — because no workspace-trust concept
   /// exists anywhere in the suite yet. See `ConfigLoader`.
   final bool allowProjectDefinedTooling;
-
-  /// Per-simulator default extra options. Keys are
-  /// [SimulatorDriver.id]; values are extra CLI flags the user wants
-  /// prepended to every invocation of that simulator. Empty by
-  /// default.
-  final Map<String, List<String>> simulatorDefaultOptions;
 
   /// User-defined reusable pass/fail detector trees, keyed by
   /// human-readable name (e.g. `strict-uvm`). Surfaced in the
@@ -210,7 +203,6 @@ class AppSettings {
     String? editorCommandTemplate,
     Map<String, String>? simulatorBinaryOverrides,
     bool? allowProjectDefinedTooling,
-    Map<String, List<String>>? simulatorDefaultOptions,
     Map<String, DetectorSpec>? reusableDetectors,
     bool? autoCheckForUpdates,
     bool? autoRunOnOpen,
@@ -230,8 +222,6 @@ class AppSettings {
           simulatorBinaryOverrides ?? this.simulatorBinaryOverrides,
       allowProjectDefinedTooling:
           allowProjectDefinedTooling ?? this.allowProjectDefinedTooling,
-      simulatorDefaultOptions:
-          simulatorDefaultOptions ?? this.simulatorDefaultOptions,
       reusableDetectors: reusableDetectors ?? this.reusableDetectors,
       autoCheckForUpdates: autoCheckForUpdates ?? this.autoCheckForUpdates,
       autoRunOnOpen: autoRunOnOpen ?? this.autoRunOnOpen,
@@ -260,15 +250,6 @@ class AppSettings {
     if (allowProjectDefinedTooling != other.allowProjectDefinedTooling) {
       return false;
     }
-    if (simulatorDefaultOptions.length !=
-        other.simulatorDefaultOptions.length) {
-      return false;
-    }
-    for (final entry in simulatorDefaultOptions.entries) {
-      final otherList = other.simulatorDefaultOptions[entry.key];
-      if (otherList == null) return false;
-      if (!_listEquals(entry.value, otherList)) return false;
-    }
     if (reusableDetectors.length != other.reusableDetectors.length) {
       return false;
     }
@@ -294,11 +275,6 @@ class AppSettings {
       simulatorBinaryOverrides.entries.map((e) => Object.hash(e.key, e.value)),
     ),
     allowProjectDefinedTooling,
-    Object.hashAllUnordered(
-      simulatorDefaultOptions.entries.map(
-        (e) => Object.hash(e.key, Object.hashAll(e.value)),
-      ),
-    ),
     Object.hashAllUnordered(
       reusableDetectors.entries.map((e) => Object.hash(e.key, e.value)),
     ),
