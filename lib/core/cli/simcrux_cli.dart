@@ -124,7 +124,13 @@ class SimcruxCli {
   /// its clock. [installSignalHandlers] makes `run` and `mcp` cancel their
   /// runs on SIGINT or SIGTERM; only `bin/simcrux.dart` turns it on, since
   /// the handlers are process-wide.
+  ///
+  /// [binaryName] is the name this command line goes by: the prefix of every
+  /// stderr line and the command in every usage line it writes. A binary that
+  /// embeds this class under another name passes its own; the `tool` of a
+  /// `--json` document is [program]'s and does not follow it.
   SimcruxCli({
+    this.binaryName = kSimcruxBinaryName,
     SimulatorDriverRegistry? driverRegistry,
     this.failOnRegressionPolicy = const UnavailableFailOnRegressionPolicy(),
     this.telemetry = const NoopTelemetryService(),
@@ -150,6 +156,12 @@ class SimcruxCli {
        licenseCli = licenseCli ?? LicenseCli(),
        configLoaderFactory = configLoaderFactory ?? _defaultConfigLoader,
        _mcpTelemetry = mcpTelemetry ?? simcruxMcpTelemetry;
+
+  /// The default [binaryName]: open core's executable.
+  static const String kSimcruxBinaryName = 'simcrux';
+
+  /// What this command line calls itself in stderr prefixes and usage lines.
+  final String binaryName;
 
   /// The program every `--json` document and the `mcp` server name.
   final McpProgram program;
@@ -285,18 +297,18 @@ class SimcruxCli {
     try {
       final parsed = CliArgParser().parse(launchArgs);
       if (parsed is HelpCliArgs) {
-        stdoutSink(kCommandsUsage);
+        stdoutSink(commandsUsage);
         stdoutSink(CliArgParser().usage);
         return 0;
       }
       if (parsed is VersionCliArgs) {
         // `<tool> <semver>`, as every headless tool in the suite prints it.
-        stdoutSink('simcrux ${SimCruxBuildInfo.productVersion}');
+        stdoutSink('$binaryName ${SimCruxBuildInfo.productVersion}');
         return 0;
       }
       parsedArgs = parsed;
     } on CliArgsException catch (e) {
-      stderrSink('$e');
+      stderrSink(e.describe(binaryName));
       return 2;
     }
 
@@ -322,6 +334,7 @@ class SimcruxCli {
         parsedArgs.subcommandArgs,
         stdoutSink: stdoutSink,
         stderrSink: stderrSink,
+        binaryName: binaryName,
       );
     }
 
@@ -358,7 +371,7 @@ class SimcruxCli {
     // for these; this binary cannot, and pretending the run happened
     // would be the silent-false-clean failure mode.
     stderrSink(
-      'simcrux: nothing to do headless: pass --ci <config>, '
+      '$binaryName: nothing to do headless: pass --ci <config>, '
       '--import-fusesoc, import-riscv-arch-test, import-riscv-formal, '
       'import-sby, import-eqy, export-dashboard, license, flow, run, '
       'results, test, trend, or mcp. The '
@@ -366,7 +379,7 @@ class SimcruxCli {
       'need the SimCrux desktop app.',
     );
     stderrSink('');
-    stderrSink(kCommandsUsage);
+    stderrSink(commandsUsage);
     stderrSink(CliArgParser().usage);
     return 2;
   }
@@ -383,16 +396,16 @@ class SimcruxCli {
         result.suggestedOutputFilename,
       );
       await File(outPath).writeAsString(result.simcruxYaml);
-      stdoutSink('simcrux: wrote $outPath');
+      stdoutSink('$binaryName: wrote $outPath');
       for (final w in result.warnings) {
-        stdoutSink('simcrux: [${w.code}] ${w.message}');
+        stdoutSink('$binaryName: [${w.code}] ${w.message}');
       }
       return 0;
     } on FuseSoCImportException catch (e) {
-      stderrSink('simcrux: $e');
+      stderrSink('$binaryName: $e');
       return 2;
     } on Object catch (e) {
-      stderrSink('simcrux: import-fusesoc failed: $e');
+      stderrSink('$binaryName: import-fusesoc failed: $e');
       return 2;
     }
   }
@@ -413,10 +426,10 @@ class SimcruxCli {
       stderrSink('$e');
       return 2;
     } on RiscvImportException catch (e) {
-      stderrSink('simcrux: $e');
+      stderrSink('$binaryName: $e');
       return 2;
     } on Object catch (e) {
-      stderrSink('simcrux ${importKind.subcommand}: $e');
+      stderrSink('$binaryName ${importKind.subcommand}: $e');
       return 2;
     }
   }
@@ -433,6 +446,7 @@ class SimcruxCli {
     List<String> subcommandArgs, {
     required void Function(String line) stdoutSink,
     required void Function(String line) stderrSink,
+    String binaryName = kSimcruxBinaryName,
   }) async {
     try {
       await FormalImportCli(
@@ -444,10 +458,10 @@ class SimcruxCli {
       stderrSink('$e');
       return 2;
     } on FormalImportException catch (e) {
-      stderrSink('simcrux ${kind.subcommand}: $e');
+      stderrSink('$binaryName ${kind.subcommand}: $e');
       return 2;
     } on Object catch (e) {
-      stderrSink('simcrux ${kind.subcommand}: $e');
+      stderrSink('$binaryName ${kind.subcommand}: $e');
       return 2;
     }
   }
@@ -467,7 +481,7 @@ class SimcruxCli {
       stderrSink('$e');
       return 2;
     } on Object catch (e) {
-      stderrSink('simcrux export-dashboard: $e');
+      stderrSink('$binaryName export-dashboard: $e');
       return 2;
     }
   }
@@ -484,7 +498,7 @@ class SimcruxCli {
       stderrSink('$e');
       return 2;
     } on Object catch (e) {
-      stderrSink('simcrux license: $e');
+      stderrSink('$binaryName license: $e');
       return 2;
     }
   }
@@ -514,15 +528,16 @@ class SimcruxCli {
       final resolution = await licenseTierResolver.resolve(
         licenseFilePath: parsedArgs.licenseFile,
       );
-      resolution.notes.map((note) => 'simcrux: $note').forEach(stderrSink);
+      resolution.notes.map((note) => '$binaryName: $note').forEach(stderrSink);
       tier = resolution.tier;
     } on HeadlessLicenseException catch (e) {
-      stderrSink('simcrux: error: $e');
+      stderrSink('$binaryName: error: $e');
       return 2;
     }
     final retention = ciDumpRetentionPolicy(
       keepFailures: parsedArgs.keepFailures,
       log: stderrSink,
+      binaryName: binaryName,
     );
     final runner = CiRunner(
       configLoader: configLoaderFactory(
@@ -537,12 +552,13 @@ class SimcruxCli {
       failOnRegressionPolicy: failOnRegressionPolicy,
       licenseTier: tier,
       telemetry: telemetry,
+      binaryName: binaryName,
     );
     try {
       final outcome = await runner.run(args: parsedArgs);
       return outcome.exitCode;
     } on Object catch (e) {
-      stderrSink('simcrux: $e');
+      stderrSink('$binaryName: $e');
       return 2;
     }
   }
@@ -585,6 +601,11 @@ class SimcruxCli {
       '\n'
       'Options:';
 
+  /// [kCommandsUsage] with this command line's [binaryName] on its usage lines.
+  String get commandsUsage => kCommandsUsage
+      .replaceFirst('Usage: simcrux <command>', 'Usage: $binaryName <command>')
+      .replaceFirst('       simcrux --ci', '       $binaryName --ci');
+
   /// SimCrux's own `runs/` folder, where `run` keeps failing tests' work
   /// folders.
   String scratchRuns() => p.join(runRoot ?? SimcruxScratch.jobs(), 'runs');
@@ -623,11 +644,15 @@ class SimcruxCli {
     final resolution = await licenseTierResolver.resolve(
       licenseFilePath: request.licenseFile,
     );
-    resolution.notes.map((note) => 'simcrux: $note').forEach(log);
+    resolution.notes.map((note) => '$binaryName: $note').forEach(log);
     final tier = resolution.tier;
     final loader = configLoaderFactory(tier, allowTooling: false);
     final config = await loader.load(request.configPath);
-    final retention = ciDumpRetentionPolicy(keepFailures: null, log: log);
+    final retention = ciDumpRetentionPolicy(
+      keepFailures: null,
+      log: log,
+      binaryName: binaryName,
+    );
     final workRoot = workRootFor(request);
     final runner = CiRunner(
       configLoader: loader,
@@ -643,6 +668,7 @@ class SimcruxCli {
       stdoutWriter: log,
       stderrWriter: log,
       licenseTier: tier,
+      binaryName: binaryName,
       now: now,
     );
     final result = await runner.run(
@@ -673,7 +699,11 @@ class SimcruxCli {
     required void Function(String line) stderrSink,
   }) async {
     if (args.contains('--help') || args.contains('-h')) {
-      stdoutSink(SimCommands.usageOf(name));
+      stdoutSink(
+        SimCommands.usageOf(
+          name,
+        ).replaceFirst('Usage: simcrux ', 'Usage: $binaryName '),
+      );
       stdoutSink(SimCommands.parserFor(name).usage);
       return 0;
     }
@@ -697,7 +727,7 @@ class SimcruxCli {
       SimCommands.describe(document).forEach(stdoutSink);
     }
     for (final d in document.diagnostics) {
-      stderrSink('simcrux $name: ${d.severity.name}: ${d.message}');
+      stderrSink('$binaryName $name: ${d.severity.name}: ${d.message}');
     }
     return reaper?.exitCode ?? McpExitCodes.suite.exitCodeFor(document.outcome);
   }
@@ -795,7 +825,7 @@ class SimcruxCli {
     try {
       parsed = parser.parse(args);
     } on FormatException catch (e) {
-      stderrSink('simcrux mcp: ${e.message}');
+      stderrSink('$binaryName mcp: ${e.message}');
       stderrSink(parser.usage);
       return McpExitCodes.suite.usageError;
     }
@@ -803,13 +833,13 @@ class SimcruxCli {
       stdoutSink(
         'Serve run, results, test and trend as MCP tools: newline-delimited '
         'JSON-RPC on stdin and stdout.\n\n'
-        'Usage: simcrux mcp [--root <dir>] [--license-file <path>]',
+        'Usage: $binaryName mcp [--root <dir>] [--license-file <path>]',
       );
       stdoutSink(parser.usage);
       return 0;
     }
     if (parsed.rest.isNotEmpty) {
-      stderrSink('simcrux mcp: unexpected `${parsed.rest.first}`');
+      stderrSink('$binaryName mcp: unexpected `${parsed.rest.first}`');
       return McpExitCodes.suite.usageError;
     }
     final stop = Completer<void>();
@@ -822,7 +852,7 @@ class SimcruxCli {
     );
     final problem = server.confinement.rootProblem();
     if (problem != null) {
-      stderrSink('simcrux mcp: $problem');
+      stderrSink('$binaryName mcp: $problem');
       return McpExitCodes.suite.usageError;
     }
     // A signal cancels every run in flight (killing its simulators), and

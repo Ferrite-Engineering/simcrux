@@ -187,6 +187,7 @@ class CiRunner {
     this.telemetry = const NoopTelemetryService(),
     this.orgFlowGate,
     this.readFlowRun,
+    this.binaryName = 'simcrux',
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
        fileWriter = fileWriter ?? _defaultWriter,
@@ -196,6 +197,9 @@ class CiRunner {
            streamingWriterFactory ?? _defaultStreamingWriterFactory,
        failOnRegressionPolicy =
            failOnRegressionPolicy ?? const UnavailableFailOnRegressionPolicy();
+
+  /// The name the running binary goes by: the prefix of the summary line.
+  final String binaryName;
 
   /// Where this run's counters go.
   ///
@@ -769,7 +773,7 @@ class CiRunner {
           '${totals[status]} ${_summaryLabel(status)}',
     ];
     final body = parts.isEmpty ? 'no results' : parts.join(' · ');
-    stdoutWriter('simcrux: $total tests · $body');
+    stdoutWriter('$binaryName: $total tests · $body');
   }
 
   /// Past-tense label used in the human-readable summary line.
