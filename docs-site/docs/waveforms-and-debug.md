@@ -54,9 +54,37 @@ Pin anything you need to keep with `.simcrux-keep`.
 - **Icarus** and **Verilator** testbenches must call `$dumpfile` / `$dumpvars`
   themselves. SimCrux only selects the format (`vvp -fst`, `verilator
   --trace-fst` or `--trace`) and records the newest `.fst` / `.vcd` in the
-  working directory.
+  working directory. The simulator writes the selected format into whatever
+  file name the testbench gives `$dumpfile`, so `$dumpfile("wave.vcd")` under
+  `fst` holds FST data; WaveCrux reads the file by its content. From 2.1 the
+  Verilator main SimCrux generates turns tracing on before time 0, so the
+  testbench needs no `` `ifdef VERILATOR `` block to make `$dumpvars` work.
 
 SimCrux does not convert between formats.
+
+### FST and lz4 on Verilator {#verilator-lz4}
+
+From Verilator 5.050, an FST build compiles against the system **lz4**
+library, and Verilator passes the compiler no path to it. On Apple Silicon
+Homebrew, lz4 lives in `/opt/homebrew`, which the compiler does not search by
+default. From 2.1, SimCrux handles this for FST builds on Verilator 5.050 and
+newer:
+
+1. If `pkg-config liblz4` answers, SimCrux passes its flags to the build
+   (`-CFLAGS` and `-LDFLAGS`). `brew install lz4 pkg-config` is all a Mac
+   needs.
+2. Otherwise, if `lz4.h` is on `CPATH` or `CPLUS_INCLUDE_PATH`, or in
+   `/usr/include` or `/usr/local/include`, the build goes ahead unchanged.
+3. Otherwise, when your project left `format:` unset, the test is recorded as
+   **VCD** instead, and the compile log says `Recording this waveform as VCD
+   instead` with the reason. Nothing fails.
+4. Otherwise, when your project wrote `format: fst`, SimCrux keeps your choice
+   and the compile fails with a message naming lz4. Install lz4 and
+   pkg-config, or make lz4 visible to the compiler (for example
+   `CPATH=/opt/homebrew/include` and `LIBRARY_PATH=/opt/homebrew/lib` in the
+   environment SimCrux starts from), or set `format: vcd`.
+
+Earlier Verilator releases carry their own compressor and need none of this.
 
 ## Waveform path tracking {#path}
 

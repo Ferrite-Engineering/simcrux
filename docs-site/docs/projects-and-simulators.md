@@ -388,6 +388,13 @@ see [Implementation flow](flow.md).
   `simulation ran out of events before $finish` rather than passing. On
   Verilator 4 the generated main steps time one unit at a time until
   `$finish`.
+- **Waveforms work with the defaults.** From 2.1, when the waveform policy
+  captures (`on_failure`, the default, or `always`), the build is traced and
+  the generated `sim_main.cpp` turns tracing on before time 0, so a testbench
+  that calls `$dumpfile` / `$dumpvars` records its waveform with no
+  `` `ifdef VERILATOR `` workaround. SimCrux picks up the dump the testbench
+  writes. Verilator 5.050 and newer need the lz4 library for FST; see
+  [FST and lz4 on Verilator](waveforms-and-debug.md#verilator-lz4).
 - **Extra flags.** `simulators.verilator.options.args` is split like a shell
   command line (quotes and backslashes work) and passed after the driver's own
   flags, so it can add or override them:
