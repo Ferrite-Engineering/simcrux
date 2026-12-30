@@ -23,8 +23,11 @@ DumpRetentionPolicy ciDumpRetentionPolicy({
     keepFailures,
     onPruned: (removed) {
       final noun = removed.length == 1 ? 'folder' : 'folders';
+      // "work folders", not "failure folders": under `capture: always` a
+      // passing test's kept folder can be among them (it ranks behind every
+      // failure, so it goes first).
       log(
-        'simcrux: removed ${removed.length} failure $noun of earlier runs '
+        'simcrux: removed ${removed.length} work $noun of earlier runs '
         "(keeping the newest $keep failures across this project's runs; this "
         "run's own are always kept; --keep-failures <n> sets the number):",
       );

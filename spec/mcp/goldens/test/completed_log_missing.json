@@ -43,7 +43,7 @@
     {
       "severity": "warning",
       "code": "log.missing",
-      "message": "The log /spec/fixtures/logs/gone.txt is not there any more: SimCrux keeps the work folders of failing tests only, and removes the oldest past its --keep-failures count.",
+      "message": "The log /spec/fixtures/logs/gone.txt is not there any more: SimCrux keeps the work folders of failing tests (of every test under capture: always), and removes the oldest past its --keep-failures count.",
       "fix": null,
       "location": null
     }

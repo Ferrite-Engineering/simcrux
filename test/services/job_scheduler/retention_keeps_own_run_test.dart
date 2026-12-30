@@ -306,7 +306,7 @@ void main() {
       );
       policy.onPruned!(['/tmp/runs/a/x', '/tmp/runs/b/y']);
       expect(lines, hasLength(3));
-      expect(lines.first, contains('removed 2 failure folders'));
+      expect(lines.first, contains('removed 2 work folders'));
       expect(lines.first, contains('newest 7'));
       expect(lines.skip(1), [
         'simcrux:   /tmp/runs/a/x',

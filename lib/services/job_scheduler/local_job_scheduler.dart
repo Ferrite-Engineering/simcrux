@@ -774,27 +774,27 @@ class LocalJobScheduler implements JobScheduler {
 
     // Cleanup the working dir based on outcome.
     final success = status == TestStatus.pass || status == TestStatus.vacuous;
-    // `capture: always` asks for every test's dump to be kept, so a passing
-    // test that produced one keeps its work dir exactly as a failing test
-    // does — dump in place, bounded by [dumpRetentionPolicy] like any other
-    // retained directory. Without this `always` behaved like `on_failure`:
-    // the dump was archived with a small budget in the app and deleted
-    // under `--ci`.
-    final keepPassingDump =
-        success &&
-        spec.waveform.capture == WaveformCapturePolicy.always &&
-        waveformPath != null &&
-        waveformPath.isNotEmpty;
+    // `capture: always` keeps every test's work dir, so a passing test keeps
+    // its folder exactly as a failing test does: its logs (written below, so
+    // the result names them), its dump in place when it wrote one, and for a
+    // formal check the SymbiYosys task directory with its own `logfile.txt`
+    // and `status`. Whether a waveform was written does not decide it: a
+    // passing `prove` writes no trace, and its log is the only evidence of
+    // the proof (simcrux#91). Bounded by [dumpRetentionPolicy] like any other
+    // retained directory, ranked behind every failure
+    // ([kRetainedPassingMarker]) so it never takes a failing folder's slot.
+    final keepPassing =
+        success && spec.waveform.capture == WaveformCapturePolicy.always;
     // A passing test's work dir (and its waveform dump) is about to be swept.
     // Relocate the dump into the durable archive first so a later "Debug in
     // WaveCrux" / inspector open resolves a file that still exists; the result
     // then carries the archived path. When the work dir is instead retained
-    // (retainSuccessfulWorkDirs, or an `always` dump), leave the dump in place
-    // and the path alone.
+    // (retainSuccessfulWorkDirs, or `always`), leave the dump in place and
+    // the path alone.
     if (success &&
         workDir != null &&
         !retainSuccessfulWorkDirs &&
-        !keepPassingDump) {
+        !keepPassing) {
       waveformPath = await _archivePassingWaveform(
         waveformPath: waveformPath,
         runId: state.request.runId,
@@ -802,8 +802,7 @@ class LocalJobScheduler implements JobScheduler {
       );
     }
     if (workDir != null) {
-      final retained =
-          !(success && !keepPassingDump) || retainSuccessfulWorkDirs;
+      final retained = !(success && !keepPassing) || retainSuccessfulWorkDirs;
       // A retained work dir gets the captured output as files beside the
       // dump, and the result points at them: a script, a CI step or an
       // assistant reading the export then knows where the log is rather
@@ -814,7 +813,8 @@ class LocalJobScheduler implements JobScheduler {
         stdoutPath = logs.stdout;
         stderrPath = logs.stderr;
       }
-      await _maybeCleanup(workDir, success: success && !keepPassingDump);
+      if (keepPassing) markRetainedPassing(Directory(workDir));
+      await _maybeCleanup(workDir, success: success && !keepPassing);
     }
 
     final finishedAt = DateTime.now().toUtc();

@@ -63,6 +63,10 @@ class DumpRetentionPolicy {
   static const DumpRetentionPolicy unbounded = DumpRetentionPolicy();
 
   /// Maximum number of retained failure directories. Null = no count cap.
+  ///
+  /// Kept passing folders (`capture: always`, [kRetainedPassingMarker]) are
+  /// bounded by the same count and byte ceiling but rank behind every
+  /// failure, so they only ever use slots no failure needs.
   final int? keepLastNFailures;
 
   /// Maximum total bytes across all retained directories. Null = no byte
@@ -90,6 +94,32 @@ class DumpRetentionPolicy {
 /// toward the byte total, so a user who pins more than the ceiling
 /// simply gets no pruning rather than a silently-violated policy.
 const String kRetentionKeepMarker = '.simcrux-keep';
+
+/// Marker file in a per-test working directory kept for a test that
+/// **passed**: under `waveform.capture: always` a passing test keeps its
+/// folder (its logs, and its dump when it wrote one) exactly as a failing
+/// test does.
+///
+/// Retention ranks a marked folder behind every failing one: failing folders
+/// claim the count and the byte ceiling first, then kept passing folders take
+/// what is left, newest first. So a passing folder never takes a failing
+/// folder's slot, and `--keep-failures <n>` still keeps the newest `n`
+/// failures however many passing tests a project runs. A folder without the
+/// marker (every failing test's, and passing folders an older SimCrux kept)
+/// ranks as a failure. A passing folder of the run that just finished is
+/// never removed, like the rest of that run.
+const String kRetainedPassingMarker = '.simcrux-passed';
+
+/// Writes [kRetainedPassingMarker] into [testDir]. Best-effort: a folder
+/// whose marker could not be written ranks as a failure, which only ever
+/// keeps more.
+void markRetainedPassing(Directory testDir) {
+  try {
+    File(p.join(testDir.path, kRetainedPassingMarker)).writeAsStringSync('');
+  } on FileSystemException {
+    // See above.
+  }
+}
 
 /// File in a `<runRoot>/runs/<runId>` directory naming the project the run
 /// belongs to: the absolute path of its project file ([projectKeyFor]).
@@ -286,14 +316,26 @@ List<Directory> _listDirsTolerant(Directory dir) {
 }
 
 /// One retained directory with the two facts the policy ranks on, plus
-/// whether the user pinned it with [kRetentionKeepMarker].
-typedef _DumpDir = ({Directory dir, DateTime mtime, int bytes, bool pinned});
+/// whether the user pinned it with [kRetentionKeepMarker] and whether it is a
+/// kept passing test's ([kRetainedPassingMarker]).
+typedef _DumpDir = ({
+  Directory dir,
+  DateTime mtime,
+  int bytes,
+  bool pinned,
+  bool passing,
+});
 
 _DumpDir _describe(Directory dir, {bool forcePinned = false}) {
   var newest = DateTime.fromMillisecondsSinceEpoch(0);
   var sawFile = false;
   var bytes = 0;
   var pinned = forcePinned;
+  // Only the test folder's own marker counts: a file of that name deeper
+  // down (something the simulator wrote) says nothing about the test.
+  final passing = File(
+    p.join(dir.path, kRetainedPassingMarker),
+  ).existsSync();
   // One walk for mtime, size and the pin marker — the previous code
   // walked the tree twice per directory (_dirMtime then _dirBytes).
   //
@@ -332,6 +374,7 @@ _DumpDir _describe(Directory dir, {bool forcePinned = false}) {
     mtime: sawFile ? newest : dir.statSync().modified,
     bytes: bytes,
     pinned: pinned,
+    passing: passing,
   );
 }
 
@@ -354,32 +397,39 @@ List<String> _applyPolicy(
   var survivorCount = 0;
   var survivorBytes = 0;
 
-  // Pinned directories are charged against the budget up front, before
-  // any unpinned directory is admitted. Charging them in mtime order
-  // instead would let unpinned dirs newer than a pin claim slots the
-  // pin then exceeds — the cap would be silently over-subscribed by
-  // exactly the number of pins. Accounting first means a pinned set at
-  // or over the ceiling degrades to "prune everything unpinned", and
-  // the ceiling still holds.
-  for (final entry in candidates) {
-    if (!entry.pinned) continue;
-    survivorCount++;
-    survivorBytes += entry.bytes;
-  }
-
-  for (final entry in candidates) {
-    if (entry.pinned) continue; // Already accounted for; always survives.
-    final overCount =
-        policy.keepLastNFailures != null &&
-        survivorCount >= policy.keepLastNFailures!;
-    final overBytes =
-        policy.maxTotalBytes != null &&
-        survivorBytes + entry.bytes > policy.maxTotalBytes!;
-    if (overCount || overBytes) {
-      doomed.add(entry.dir);
-    } else {
+  // Two tiers, failing folders first, so a kept passing folder
+  // ([kRetainedPassingMarker]) never takes a failing folder's slot: every
+  // failing folder is admitted (or pruned) before any passing one is
+  // charged, and passing folders take only what the failures left.
+  //
+  // Within a tier, pinned directories are charged against the budget up
+  // front, before any unpinned directory of that tier is admitted.
+  // Charging them in mtime order instead would let unpinned dirs newer
+  // than a pin claim slots the pin then exceeds — the cap would be
+  // silently over-subscribed by exactly the number of pins. Accounting
+  // first means a pinned set at or over the ceiling degrades to "prune
+  // everything unpinned", and the ceiling still holds.
+  for (final passingTier in const <bool>[false, true]) {
+    for (final entry in candidates) {
+      if (entry.passing != passingTier || !entry.pinned) continue;
       survivorCount++;
       survivorBytes += entry.bytes;
+    }
+    for (final entry in candidates) {
+      if (entry.passing != passingTier) continue;
+      if (entry.pinned) continue; // Already accounted for; always survives.
+      final overCount =
+          policy.keepLastNFailures != null &&
+          survivorCount >= policy.keepLastNFailures!;
+      final overBytes =
+          policy.maxTotalBytes != null &&
+          survivorBytes + entry.bytes > policy.maxTotalBytes!;
+      if (overCount || overBytes) {
+        doomed.add(entry.dir);
+      } else {
+        survivorCount++;
+        survivorBytes += entry.bytes;
+      }
     }
   }
 

@@ -144,7 +144,7 @@ so its run did not finish and tests may be missing. `licence.withheld` on
 `trend`: the flakiness class needs SimCrux Pro and was left out; the history
 stands. From SimCrux Pro, `licence.source` notes beside it say why the license
 found did not admit it (expired, another product's). `log.missing`: SimCrux removed the log (it keeps failing tests' work
-folders only, the oldest removed first).
+folders, and every test's under `capture: always`, the oldest removed first).
 
 **Read the config's load warnings on `run`.** `config.unknown_key`: the
 `simcrux.yaml` (or a file it includes) has a key SimCrux does not read, so the
@@ -165,8 +165,19 @@ runs (the `--keep-failures` default; a project is its config file's path, so
 another project or another checkout keeps its own, and never prunes this
 one's). A later run of the same project can therefore remove the log an
 earlier document cites: cite a log soon after the run, or copy it out of the
-scratch folder. A test run with `waveform: {capture: always}` that wrote a
-waveform keeps its folder, its waveform and its log the same way.
+scratch folder. A passing test run with `waveform: {capture: always}` keeps
+its folder and its log the same way, whether or not it wrote a waveform; kept
+passing folders are removed before any failing one, so they never cost a
+failure its place.
+
+**Citing a passing proof.** Under `capture: always`, a passing SymbiYosys row
+names its log in `stdout_path` and `location.file`, and that log holds the
+proof's own summary line (`summary: successful proof by k-induction.`, or
+`successful proof by PDR`, then `DONE (PASS, rc=0)`): cite that line. Beside
+the log, the task's folder (named after `formal.task`, else the `.sby` file)
+holds SymbiYosys's own `logfile.txt` and `status`. Without `capture: always`
+a passing test keeps no folder, so the only citable record of the proof is
+its row (`status: pass`, `formal.verdict` in `metrics`).
 
 **One results file per config.** A run writes `results.ndjson` beside its
 config unless the config's `output.results_path` names another file, so two
