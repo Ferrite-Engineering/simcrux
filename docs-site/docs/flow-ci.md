@@ -88,6 +88,14 @@ the machine that ran synthesis, its `start_line`, and its `start_col`,
 the register's declaration. A run whose netlist is not there lists its paths
 with every mapping `unmapped`.
 
+The paths are the ones the report you name lists, whatever the file is called.
+The command line knows no project, so it never reads a flow entry's
+[`netlist:`](projects-and-simulators.md#flow-netlist) setting: a nextpnr run
+maps through the run directory's `synth.json`, else the one top-level `*.json`
+there that reads as a Yosys netlist. A run whose netlist only `netlist:` names
+is mapped in the panel and lists `unmapped` here; copy the netlist into the run
+directory as `synth.json` to map it from the command line.
+
 For example, the worst path of an iCE40 nextpnr run of a 24-bit adder, cut to
 one of its 53 segments:
 

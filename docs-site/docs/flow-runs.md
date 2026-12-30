@@ -82,7 +82,9 @@ synthesized netlist, so its paths are not mapped to the RTL."
 From SimCrux 2.1 the same paths, in the same order and with the same mapping,
 are in the JSON that `simcrux flow ingest --json` prints and
 `simcrux flow export --format json` writes, so a script can go from a failed
-run to the line of RTL the table shows. See [the JSON document](flow-ci.md#json).
+run to the line of RTL the table shows. The command line never reads the entry's
+`netlist:` setting, so a run mapped only through it is mapped here and not
+there. See [the JSON document](flow-ci.md#json).
 
 ## Mapping to your RTL and the fidelity labels {#mapping}
 
