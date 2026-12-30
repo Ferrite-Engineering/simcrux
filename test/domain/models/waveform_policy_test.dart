@@ -33,5 +33,24 @@ void main() {
       expect(a.hashCode, b.hashCode);
       expect(a, isNot(equals(c)));
     });
+
+    test('a chosen format is told apart from the default one', () {
+      const byDefault = WaveformPolicy();
+      const chosen = WaveformPolicy(formatIsExplicit: true);
+      expect(byDefault.formatIsExplicit, isFalse);
+      expect(byDefault, isNot(equals(chosen)));
+      // Forcing capture (the inspector's re-run with waveform) keeps whether
+      // the project chose the format.
+      expect(
+        chosen.copyWith(capture: WaveformCapturePolicy.always).formatIsExplicit,
+        isTrue,
+      );
+      expect(
+        byDefault
+            .copyWith(capture: WaveformCapturePolicy.always)
+            .formatIsExplicit,
+        isFalse,
+      );
+    });
   });
 }

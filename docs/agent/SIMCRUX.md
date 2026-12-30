@@ -170,6 +170,14 @@ its folder and its log the same way, whether or not it wrote a waveform; kept
 passing folders are removed before any failing one, so they never cost a
 failure its place.
 
+**Verilator waveforms.** A Verilator test's waveform is the dump its own
+testbench opens with `$dumpfile` / `$dumpvars`; under the default policy no
+workaround is needed in the testbench. With Verilator 5.050 or newer and no
+lz4 library on the host, a test whose project set no `format:` is recorded as
+VCD and its log says `Recording this waveform as VCD instead`; one whose
+project set `format: fst` fails to compile with a message naming lz4. Report
+that message as the failure; it is the host, not the design.
+
 **Citing a passing proof.** Under `capture: always`, a passing SymbiYosys row
 names its log in `stdout_path` and `location.file`, and that log holds the
 proof's own summary line (`summary: successful proof by k-induction.`, or

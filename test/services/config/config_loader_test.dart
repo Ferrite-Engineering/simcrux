@@ -71,6 +71,35 @@ suites:
       expect(signed.defines, equals(<String, String>{'SIGNED_MODE': '1'}));
     });
 
+    test('a written waveform format is marked as chosen; an omitted one is '
+        'the default', () {
+      const yaml = '''
+version: "1"
+defaults:
+  simulator: verilator
+suites:
+  s1:
+    tests:
+      - name: omitted
+        top: tb
+      - name: capture_only
+        top: tb
+        waveform:
+          capture: always
+      - name: chose_fst
+        top: tb
+        waveform:
+          format: fst
+''';
+      final tests = loader.parse(yaml, '/p.yaml').suites.single.tests;
+      expect(tests[0].waveform.format, WaveformFormat.fst);
+      expect(tests[0].waveform.formatIsExplicit, isFalse);
+      expect(tests[1].waveform.format, WaveformFormat.fst);
+      expect(tests[1].waveform.formatIsExplicit, isFalse);
+      expect(tests[2].waveform.format, WaveformFormat.fst);
+      expect(tests[2].waveform.formatIsExplicit, isTrue);
+    });
+
     test('test-level overrides win over suite and project defaults', () {
       const yaml = '''
 version: "1"

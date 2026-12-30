@@ -466,15 +466,21 @@ WaveformPolicy? _readWaveformPolicy(
       );
   }
   final formatStr = node['format'];
+  // Whether the project wrote the format: a driver may fall back from the
+  // default format when the host cannot build it, never from a chosen one.
+  var formatIsExplicit = false;
   switch (formatStr) {
     case null:
       break;
     case 'vcd':
       format = WaveformFormat.vcd;
+      formatIsExplicit = true;
     case 'fst':
       format = WaveformFormat.fst;
+      formatIsExplicit = true;
     case 'ghw':
       format = WaveformFormat.ghw;
+      formatIsExplicit = true;
     default:
       errors.add(
         _error(
@@ -486,7 +492,11 @@ WaveformPolicy? _readWaveformPolicy(
         ),
       );
   }
-  return WaveformPolicy(capture: capture, format: format);
+  return WaveformPolicy(
+    capture: capture,
+    format: format,
+    formatIsExplicit: formatIsExplicit,
+  );
 }
 
 List<ResourceLock>? _readResourceLocks(

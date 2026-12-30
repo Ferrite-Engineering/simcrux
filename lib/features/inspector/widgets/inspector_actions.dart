@@ -12,7 +12,6 @@ import 'package:simcrux/core/shortcuts/simcrux_action.dart';
 import 'package:simcrux/domain/enums/waveform_capture_policy.dart';
 import 'package:simcrux/domain/models/formal_result_summary.dart';
 import 'package:simcrux/domain/models/test_spec.dart';
-import 'package:simcrux/domain/models/waveform_policy.dart';
 import 'package:simcrux/features/dashboard/providers/dashboard_providers.dart';
 import 'package:simcrux/features/dashboard/providers/regression_runner.dart';
 import 'package:simcrux/features/inspector/dialogs/log_viewer_dialog.dart';
@@ -248,9 +247,11 @@ class InspectorActions extends ConsumerWidget {
         );
     final adjusted = forceWaveform
         ? spec.copyWith(
-            waveform: WaveformPolicy(
+            // copyWith keeps the format and whether the project chose it,
+            // so a forced capture falls back from a default FST exactly as
+            // the plain run would.
+            waveform: spec.waveform.copyWith(
               capture: WaveformCapturePolicy.always,
-              format: spec.waveform.format,
             ),
           )
         : spec;

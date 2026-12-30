@@ -68,6 +68,8 @@
 - [ ] Missing binary → `SimulatorNotAvailableException` surfaces as a `fail` row with a Settings → Engines remediation hint (not an opaque `?`) — `[Coverage: AUTOMATED — flutter test]`
 - [ ] `cancel` kills the in-flight process and escalates SIGTERM→SIGKILL after grace — `[Coverage: AUTOMATED — flutter test (verilator_driver_test.dart)]`
 - [ ] Verilator: `-Wall -Wno-fatal` (warnings never fail the build), `--timing` + event-driven `sim_main.cpp` on Verilator 5, `simulators.verilator.options.args` appended; `verilator_timing` fixture passes — `[Coverage: AUTOMATED — flutter test (verilator_driver_test.dart) + --tags integration (fixture_pipeline_test.dart)]`
+- [ ] Verilator waveforms under the default policy: the generated `sim_main.cpp` calls `traceEverOn(true)` before the model exists; FST on Verilator 5.050+ gets lz4's `pkg-config` flags, falls back to VCD with a notice when lz4 is missing and the format is the default, and fails naming lz4 when the project wrote `format: fst`; `verilator_waveform_default` records a waveform for its passing and failing test — `[Coverage: AUTOMATED — flutter test (verilator_driver_test.dart) + --tags integration (fixture_pipeline_test.dart)]`
+- [ ] Verilator FST waveforms on Apple Silicon Homebrew beyond the build Mac (desktop app launched from Finder) — `[Coverage: MANUAL — hand check]`
 
 ### JobScheduler happy path
 

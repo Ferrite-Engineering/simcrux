@@ -1,0 +1,13 @@
+{
+  "description": "Expected results for the verilator_waveform_default fixture: the only fixture that keeps the default waveform policy (capture on_failure, format fst). A testbench calls $dumpfile/$dumpvars with no workaround; both tests must record a waveform. Requires `verilator` 5 or newer + `make` + a host C++ toolchain on PATH; the fixture-pipeline integration test skips otherwise.",
+  "tests": [
+    {
+      "id": "waves/dump_pass",
+      "expected_status": "pass"
+    },
+    {
+      "id": "waves/dump_fail",
+      "expected_status": "fail"
+    }
+  ]
+}

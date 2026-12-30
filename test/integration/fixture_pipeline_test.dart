@@ -11,8 +11,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/domain/enums/test_status.dart';
+import 'package:simcrux/domain/enums/waveform_capture_policy.dart';
+import 'package:simcrux/domain/enums/waveform_format.dart';
 import 'package:simcrux/domain/interfaces/job_scheduler.dart';
 import 'package:simcrux/domain/models/regression_request.dart';
+import 'package:simcrux/domain/models/test_result.dart';
 import 'package:simcrux/services/config/config_loader.dart';
 import 'package:simcrux/services/job_scheduler/local_job_scheduler.dart';
 import 'package:simcrux/services/simulator/cocotb_driver.dart';
@@ -156,6 +159,142 @@ Future<Map<String, TestStatus>> _runFixture(String fixtureDir) async {
   return results;
 }
 
+/// [_runFixture], keeping each test's whole [TestResult] and its log lines,
+/// with the work folders under [runRoot].
+Future<({Map<String, TestResult> results, Map<String, List<String>> logs})>
+_runFixtureResults(
+  String fixtureDir, {
+  required String runRoot,
+  required VerilatorDriver verilator,
+  bool retainSuccessfulWorkDirs = false,
+}) async {
+  final config = await ConfigLoader().load(p.join(fixtureDir, 'simcrux.yaml'));
+  final scheduler = LocalJobScheduler(
+    driverRegistry: SimulatorDriverRegistry({
+      'verilator': verilator,
+    }),
+    config: config,
+    runRoot: runRoot,
+    retainSuccessfulWorkDirs: retainSuccessfulWorkDirs,
+  );
+  final tests = [for (final s in config.suites) ...s.tests];
+  final results = <String, TestResult>{};
+  final logs = <String, List<String>>{};
+  final done = Completer<void>();
+  final sub = scheduler
+      .submit(
+        RegressionRequest(
+          runId: 'fixture-${DateTime.now().toUtc().millisecondsSinceEpoch}',
+          tests: tests,
+        ),
+      )
+      .listen((event) {
+        switch (event) {
+          case TestFinished(:final result):
+            results[result.testId] = result;
+          case TestLog(:final testId, :final line):
+            (logs[testId] ??= <String>[]).add(line);
+          case RegressionFinished():
+            if (!done.isCompleted) done.complete();
+          case TestStarted():
+          case TestProgress():
+            break;
+        }
+      });
+  await done.future;
+  await sub.cancel();
+  for (final id in results.keys) {
+    logs[id] ??= <String>[];
+  }
+  return (results: results, logs: logs);
+}
+
+/// True when `pkg-config liblz4` resolves on this host.
+Future<bool> _pkgConfigKnowsLz4() async {
+  try {
+    final r = await Process.run('pkg-config', ['--exists', 'liblz4']);
+    return r.exitCode == 0;
+  } on ProcessException {
+    return false;
+  }
+}
+
+/// True when the `verilator` on PATH is [major].[minor] or newer.
+Future<bool> _verilatorAtLeast(int major, int minor) async {
+  final r = await Process.run('verilator', ['--version']);
+  final m = RegExp(r'Verilator\s+(\d+)\.(\d+)').firstMatch('${r.stdout}');
+  if (m == null) return false;
+  final ma = int.parse(m.group(1)!);
+  final mi = int.parse(m.group(2)!);
+  return ma > major || (ma == major && mi >= minor);
+}
+
+/// Runs `verilator_waveform_default` through [verilator] and checks that
+/// both tests (one passing, one failing) recorded a waveform from the
+/// testbench's own `$dumpvars`, in the format the run said it used.
+/// Returns whether the run fell back to VCD.
+Future<bool> _assertWaveformFixture(VerilatorDriver verilator) async {
+  final fixture = p.normalize(
+    p.absolute('test/fixtures/projects/verilator_waveform_default'),
+  );
+  final config = await ConfigLoader().load(p.join(fixture, 'simcrux.yaml'));
+  // The point of the fixture: nothing opts out of the defaults.
+  for (final t in [for (final s in config.suites) ...s.tests]) {
+    expect(t.waveform.capture, WaveformCapturePolicy.onFailure);
+    expect(t.waveform.format, WaveformFormat.fst);
+    expect(t.waveform.formatIsExplicit, isFalse);
+  }
+  final runRoot = Directory.systemTemp.createTempSync('simcrux_wave_');
+  addTearDown(() => runRoot.deleteSync(recursive: true));
+  final run = await _runFixtureResults(
+    fixture,
+    runRoot: runRoot.path,
+    verilator: verilator,
+    // Keep the passing test's folder too, so its dump can be read.
+    retainSuccessfulWorkDirs: true,
+  );
+  _assertExpected(fixture, {
+    for (final e in run.results.entries) e.key: e.value.status,
+  });
+  final fellBack = <bool>{};
+  for (final MapEntry(key: id, value: result) in run.results.entries) {
+    final log = run.logs[id]!.join('\n');
+    expect(
+      log,
+      isNot(contains('traceEverOn')),
+      reason: '$id stopped at time 0 (simcrux#99):\n$log',
+    );
+    final path = result.waveformPath;
+    expect(path, isNotNull, reason: '$id recorded no waveform:\n$log');
+    final bytes = File(path!).readAsBytesSync();
+    // The driver records VCD only when it said so (no lz4 for FST on
+    // Verilator 5.050 and newer); otherwise the dump is FST, whatever the
+    // testbench named it. FST opens with a header block: type byte 0, then
+    // the block's length, 329, as a big-endian u64 (FST format
+    // specification, header block). VCD is text that opens with a `$`
+    // keyword (IEEE 1364 section 18).
+    final vcd = log.contains('Recording this waveform as VCD');
+    fellBack.add(vcd);
+    if (vcd) {
+      expect(
+        String.fromCharCodes(bytes.take(64)).trimLeft(),
+        startsWith(r'$'),
+        reason: '$id: expected a VCD dump at $path',
+      );
+    } else {
+      expect(bytes.length, greaterThan(9), reason: path);
+      expect(bytes[0], 0, reason: '$id: expected an FST dump at $path');
+      var headerLength = 0;
+      for (final b in bytes.sublist(1, 9)) {
+        headerLength = (headerLength << 8) | b;
+      }
+      expect(headerLength, 329, reason: '$id: FST header at $path');
+    }
+  }
+  expect(fellBack, hasLength(1), reason: 'both tests run the same build');
+  return fellBack.single;
+}
+
 void _assertExpected(
   String fixtureDir,
   Map<String, TestStatus> actualByTestId,
@@ -254,6 +393,62 @@ void main() {
         );
         final results = await _runFixture(fixture);
         _assertExpected(fixture, results);
+      },
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
+
+    test(
+      'verilator_waveform_default: under the default waveform policy a '
+      r"testbench's own $dumpvars records a waveform, pass and fail",
+      () async {
+        if (!await _hasVerilatorToolchain()) {
+          markTestSkipped('verilator/make/C++ toolchain not installed');
+          return;
+        }
+        final major = await _verilatorMajor();
+        if (major == null || major < 5) {
+          markTestSkipped('needs Verilator 5 or newer (found $major)');
+          return;
+        }
+        // The real driver: on this host it finds lz4 or falls back, and
+        // the assertions follow whichever it said it did.
+        final fellBack = await _assertWaveformFixture(VerilatorDriver());
+        // Where pkg-config knows lz4 (Homebrew with lz4 and pkg-config),
+        // FST is built with its flags and never falls back.
+        if (await _pkgConfigKnowsLz4()) expect(fellBack, isFalse);
+      },
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
+
+    test(
+      'verilator_waveform_default with lz4 out of sight: Verilator 5.050 '
+      'and newer record VCD instead and say so; older ones keep FST',
+      () async {
+        if (!await _hasVerilatorToolchain()) {
+          markTestSkipped('verilator/make/C++ toolchain not installed');
+          return;
+        }
+        final major = await _verilatorMajor();
+        if (major == null || major < 5) {
+          markTestSkipped('needs Verilator 5 or newer (found $major)');
+          return;
+        }
+        // pkg-config answers nothing and no default directory is searched,
+        // so a 5.050+ build takes the VCD fallback for real (simcrux#96).
+        // A CPATH the host sets itself could still reveal lz4; then FST is
+        // kept, which the run's own notice tells apart.
+        final fallback = await _assertWaveformFixture(
+          VerilatorDriver(
+            pkgConfig: (args, {environment}) async => null,
+            lz4HeaderDirs: const <String>[],
+          ),
+        );
+        final hostCpath =
+            (Platform.environment['CPATH'] ?? '').isNotEmpty ||
+            (Platform.environment['CPLUS_INCLUDE_PATH'] ?? '').isNotEmpty;
+        if (!hostCpath) {
+          expect(fallback, await _verilatorAtLeast(5, 50));
+        }
       },
       timeout: const Timeout(Duration(minutes: 5)),
     );
