@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "simcrux",
+    "version": "0.0.0"
+  },
+  "command": "run",
+  "outcome": "input_error",
+  "engines": [],
+  "design": null,
+  "body": null,
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "run.ingest_only",
+      "message": "The project /spec/fixtures/ingest_only/simcrux.yaml only lists flow runs to show (flow.ingest) and has no test to run.",
+      "fix": "Open it in SimCrux to see the runs in Flow Runs. In CI, read them with simcrux flow ingest <run-dir|report.json> and gate one with simcrux flow gate <run-dir|report.json>.",
+      "location": null
+    }
+  ]
+}

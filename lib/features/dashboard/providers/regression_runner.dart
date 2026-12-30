@@ -313,7 +313,10 @@ class RegressionRunner extends AsyncNotifier<RegressionRunState?> {
       for (final suite in config.suites) ...suite.tests,
     ];
     if (tests.isEmpty) {
-      state = const AsyncData(null);
+      // Nothing to run, but the config is still published: a project that
+      // only lists flow runs to show (`flow.ingest`) is read by Flow Runs
+      // from the active config, with autoRunOnOpen on as well as off.
+      arm(config);
       return;
     }
 

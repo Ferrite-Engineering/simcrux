@@ -130,7 +130,7 @@ exactly when there is no answer.
 | `completed` | 0 | Every test passed (a `vacuous` one too, and its row says `vacuous`) |
 | `failed_gate` | 1 | A test is `fail`, `timeout` or `unknown`. **An `unknown` test is a failed test**: SimCrux could not tell whether it passed. For `compare`: a test that passed in the baseline does not pass in the run |
 | `usage_error` | 64 | A bad input or a path outside the root; nothing ran |
-| `input_error` | 65 | A config that does not load, a filter that selected no test, a file that is not a `results.ndjson`, a test the run does not have |
+| `input_error` | 65 | A config that does not load, a filter that selected no test, a config that only lists flow runs to show and has no test (`run.ingest_only`; read those runs with `simcrux flow ingest` and gate one with `simcrux flow gate`), a file that is not a `results.ndjson`, a test the run does not have |
 | `engine_error` | 3 | **No test produced a result** (each is `unknown`, `cancelled`, `skipped` or never ran its simulator), the run was canceled, or a submitted test never reported |
 | `licence_error` | 77 | A license file the server or the command was given cannot be read (`licence.unreadable`), or, from SimCrux Pro, `compare` below a Pro license (`licence.tier_required`); nothing was compared |
 

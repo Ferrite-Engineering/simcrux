@@ -334,15 +334,20 @@ class ConfigLoader {
     final absPath = p.normalize(p.absolute(path));
     final loaded = await _loadInternal(absPath, visited: <String>{});
     final flowEntries = loaded.flow?.entries ?? const <FlowEntry>[];
+    final flowIngest = loaded.flow?.ingest ?? const <String>[];
     // A project whose only work is its `flow:` entries loads: the entries
-    // become the synthesised `flow` suite below.
-    if (loaded.suites.isEmpty && flowEntries.isEmpty) {
+    // become the synthesised `flow` suite below. So does one that only
+    // lists runs to show (`flow.ingest`, simcrux#110): the app opens it and
+    // Flow Runs lists the runs. It has no test to run, which `CiRunner`
+    // refuses ([IngestOnlyProjectException]) rather than pass.
+    if (loaded.suites.isEmpty && flowEntries.isEmpty && flowIngest.isEmpty) {
       throw ConfigLoaderException([
         ConfigLoaderError.generic(
           path: absPath,
           message:
-              'No suites found — declare at least one suite or a `flow:` '
-              'entry in the project file or in an included file.',
+              'No suites found. Declare at least one suite, a `flow:` entry '
+              'or a `flow.ingest` path in the project file or in an included '
+              'file.',
         ),
       ]);
     }

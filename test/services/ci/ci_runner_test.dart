@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:simcrux/core/cli/cli_args.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
 import 'package:simcrux/domain/interfaces/job_scheduler.dart';
+import 'package:simcrux/domain/models/flow_config.dart';
 import 'package:simcrux/domain/models/output_config.dart';
 import 'package:simcrux/domain/models/pass_fail_config.dart';
 import 'package:simcrux/domain/models/regression_config.dart';
@@ -250,6 +251,61 @@ void main() {
   });
 
   group('CiRunner', () {
+    test('a project with no test that only lists flow runs is refused before '
+        'anything runs or is written (simcrux#110)', () async {
+      var schedulers = 0;
+      var writers = 0;
+      final stdoutLines = <String>[];
+      final runner = CiRunner(
+        configLoader: ConfigLoader(),
+        schedulerFactory: (_) {
+          schedulers++;
+          return _FakeScheduler((_) => TestStatus.pass);
+        },
+        exporterRegistry: const ExporterRegistry(),
+        fileWriter: (_, _) async {},
+        stdoutWriter: stdoutLines.add,
+        streamingWriterFactory:
+            ({
+              required resultsPath,
+              required summaryPath,
+              required containWithin,
+            }) {
+              writers++;
+              return _testStreamingFactory()(
+                resultsPath: resultsPath,
+                summaryPath: summaryPath,
+                containWithin: containWithin,
+              );
+            },
+      );
+      final config = RegressionConfig(
+        projectFilePath: '/p/simcrux.yaml',
+        schemaVersion: '1',
+        suites: const <Suite>[],
+        simulatorBinaries: const {},
+        defaultPassFail: const ExitCodePassFailConfig(),
+        flow: FlowConfig(ingest: const <String>['/p/runs']),
+      );
+      await expectLater(
+        runner.run(
+          args: const CliArgs(
+            projectPaths: ['/p/simcrux.yaml'],
+            ciMode: true,
+          ),
+          config: config,
+        ),
+        throwsA(
+          isA<IngestOnlyProjectException>()
+              .having((e) => e.configPath, 'configPath', '/p/simcrux.yaml')
+              .having((e) => '$e', 'text', contains('simcrux flow gate')),
+        ),
+      );
+      expect(schedulers, 0);
+      expect(writers, 0);
+      expect(stdoutLines, isEmpty);
+    });
+
     test(
       'completes the run, writes exports, and reports exit code 0 on pass',
       () async {

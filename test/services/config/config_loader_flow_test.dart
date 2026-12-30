@@ -143,8 +143,56 @@ flow:
   test('a project with neither suites nor flow entries still refuses', () {
     expect(
       loader(files: {projectFile: 'version: "1"\n'}).load(projectFile),
-      throwsA(isA<ConfigLoaderException>()),
+      throwsA(
+        isA<ConfigLoaderException>().having(
+          (e) => e.errors.single.message,
+          'message',
+          allOf(
+            contains('No suites found'),
+            contains('`flow.ingest`'),
+            isNot(contains('—')),
+          ),
+        ),
+      ),
     );
+  });
+
+  group('a project whose only flow content is ingest: (simcrux#110)', () {
+    const ingestOnly = '''
+version: "1"
+flow:
+  ingest:
+    - runs/
+''';
+
+    test('loads, with no suites and its ingest paths resolved', () async {
+      final config = await loader(
+        files: {projectFile: ingestOnly},
+      ).load(projectFile);
+      expect(config.suites, isEmpty);
+      expect(config.flow!.entries, isEmpty);
+      expect(config.flow!.ingest, [p.join(root, 'runs')]);
+    });
+
+    test('an ingest: list declared only in an included file counts', () async {
+      final config = await loader(
+        files: {
+          projectFile: 'version: "1"\nincludes: [sub/more.yaml]\n',
+          p.join(root, 'sub', 'more.yaml'): ingestOnly,
+        },
+      ).load(projectFile);
+      expect(config.suites, isEmpty);
+      expect(config.flow!.ingest, [p.join(root, 'sub', 'runs')]);
+    });
+
+    test('an empty ingest: list is not project content', () {
+      expect(
+        loader(
+          files: {projectFile: 'version: "1"\nflow:\n  ingest: []\n'},
+        ).load(projectFile),
+        throwsA(isA<ConfigLoaderException>()),
+      );
+    });
   });
 
   test('suites and flow entries load side by side', () async {

@@ -7,6 +7,7 @@ import 'package:crux_flow/crux_flow.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/domain/models/flow_config.dart';
+import 'package:simcrux/services/config/config_loader.dart';
 import 'package:simcrux/services/flow/flow_entry_for_run.dart';
 import 'package:simcrux/services/flow/flow_run_index.dart';
 import 'package:simcrux/services/flow/flow_worst_paths.dart';
@@ -173,6 +174,36 @@ void main() {
     expect(index.problems, hasLength(1));
     expect(index.problems.single, contains('nothing_here'));
   });
+
+  test(
+    'a project whose only content is ingest: loads and its runs reach '
+    'the index; a missing folder is a problem, as before (simcrux#110)',
+    () async {
+      final run = nextpnrRun(
+        'adder',
+        'r1',
+        'path_ice40_met',
+        modified: DateTime.utc(2026, 10, 2),
+      );
+      final project = File(p.join(tmp.path, 'simcrux.yaml'))
+        ..writeAsStringSync(
+          'version: "1"\nflow:\n  ingest:\n    - runs/\n    - missing/\n',
+        );
+      final config = await ConfigLoader().load(project.path);
+      expect(config.suites, isEmpty);
+      final index = await buildFlowRunIndex(
+        FlowRunIndexRequest(
+          projectRoot: tmp.path,
+          entries: config.flow!.entries,
+          configIngest: config.flow!.ingest,
+        ),
+      );
+      expect(index.runs.map((r) => r.root), <String>[run]);
+      expect(index.runs.single.origin, FlowRunOrigin.ingested);
+      expect(index.problems, hasLength(1));
+      expect(index.problems.single, contains('missing'));
+    },
+  );
 
   test('a project ingest path outside the project is refused', () async {
     final elsewhere = Directory.systemTemp.createTempSync('flow_outside_');

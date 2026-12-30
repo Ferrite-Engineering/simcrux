@@ -68,8 +68,8 @@ typedef SimRunExecution = ({
 
 /// Runs a regression the way `--ci` does, from the same `CiRunner`.
 /// Throws what the run throws: a [HeadlessLicenseException], a
-/// [ConfigLoaderException], a [ProjectOutputPathException], or anything
-/// else for a run that broke.
+/// [ConfigLoaderException], an [IngestOnlyProjectException], a
+/// [ProjectOutputPathException], or anything else for a run that broke.
 typedef SimRunExecutor = Future<SimRunExecution> Function(SimRunRequest r);
 
 /// The four commands.
@@ -366,6 +366,16 @@ class SimCommands {
         diagnostics: <McpDiagnostic>[
           for (final error in e.errors) _configError(error),
         ],
+      );
+    } on IngestOnlyProjectException catch (e) {
+      return _fail(
+        kRunCommand,
+        McpOutcome.inputError,
+        McpDiagnostic.error(
+          IngestOnlyProjectException.code,
+          e.message,
+          fix: IngestOnlyProjectException.fix,
+        ),
       );
     } on ProjectOutputPathException catch (e) {
       return _fail(
