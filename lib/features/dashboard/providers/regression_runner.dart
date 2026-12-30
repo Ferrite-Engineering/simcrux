@@ -1006,7 +1006,7 @@ class RegressionRunner extends AsyncNotifier<RegressionRunState?> {
       // throw on a disposed notifier.
       if (!ref.mounted) return;
       // Record the load failure so [regression_tab_content.dart] can
-      // render a specific "Couldn't load <path>: <reason>" message
+      // render a specific "Could not load <path>: <reason>" message
       // instead of falling through to the generic empty-state copy.
       ref
           .read(configLoadErrorProvider.notifier)

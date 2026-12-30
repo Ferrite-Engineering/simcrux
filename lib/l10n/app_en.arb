@@ -100,7 +100,7 @@
   "@settingsShortcutExportSuccess": {
     "description": "Snackbar after a successful keymap export"
   },
-  "settingsShortcutExportFailure": "Couldn’t export shortcuts: {error}",
+  "settingsShortcutExportFailure": "Could not export shortcuts: {error}",
   "@settingsShortcutExportFailure": {
     "description": "Snackbar when keymap export fails",
     "placeholders": {
@@ -122,7 +122,7 @@
       }
     }
   },
-  "settingsShortcutImportFailure": "Couldn’t import shortcuts: {error}",
+  "settingsShortcutImportFailure": "Could not import shortcuts: {error}",
   "@settingsShortcutImportFailure": {
     "description": "Snackbar when keymap import fails",
     "placeholders": {
@@ -163,11 +163,11 @@
   "@configLoadingPlaceholder": {
     "description": "Body shown in the tab while the config file is being read and validated."
   },
-  "configLoadFailedTitle": "Couldn't load this project",
+  "configLoadFailedTitle": "Could not load this project",
   "@configLoadFailedTitle": {
     "description": "Header for the config-load-error empty state shown when the loader threw on the configured path."
   },
-  "configLoadFailedDetail": "Couldn't load `{path}`:\n\n{reason}\n\nFix the issue and re-open the project, or pick a different config from File > Open Config….",
+  "configLoadFailedDetail": "Could not load `{path}`:\n\n{reason}\n\nFix the issue and re-open the project, or pick a different config from File > Open Config….",
   "@configLoadFailedDetail": {
     "description": "Body of the config-load-error empty state. Includes the failing path and the loader's reason verbatim.",
     "placeholders": {
@@ -514,7 +514,7 @@
   "@dashboardLoading": {
     "description": "Placeholder shown while the dashboard waits for the first results stream update."
   },
-  "dashboardError": "Failed to read run results.",
+  "dashboardError": "Could not read run results.",
   "@dashboardError": {
     "description": "Placeholder shown when the dashboard fails to read the active result store."
   },
@@ -718,7 +718,7 @@
   "@inspectorActionOpenSource": {
     "description": "Button label that opens the test's top-module testbench source in the configured editor."
   },
-  "inspectorOpenSourceFailed": "Couldn't start the editor \"{command}\". Check Settings > Editors > Editor command.",
+  "inspectorOpenSourceFailed": "Could not start the editor \"{command}\". Check Settings > Editors > Editor command.",
   "@inspectorOpenSourceFailed": {
     "description": "Snackbar when Open testbench source could not start the configured editor. {command} is the first word of the editor command template (e.g. code).",
     "placeholders": {
@@ -2105,7 +2105,7 @@
       }
     }
   },
-  "updateCheckFailed": "Couldn’t check for updates.",
+  "updateCheckFailed": "Could not check for updates.",
   "@updateCheckFailed": {
     "description": "Non-fatal message shown when a manual update check fails (network or malformed manifest)."
   },
@@ -4819,7 +4819,7 @@
   "@appearanceConfirmUninstallConfirmLabel": {
     "description": "Destructive confirm action on the uninstall confirmation dialog"
   },
-  "appearanceImportFailedMessage": "Failed to import theme pack: {reason}",
+  "appearanceImportFailedMessage": "Could not import theme pack: {reason}",
   "@appearanceImportFailedMessage": {
     "description": "Snackbar shown when importing a theme pack fails",
     "placeholders": {
@@ -4846,7 +4846,7 @@
       }
     }
   },
-  "appearanceExportFailedMessage": "Failed to export theme: {reason}",
+  "appearanceExportFailedMessage": "Could not export theme: {reason}",
   "@appearanceExportFailedMessage": {
     "description": "Snackbar shown when exporting the active theme fails",
     "placeholders": {

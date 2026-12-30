@@ -2416,7 +2416,7 @@ Three behaviours are worth stating explicitly because they look like bugs if you
 1. Help → **Check for Updates…** (also in the command palette, and as a button in the About box). **Expected:** a "Checking for updates…" snackbar, replaced by the outcome.
 2. With the manifest at the running version: **Expected:** "You're on the latest version (`<version>`)."
 3. With the manifest advertising a newer version: **Expected:** no "up to date" snackbar — the persistent banner is the report.
-4. With `updates.simcrux.app` unreachable: **Expected:** "Couldn't check for updates." — non-fatal, no dialog, nothing else in the app is affected.
+4. With `updates.simcrux.app` unreachable: **Expected:** "Could not check for updates." — non-fatal, no dialog, nothing else in the app is affected.
 
 #### 12.3 The auto-check setting
 
@@ -2453,7 +2453,7 @@ The update mechanism is **open-core, every tier, in every build**. `SimcruxActio
 
 | Scenario | Expected behavior |
 |---|---|
-| Manifest returns HTTP 500 | Status → error; banner renders nothing; manual check says "Couldn't check for updates." |
+| Manifest returns HTTP 500 | Status → error; banner renders nothing; manual check says "Could not check for updates." |
 | Manifest is malformed JSON | Same as above — `UpdateManifest.tryParse` fails soft, never throws |
 | Manifest `latest` lacks `version` | Treated as "no update info"; status → current |
 | A manifest field has the wrong type | That field is dropped; the rest of the release parses |
@@ -2940,7 +2940,7 @@ takes long enough to observe (or simply watch the run state, below).
 5. **Other open paths.** With the toggle off, open a config via File → Open
    and via a blank tab's picker. Expected: both arm, neither runs.
 6. **A config that will not parse.** With the toggle off, open a `simcrux.yaml`
-   with a YAML error. Expected: the tab shows "Couldn't load &lt;path&gt;: &lt;reason&gt;".
+   with a YAML error. Expected: the tab shows "Could not load &lt;path&gt;: &lt;reason&gt;".
    Arming is not an excuse to swallow a broken file.
 7. **Auto-reload is unaffected.** With the toggle off, start a run manually,
    let it finish, then touch a source file. Expected: the "Sources changed —
@@ -4224,7 +4224,7 @@ config (demo mode spawns no simulator) or any project after one run.
    button". Enter on a suite header collapses it and is announced as
    "collapsed"; its tests leave the Tab order. `[Coverage: WIDGET]`
 5. Open a config whose YAML does not parse: the screen reader speaks
-   "Couldn't load this project" and the reason, without moving focus.
+   "Could not load this project" and the reason, without moving focus.
    `[Coverage: WIDGET]` + `[Coverage: MANUAL]`
 6. Tab to a column header: announced as "Status button", "Suite button", and
    so on; Enter sorts. `[Coverage: WIDGET]` + `[Coverage: MANUAL]` for the sort
