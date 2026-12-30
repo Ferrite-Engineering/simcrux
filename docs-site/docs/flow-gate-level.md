@@ -102,6 +102,9 @@ simulated, the clock, the first difference and anything unusual about the PDK.
 | The cell models were not found | Set the PDK root in Settings > Engines, or install the PDK with ciel. |
 | No clock, or more than one | Name it in the entry's `gls: clock`. |
 | The testbench's instance of the design was not found | The testbench must instantiate the design's top module by name. |
+| Models generated from the Liberty have no timing arcs | `models: liberty` met the [delay-annotated simulation](#sdf). Use the PDK's own models (`models: pdk`) for that run. |
+| The run records no Liberty file for its default corner | With `models: liberty` only. The run's `resolved.json` has no `LIB` entry that matches its `DEFAULT_CORNER`; use the PDK's own models for this run. |
+| The run's Liberty file could not be read | With `models: liberty` only. Check the file the run names; the PDK's own models still work. |
 | The netlist uses cells the generated models cannot simulate | With `models: liberty` only. The row names each cell and why; use the PDK's own models for this netlist. See [Models generated from the Liberty](#liberty-models). |
 
 ## Models generated from the Liberty {#liberty-models}
@@ -176,7 +179,10 @@ Simulation** in the app picks the entry the same way.
 
 `--json` and `--junit` carry each test's outcome and both counts, and which
 cell models were used (`models`, and `models_liberty` for generated ones).
-Results go to stdout, diagnostics to stderr, and nothing is transmitted.
+A test that did not run for `models_missing` carries `reason_detail` in
+`--json` when the cause is not a missing PDK file (`sdf_needs_pdk_models`,
+`liberty_not_recorded`, `liberty_unreadable`), and the text line shows it
+after the reason. Results go to stdout, diagnostics to stderr, and nothing is transmitted.
 
 ## Delay-annotated simulation {#sdf}
 
