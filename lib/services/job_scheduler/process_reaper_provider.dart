@@ -18,10 +18,11 @@ import 'package:simcrux/services/job_scheduler/process_reaper.dart';
 ///   timeout and cancellation.
 /// - The Pro overlay's plugin path, which spawns each driver plugin
 ///   through it ([ProcessReaper.spawnGrouped] with
-///   [ReapableProcess.writeStdin] for the wire protocol) and ends a
-///   plugin, on a heartbeat timeout, a failed handshake, its removal or
-///   shutdown, with [ProcessReaper.terminateTree], so a plugin's
-///   simulator children get the same escalation as a built-in driver's.
+///   [ReapableProcess.writeStdin] for the wire protocol) and, when it has
+///   to end a plugin (a heartbeat timeout, a failed handshake, or a plugin
+///   still running after the shutdown grace), ends it with
+///   [ProcessReaper.terminateTree], so a plugin's simulator children get
+///   the same escalation as a built-in driver's.
 ///
 /// The headless CLI and the flow toolchain probe run outside a provider
 /// container and call [defaultProcessReaper] directly.

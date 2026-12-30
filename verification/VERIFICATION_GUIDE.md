@@ -1701,6 +1701,18 @@ absent).
   closed stdin fails its future, that `FakeProcessRunner` records writes and
   refuses one after the reap, and that a launcher spawn (`NoopProcessReaper`)
   has no stdin and says so.
+- **A descendant that outlives its parent (POSIX).** A wrapper that honours
+  SIGTERM around a child that ignores it is the case the fake runner always
+  modelled and the OS reaper used to miss: the wrapper exits in the grace, the
+  child is reparented to init, and `pgrep -P` on the wrapper no longer finds
+  it. `PosixProcessGroupReaper` records the descendants its SIGTERM pass finds
+  and SIGKILLs any still running after the grace.
+  `test/services/job_scheduler/posix_reaper_reparented_child_test.dart` (macOS
+  and Linux, real processes) starts `sh` around `sh -c 'trap "" TERM; exec
+  sleep 600'` and expects both pids gone and `killSignal` SIGKILL; a tree that
+  honours SIGTERM ends with `killSignal` SIGTERM. The Windows reaper records no
+  descendants: a child that exits during the grace leaves its descendants
+  unreaped there (unverified on Windows).
 
 **Automation Assessment.**
 
@@ -1708,6 +1720,7 @@ absent).
 |---|---|
 | `process_lifecycle_edge_cases_test.dart` (12 cases + 2 mutations) | `[Coverage: INTEGRATION]` (fake runner) |
 | `reaper_stdin_test.dart` (stdin and stdio encoding of a reaped child) | `[Coverage: UNIT]` (in-memory process, nothing spawned) |
+| `posix_reaper_reparented_child_test.dart` (a SIGTERM-ignoring descendant of an exited parent, 2 cases) | `[Coverage: INTEGRATION]` (real processes, macOS and Linux) |
 | `orchestration_golden_test.dart` (dual-tree corpus) | `[Coverage: INTEGRATION]` |
 | real-simulator `test/integration/**` | `[Coverage: INTEGRATION]` (skips when binary absent) |
 

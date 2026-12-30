@@ -231,14 +231,25 @@ correlate to a host request (rare) use `requestId: 0`.
    exit within 5 s, host sends SIGTERM. After another 2 s, host sends
    SIGKILL.
 
-Whenever the host ends a driver (a handshake that times out or fails the
-ABI check, a run that sends no envelope for the host's heartbeat window,
-the plugin's removal while it runs, or shutdown), it ends the driver's whole process tree: the driver and
-every process it started, by the same SIGTERM → grace → SIGKILL
-escalation the built-in drivers' engines get (the POSIX descendant chain;
-`taskkill /T`, then `taskkill /F /T`, on Windows). A driver that wraps a
-simulator does not have to forward the signal to it: the simulator is
-reaped with the driver.
+When the host has to end a driver (a handshake that times out or fails
+the ABI check, a run that sends no envelope for the host's heartbeat
+window, or a driver still running when the shutdown grace has passed, at
+quit or after the plugin's removal), it ends the driver's whole process
+tree, by the same SIGTERM → grace → SIGKILL escalation the built-in
+drivers' engines get. On macOS and Linux, SIGTERM goes to the driver and
+every descendant the host finds under it (`pgrep -P`, depth first), and
+after the grace SIGKILL goes to any of them still running, including a
+descendant whose parent exited during the grace. On Windows it is
+`taskkill /T`, then `taskkill /F /T` only if the driver itself is still
+running after the grace.
+
+A driver that exits on its own, as it should in answer to `shutdown`, is
+not ended by the host, and nothing it leaves running is reaped. A driver
+that wraps a simulator stops the simulator before it exits; if the
+simulator may ignore SIGTERM or take time to exit after it, the driver
+waits for it (or kills it) before exiting. The same holds for a driver
+that handles SIGTERM itself on Windows, where the forced pass reaches its
+descendants only while the driver is still running.
 
 ### Forward compatibility
 

@@ -252,6 +252,15 @@ class _LauncherReapable extends MutableReapableProcess {
 /// Cocotb `make → python → vvp` chain is reaped rather than orphaned.
 /// Dart cannot `setpgid` a child, so descendant discovery — not a
 /// negative-PGID signal — is the portable, footgun-free strategy.
+///
+/// The `SIGTERM` pass records every descendant pid it finds on the handle.
+/// A child that honours `SIGTERM` while a descendant ignores it leaves that
+/// descendant reparented to init, where `pgrep -P <child>` no longer finds
+/// it; so [isAlive] also counts a recorded descendant that is still running
+/// (a zombie is not running), and the `SIGKILL` pass signals the recorded
+/// pids directly as well as walking the child again. A descendant forked
+/// after the `SIGTERM` pass by a child that has since exited is not known
+/// and is not reaped.
 class PosixProcessGroupReaper extends EscalatingProcessReaper {
   @override
   Future<ReapableProcess> spawnGrouped(
@@ -276,25 +285,64 @@ class PosixProcessGroupReaper extends EscalatingProcessReaper {
 
   @override
   void signalOne(ReapableProcess member, KillSignal signal) {
-    _killTree((member as _OsReapable)._process.pid, processSignalFor(signal));
+    final handle = member as _OsReapable;
+    final osSignal = processSignalFor(signal);
+    final recorded = handle._descendants;
+    // An exited child's pid may already name an unrelated process.
+    if (!handle._exited) _killTree(handle._process.pid, osSignal, recorded);
+    if (signal == KillSignal.sigkill) {
+      // Reparented descendants are no longer under the child's pid: signal
+      // what the SIGTERM pass recorded, with whatever each has forked.
+      for (final pid in recorded.toList()) {
+        if (_running(pid)) _killTree(pid, osSignal, recorded);
+      }
+    }
   }
 
   @override
-  bool isAlive(ReapableProcess member) => !(member as _OsReapable)._exited;
+  bool isAlive(ReapableProcess member) {
+    final handle = member as _OsReapable;
+    return !handle._exited || handle._descendants.any(_running);
+  }
 
-  void _killTree(int pid, ProcessSignal signal) {
+  /// Signals [pid] and, depth first, every descendant `pgrep -P` lists,
+  /// adding each descendant's pid to [recorded].
+  void _killTree(int pid, ProcessSignal signal, Set<int> recorded) {
     try {
       final probe = Process.runSync('pgrep', <String>['-P', '$pid']);
       if (probe.exitCode == 0) {
         for (final line in (probe.stdout as String).split('\n')) {
           final child = int.tryParse(line.trim());
-          if (child != null) _killTree(child, signal);
+          if (child != null) {
+            recorded.add(child);
+            _killTree(child, signal, recorded);
+          }
         }
       }
     } on Object {
       // pgrep absent / unusable: fall through to the direct kill.
     }
     Process.killPid(pid, signal);
+  }
+
+  /// Whether [pid] is a running process. `ps` exits non-zero for a pid that
+  /// does not exist; a zombie (state `Z`) has already exited and only waits
+  /// for its parent to collect it, so it is not running. When `ps` cannot be
+  /// run the pid counts as gone, as the walk itself needs `pgrep`.
+  static bool _running(int pid) {
+    try {
+      final probe = Process.runSync('ps', <String>[
+        '-o',
+        'stat=',
+        '-p',
+        '$pid',
+      ]);
+      if (probe.exitCode != 0) return false;
+      final state = (probe.stdout as String).trim();
+      return state.isNotEmpty && !state.startsWith('Z');
+    } on Object {
+      return false;
+    }
   }
 }
 
@@ -311,6 +359,9 @@ class PosixProcessGroupReaper extends EscalatingProcessReaper {
 /// The tree reaping itself is best-effort and integration-tested only (see
 /// [PosixProcessGroupReaper]). [host], [start] and [runSync] default to the
 /// live process and exist so the resolution can be tested on any machine.
+/// Unlike the POSIX reaper it records no descendants: when the child itself
+/// exits during the grace, `taskkill /F /T` is not sent, and a descendant
+/// that outlived it is not reaped.
 class WindowsJobObjectReaper extends EscalatingProcessReaper {
   /// Creates a [WindowsJobObjectReaper].
   WindowsJobObjectReaper({
@@ -388,6 +439,11 @@ class _OsReapable extends MutableReapableProcess {
   final Process _process;
   final Encoding _encoding;
   bool _exited = false;
+
+  /// Descendant pids [PosixProcessGroupReaper] found while signalling this
+  /// tree, kept so a descendant reparented after its parent exited can
+  /// still be checked and killed.
+  final Set<int> _descendants = <int>{};
 
   @override
   Stream<String> get stdout => _process.stdout
