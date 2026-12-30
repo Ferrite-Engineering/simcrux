@@ -32,7 +32,7 @@ the on-resume check, but never the manual one.
 SimCrux application menu), the command palette, or the **Check for
 Updates** button in the About box. You get a "Checking for updates…"
 notice, then either the banner, "You're on the latest version (x.y.z)",
-or "Couldn't check for updates".
+or "Could not check for updates".
 
 **What is sent.** A plain `GET` for a static manifest whose `User-Agent`
 header carries only the app name, its version and your operating system.
