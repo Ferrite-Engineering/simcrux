@@ -430,6 +430,80 @@ void main() {
       },
     );
 
+    group('the reason a failed synthesis quotes', () {
+      Future<String> reasonFor({String stderr = '', String stdout = ''}) async {
+        final finished = await runOnce(
+          driver(
+            FlowSpawnRecorder(),
+            synth: YosysRunFailure(
+              kind: YosysFailureKind.nonZeroExit,
+              exitCode: 1,
+              stdout: stdout,
+              stderr: stderr,
+            ),
+          ),
+          specFor(entry()),
+        );
+        return finished.failureMessage ?? '';
+      }
+
+      test('is the ERROR line, not the warning before it', () async {
+        final reason = await reasonFor(
+          stderr:
+              'Warning: Replacing memory \\mem with list of registers.\n'
+              'Warning: wire \\x is used but has no driver.\n'
+              'ERROR: Module `missing` referenced in module `top` not defined.\n'
+              'tail line\n',
+        );
+        expect(
+          reason,
+          contains(
+            'synthesis failed: ERROR: Module `missing` referenced in module '
+            '`top` not defined.',
+          ),
+        );
+        expect(reason, isNot(contains('Replacing memory')));
+      });
+
+      test('keeps the location prefix of an ERROR line', () async {
+        final reason = await reasonFor(
+          stderr:
+              'Warning: something odd\n'
+              'rtl/core.sv:12: ERROR: syntax error, unexpected }\n',
+        );
+        expect(
+          reason,
+          contains('synthesis failed: rtl/core.sv:12: ERROR: syntax error'),
+        );
+      });
+
+      test('looks in stdout when stderr has no ERROR', () async {
+        final reason = await reasonFor(
+          stderr: 'Warning: noisy\n',
+          stdout: 'ERROR: Cannot open include file "x.vh".\n',
+        );
+        expect(reason, contains('synthesis failed: ERROR: Cannot open'));
+      });
+
+      test('is the last non-empty line when there is no ERROR', () async {
+        final reason = await reasonFor(
+          stderr: 'Warning: first\nWarning: second\nkilled by signal\n\n',
+        );
+        expect(reason, contains('synthesis failed: killed by signal'));
+      });
+
+      test('is bounded in length', () async {
+        final reason = await reasonFor(stderr: 'ERROR: ${'x' * 500}\n');
+        expect(reason, contains('...'));
+        expect(reason.length, lessThan(450));
+      });
+
+      test('says Yosys printed nothing when both streams are empty', () async {
+        final reason = await reasonFor();
+        expect(reason, contains('synthesis failed: Yosys printed nothing'));
+      });
+    });
+
     test('a missing Yosys is notRun and names yosys', () async {
       final finished = await runOnce(
         driver(

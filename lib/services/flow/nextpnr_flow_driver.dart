@@ -366,7 +366,7 @@ class NextpnrFlowDriver extends FlowProcessDriver {
             stoppedAt: 'synthesis',
           );
         }
-      case YosysRunFailure(:final kind, :final stderr):
+      case YosysRunFailure(:final kind, :final stderr, :final stdout):
         request.stderrCapture?.addBlob(stderr);
         _jobs[request.test.id] = NextpnrJob(
           runDir: job.runDir,
@@ -375,7 +375,7 @@ class NextpnrFlowDriver extends FlowProcessDriver {
               ? 'Yosys (`$yosys`) was not found. Set the nextpnr path in '
                     'Settings > Engines to the directory holding nextpnr and '
                     'yosys (an OSS CAD Suite bin/), or put it on PATH.'
-              : 'synthesis failed: ${_firstLine(stderr)}',
+              : 'synthesis failed: ${_synthesisReason(stderr, stdout)}',
           toolMissing: kind == YosysFailureKind.launch ? 'yosys' : null,
           stoppedAt: kind == YosysFailureKind.launch ? null : 'synthesis',
         );
@@ -403,13 +403,34 @@ class NextpnrFlowDriver extends FlowProcessDriver {
         ),
       );
 
-  static String _firstLine(String text) {
-    for (final line in text.split('\n')) {
-      final t = line.trim();
-      if (t.isNotEmpty) return t.length > 300 ? '${t.substring(0, 300)}...' : t;
+  /// The one line a failed synthesis quotes as its reason: the first
+  /// `ERROR:` line (with its `file.v:12:` location prefix, if any) of stderr,
+  /// then of stdout; else the last non-empty line (Yosys ends on what stopped
+  /// it, not on the warnings before it); else a fixed note. Bounded.
+  static String _synthesisReason(String stderr, String stdout) {
+    const parser = YosysDiagnosticParser();
+    for (final text in [stderr, stdout]) {
+      for (final d in parser.parse(text)) {
+        final raw = d.rawLine?.trim();
+        if (d.severity == YosysDiagnosticSeverity.error &&
+            raw != null &&
+            raw.isNotEmpty) {
+          return _bounded(raw);
+        }
+      }
+    }
+    for (final text in [stderr, stdout]) {
+      final lines = text
+          .split('\n')
+          .map((l) => l.trim())
+          .where((l) => l.isNotEmpty);
+      if (lines.isNotEmpty) return _bounded(lines.last);
     }
     return 'Yosys printed nothing';
   }
+
+  static String _bounded(String t) =>
+      t.length > 300 ? '${t.substring(0, 300)}...' : t;
 
   @override
   Future<void> runExecute(
