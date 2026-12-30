@@ -11,7 +11,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:simcrux/core/app_info/build_info.dart';
-import 'package:simcrux/core/app_info/running_version.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 
 /// Short commit of a release build, passed by the release build scripts as

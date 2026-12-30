@@ -4,21 +4,24 @@
 
 # Build the headless `simcrux` CI binary.
 #
-# Why `dart build cli` and not `dart compile exe`:
-#   `dart compile` refuses to run when any package in the resolution
-#   declares a native build hook. Flutter plugins the *desktop app*
-#   needs (and the CLI never touches) do, but resolution is
-#   per-package, not per-entrypoint. `dart build cli` is the supported
-#   replacement. It emits `<out>/bundle/bin/simcrux` plus a `lib/`
-#   directory of native assets, which the executable loads from
-#   `../lib/` relative to itself. SQLite is one of them (an sby task's
-#   `status.sqlite` is read through it), so the CLI ships as the whole
-#   `bundle/` directory, `bin/` and `lib/` together, never the bare
-#   executable. tool/check_cli_bundle.sh checks that pairing.
+# The build itself is crux-shared/tool/build-cli.sh, the suite's one CLI
+# build: `dart build cli` (its header says why not `dart compile exe`), then
+# the binary run with --version and --help. A binary that cannot print its
+# own version is not worth signing; that is also the line the Homebrew
+# formula's test block runs.
+#
+# `dart build cli` emits `<out>/bundle/bin/simcrux` plus a `lib/` directory
+# of native assets, which the executable loads from `../lib/` relative to
+# itself. SQLite is one of them (an sby task's `status.sqlite` is read
+# through it), so the CLI ships as the whole `bundle/` directory, `bin/` and
+# `lib/` together, never the bare executable. crux-shared/tool/
+# check-cli-archive.sh checks that pairing here, reading the library names
+# out of the executable itself, and the release runs the same check on the
+# archive.
 #
 # This script is also the proof that `SimcruxCli`'s import closure is
-# Flutter-free — a `package:flutter/...` import anywhere in it fails
-# the build here, long before CI. Mirrors lintcrux/tool/build_cli.sh.
+# Flutter-free: a `package:flutter/...` import anywhere in it fails the
+# build here, long before CI.
 #
 # Usage:
 #   tool/build_cli.sh [output-dir]        # default: build/cli
@@ -30,22 +33,8 @@ cd "$(dirname "$0")/.."
 
 OUT_DIR="${1:-build/cli}"
 
-echo "==> dart build cli -t bin/simcrux.dart -o ${OUT_DIR}"
-dart build cli -t bin/simcrux.dart -o "${OUT_DIR}"
-
-BIN="${OUT_DIR}/bundle/bin/simcrux"
-if [[ ! -x "${BIN}" ]]; then
-  echo "error: expected executable at ${BIN}" >&2
-  exit 1
-fi
+crux-shared/tool/build-cli.sh . bin/simcrux.dart "${OUT_DIR}"
 
 echo "==> native libraries"
-tool/check_cli_bundle.sh "${OUT_DIR}/bundle"
-
-echo "==> smoke test"
-"${BIN}" --help > /dev/null
-# A binary that cannot print its own version is not worth signing; this is
-# also the line the Homebrew formula's test block runs.
-"${BIN}" --version
-
-echo "==> built ${BIN}"
+crux-shared/tool/check-cli-archive.sh --exe bin/simcrux \
+  --lib-refs --lib-ref-required sqlite3 "${OUT_DIR}/bundle"
