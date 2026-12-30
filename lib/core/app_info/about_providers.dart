@@ -3,6 +3,8 @@
 
 import 'dart:io' show Platform;
 
+import 'package:crux_about_dialog/crux_about_dialog.dart'
+    show kCruxFerriteSquareLogoAsset;
 import 'package:crux_app_info/crux_app_info.dart';
 import 'package:crux_license/crux_license.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -44,11 +46,15 @@ String resolveCopyrightYear(String raw, {DateTime? now}) {
 }
 
 /// Company branding shown in the SimCrux About box.
+///
+/// The square logo is the one `crux_about_dialog` ships, addressed by its
+/// package-qualified key so it resolves in every build of the app, overlay
+/// builds included.
 final aboutBrandingProvider = Provider<ApplicationBranding>((ref) {
   return ApplicationBranding(
     companyName: 'Ferrite Engineering',
     logoAssetPath: 'assets/branding/ferrite_engineering_logo.png',
-    squareLogoAssetPath: 'assets/branding/ferrite_engineering_logo_square.png',
+    squareLogoAssetPath: kCruxFerriteSquareLogoAsset,
     copyrightYear: resolveCopyrightYear(kBuildYear),
     websiteUrl: 'https://ferriteengineering.com',
   );
