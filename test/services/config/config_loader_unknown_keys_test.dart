@@ -299,6 +299,7 @@ defaults:
   simulator: icarus
   timeout: 30s
   waveform: {capture: always, format: vcd}
+  signals_of_interest: [tb.clk]
   pass_fail: {type: exit_code}
   formal: {sby_file: a.sby}
   riscv:
@@ -343,6 +344,7 @@ suites:
     simulator: icarus
     timeout: 10s
     waveform: {capture: never, format: fst}
+    signals_of_interest: [tb.clk]
     pass_fail: {type: string_match, pass_string: PASS, fail_string: FAIL}
     riscv: {isa: rv32i}
     formal: {task: t2}
@@ -356,6 +358,7 @@ suites:
         simulator: icarus
         timeout: 5s
         waveform: {capture: on_failure}
+        signals_of_interest: [tb.clk, 'tb.dut.*']
         pass_fail:
           type: composite
           all_of:
