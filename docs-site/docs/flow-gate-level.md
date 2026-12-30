@@ -57,6 +57,7 @@ flow:
         netlist: nl          # nl (default) or pnl
         strict_x: false      # true: X-asymmetry only fails the test
         clock: clk           # only when the design has more than one clock input
+        models: pdk          # pdk (default) or liberty, from 2.1
 ```
 
 SimCrux samples the comparison on the rising edge of the clock: the entry's
@@ -101,12 +102,59 @@ simulated, the clock, the first difference and anything unusual about the PDK.
 | The cell models were not found | Set the PDK root in Settings > Engines, or install the PDK with ciel. |
 | No clock, or more than one | Name it in the entry's `gls: clock`. |
 | The testbench's instance of the design was not found | The testbench must instantiate the design's top module by name. |
+| The netlist uses cells the generated models cannot simulate | With `models: liberty` only. The row names each cell and why; use the PDK's own models for this netlist. See [Models generated from the Liberty](#liberty-models). |
+
+## Models generated from the Liberty {#liberty-models}
+
+From SimCrux 2.1, `models: liberty` in the entry's `gls:` block (or
+`--models liberty` on the command line) simulates the netlist against
+functional models SimCrux writes from the run's own Liberty file instead of the
+PDK's Verilog models. Vendor models are often written for commercial
+simulators; these are plain Verilog that Icarus reads as it is.
+
+- **Which Liberty.** The one the run used for its default corner: the `LIB`
+  entry in `resolved.json` that matches `DEFAULT_CORNER`, found in your PDK
+  install the same way as the cell models. The row and the inspector name the
+  file.
+- **What each cell becomes.** One module per cell, from its `function`,
+  `three_state`, `ff`, `latch` and state-table groups, with no delays. Power
+  pins are ports only under the run's power define, so `final/nl` and
+  `final/pnl` both bind, and an output goes to X while its supply is down.
+  Integrated clock gates are written from their state tables, checked against
+  their clock-gate type first. The run's fill, decap, tap and endcap cells that
+  the Liberty does not describe become empty modules with the library's supply
+  pins.
+- **Nothing is guessed.** A cell that cannot be modeled (an output with no
+  function, an edge-sensitive state table, a cell bank) or a cell neither the
+  Liberty nor the run names stops the run before anything is simulated: every
+  test is **Did not run**, and the row lists the cells with a reason for each.
+  SimCrux never simulates an empty module in place of a cell's logic.
+- **No delays.** Generated models have no timing arcs, so they cannot be used
+  with the [delay-annotated simulation](#sdf).
+- **Where it is measured.** On sky130A the generated models give the same
+  results as the PDK's own on every measured design, and every cell of
+  `sky130_fd_sc_hd`, `gf180mcu_fd_sc_mcu7t5v0` and `sg13g2_stdcell` was checked
+  against the PDK's model. On every other PDK, gf180mcuD and ihp-sg13g2
+  included, a result with generated models carries the "not yet measured"
+  banner.
+
+To write the models for any Liberty file and any simulator, with no run:
+
+```
+simcrux flow models <liberty> --out <file> [--power-define <name>]
+                    [--physical <cell>]... [--json]
+```
+
+It lists the cells it could not model and exits `1` when there are some (the
+file is still written for the others), `0` when there are none, and `2` when
+the Liberty cannot be read.
 
 ## From the command line {#cli}
 
 ```
 simcrux flow gls <run-dir> [--entry <name>] [--test <name>]...
                  [--netlist nl|pnl] [--strict-x] [--clock <port>]
+                 [--models pdk|liberty]
                  [--project <simcrux.yaml>] [--allow-project-tooling]
                  [--junit <out>] [--json]
 ```
@@ -126,8 +174,9 @@ Simulation** in the app picks the entry the same way.
 | `64` | The command line could not be honored. |
 | `65` | A run record or port dump could not be read. |
 
-`--json` and `--junit` carry each test's outcome and both counts. Results go to
-stdout, diagnostics to stderr, and nothing is transmitted.
+`--json` and `--junit` carry each test's outcome and both counts, and which
+cell models were used (`models`, and `models_liberty` for generated ones).
+Results go to stdout, diagnostics to stderr, and nothing is transmitted.
 
 ## Delay-annotated simulation {#sdf}
 
@@ -239,4 +288,8 @@ annotated on stderr and in `--json`.
 - No synthesis and no netlist reshaping.
 - On gf180mcuD and ihp-sg13g2 a result carries a banner: the models resolve and
   the netlist binds, but gate-level simulation is not yet measured on a design
-  Icarus can judge there. Read such a result as unmeasured.
+  Icarus can judge there. Read such a result as unmeasured. The same holds for
+  [generated models](#liberty-models) on every PDK but sky130A.
+- No automatic switch to generated models when the PDK's own are missing:
+  `models: liberty` is always your choice, so a result is never measured
+  against models you did not pick.
