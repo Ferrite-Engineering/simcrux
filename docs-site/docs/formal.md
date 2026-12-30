@@ -41,7 +41,8 @@ and then on `PATH`.
 - **`read_slang`.** A job file whose script reads the design with `read_slang`
   needs a Yosys with the yosys-slang frontend. The OSS CAD Suite has it;
   Homebrew's `yosys` does not, and a separate yosys-slang build is loaded with
-  `yosys -m slang.so`. Without it the job stops in SymbiYosys's `base` step with
+  `yosys -m slang.so`. A Yosys with `read_slang` built in needs no plugin, and
+  Check formal tools lists it as built in. Without it the job stops in SymbiYosys's `base` step with
   `ERROR: No such command: read_slang`, and the row says so.
 
 A job file that needs a tool from somewhere else names it with

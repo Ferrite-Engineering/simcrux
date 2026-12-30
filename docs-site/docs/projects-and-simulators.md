@@ -561,7 +561,8 @@ counterexample VCD, is kept up to the retention cap.
 - **A check set whose script uses `read_slang`** (SystemVerilog read through
   [yosys-slang](https://github.com/povik/yosys-slang)) needs a Yosys with the
   slang frontend. The OSS CAD Suite has it; Homebrew's `yosys` does not. With a
-  separate yosys-slang build, load it with `yosys -m slang.so`. Without it every
+  separate yosys-slang build, load it with `yosys -m slang.so`. A Yosys with `read_slang` built in needs no
+  plugin. Without it every
   proof stops in SymbiYosys's `base` step with
   `ERROR: No such command: read_slang`, which the row shows.
 
