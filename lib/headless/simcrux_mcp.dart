@@ -210,8 +210,9 @@ Future<RefusedPath?> checkConfigFiles(
 /// against the project's directory: each test's sources and include
 /// directories; the formal block's `.sby` and `.eqy` files and demo
 /// outputs; the RISC-V block's corpora, suite, test, check set, plugin and
-/// link script; each flow entry's configuration, constraints and sources;
-/// the flow ingest paths; and where the run writes its results.
+/// link script; each flow entry's configuration, constraints, sources and
+/// include directories; the flow ingest paths; and where the run writes its
+/// results.
 ///
 /// A value holding a `{` placeholder is expanded at spawn time into a path
 /// inside the test's work folder, and is not listed.
@@ -251,6 +252,7 @@ List<String> configNamedPaths(RegressionConfig config) {
         add(flow.config);
         add(flow.constraints);
         flow.sources.forEach(add);
+        flow.includeDirs.forEach(add);
       }
     }
   }
@@ -260,6 +262,7 @@ List<String> configNamedPaths(RegressionConfig config) {
       add(entry.config);
       add(entry.constraints);
       entry.sources.forEach(add);
+      entry.includeDirs.forEach(add);
     }
     flow.ingest.forEach(add);
   }

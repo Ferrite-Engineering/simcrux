@@ -45,9 +45,9 @@ class FlowRunImporter {
 
   /// Resolves [entry]'s project paths against [projectRoot].
   ///
-  /// `config`, `constraints` and `sources` become absolute and normalised;
-  /// executable paths (`librelane_binary`, `fusesoc.binary`) stay as written,
-  /// because they are install locations, not project files.
+  /// `config`, `constraints`, `sources` and `include_dirs` become absolute
+  /// and normalised; executable paths (`librelane_binary`, `fusesoc.binary`)
+  /// stay as written, because they are install locations, not project files.
   FlowEntry resolve(FlowEntry entry, String projectRoot) {
     final root = p.normalize(p.absolute(projectRoot));
     String abs(String path) => p.isAbsolute(path)
@@ -59,6 +59,7 @@ class FlowRunImporter {
       config: config == null ? null : abs(config),
       constraints: constraints == null ? null : abs(constraints),
       sources: entry.sources.map(abs).toList(growable: false),
+      includeDirs: entry.includeDirs.map(abs).toList(growable: false),
       projectRoot: root,
     );
   }

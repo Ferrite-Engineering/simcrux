@@ -60,8 +60,9 @@ class NextpnrJob {
 /// Runs a nextpnr entry: synthesis, then place and route.
 ///
 /// - **compile** is synthesis: `synth_<family> -top <top>` through
-///   `crux_yosys`'s [YosysRunner], the netlist written to the run
-///   directory's `synth.json`;
+///   `crux_yosys`'s [YosysRunner], reading the entry's sources with its
+///   `include_dirs` and `defines` ([synthesisRequest]), the netlist written
+///   to the run directory's `synth.json`;
 /// - **execute** is `nextpnr-ARCH ... --json synth.json --report report.json
 ///   [--detailed-timing-report] --write post.json --log pnr.log`, from the
 ///   run directory.
@@ -299,6 +300,19 @@ class NextpnrFlowDriver extends FlowProcessDriver {
     return YosysSourceFile(path);
   }
 
+  /// The synthesis request for [entry]: its sources, its top, its include
+  /// directories (`-I`, in order) and its defines (`-D NAME=VALUE`, the form
+  /// the simulators get), then `synth_<family>`.
+  static YosysRunRequest synthesisRequest(FlowEntry entry) => YosysRunRequest(
+    sources: entry.sources.map(_source).toList(growable: false),
+    topModule: entry.top,
+    includePaths: entry.includeDirs,
+    defines: <String>[
+      for (final MapEntry(:key, :value) in entry.defines.entries) '$key=$value',
+    ],
+    extraCommands: <String>[synthCommand(entry)],
+  );
+
   /// Synthesis. Never fails the compile stage: whatever happens is carried
   /// to [execute], which ends the run with a verdict.
   @override
@@ -329,11 +343,7 @@ class NextpnrFlowDriver extends FlowProcessDriver {
     final YosysRunResult result;
     try {
       result = await _yosysRunnerFor(yosys).run(
-        YosysRunRequest(
-          sources: entry.sources.map(_source).toList(growable: false),
-          topModule: entry.top,
-          extraCommands: <String>[synthCommand(entry)],
-        ),
+        synthesisRequest(entry),
         cancelSignal: cancel.future,
         onStderrLine: request.stderrCapture?.addLine,
         // What nextpnr itself gets: the engine PATH a Finder-launched app

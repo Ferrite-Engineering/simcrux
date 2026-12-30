@@ -17,10 +17,11 @@ inside `--root` (the working directory when omitted). Before `run` starts, the
 `simcrux.yaml` is read the way the run reads it, and every file it reads on the
 way (included project files, `.f` filelists) and every file and directory it
 names (sources, include directories, `.sby` and `.eqy` files, the RISC-V
-corpora, flow configurations and constraints, where the results go) must be
-inside the root too. A path outside it, a symbolic link that leads outside it,
-or a network path is refused, and nothing is run. A source file's own
-`` `include `` is read by the simulator, which the check does not see.
+corpora, flow configurations, constraints and a nextpnr entry's
+`include_dirs`, where the results go) must be inside the root too. A path
+outside it, a symbolic link that leads outside it, or a network path is
+refused, and nothing is run. A source file's own `` `include `` is read by the
+simulator or by Yosys, which the check does not see.
 
 The server opens no listening socket. Its only network traffic is a usage
 count: for each tool call, the tool's name, its outcome and how long it took,

@@ -5928,6 +5928,17 @@ the four Flow telemetry events. Results are findings, not signoff.
   `report.json`, `post.json`, `pnr.log`). Both resolve inside the project
   directory with symlinks resolved; a run root outside it is refused and
   nothing is spawned.
+- **nextpnr synthesis reads `include_dirs` and `defines`.** A nextpnr entry's
+  `include_dirs:` (a list of directories, resolved against the file that
+  declares the entry) and `defines:` (a map of define names to values) reach
+  Yosys as `read_verilog -I <dir>` and `-D NAME=VALUE`, so a core whose
+  sources include headers from another directory synthesizes. Each value
+  goes into the Yosys script, so the loader refuses an include directory
+  with a `;`, a double quote or a line break, a define name that is not an
+  identifier, and a define value with white space, a `;` or a double quote.
+  A directory whose name has a space reaches Yosys through crux_yosys's
+  link. A FuseSoC entry refuses both keys, as it refuses the other build
+  keys.
 - **Project tooling.** `launcher`, `librelane_binary`, `docker_image` and
   `fusesoc.binary` are dropped with an advisory unless project tooling is
   allowed; `fusesoc`, `extra_args` and `handoff` refuse the load. A
@@ -5995,15 +6006,15 @@ Core with the beta period over.
 
 | Test | Coverage | File |
 |---|---|---|
-| The `flow:` block: entries, kinds, strict keys, the `gls:` and `equiv:` sub-blocks, includes, the synthesised suite, a flow-only project, reserved `settings.` options | `[Coverage: UNIT]` | `test/services/config/config_loader_flow_test.dart` |
+| The `flow:` block: entries, kinds, strict keys, the `gls:` and `equiv:` sub-blocks, a nextpnr entry's `include_dirs` and `defines` (read, resolved, validated, refused beside `fusesoc`), includes, the synthesised suite, a flow-only project, reserved `settings.` options | `[Coverage: UNIT]` | `test/services/config/config_loader_flow_test.dart` |
 | One test per project-tooling key: dropped or refused with the gate closed, honoured with it open | `[Coverage: UNIT]` | `test/services/config/config_loader_project_tooling_test.dart` |
 | nextpnr report and log readers on the committed fixtures; the versioned LibreLane readers on hand-built runs (met, each check, a negative slack alone, per corner, a deferred checker, stopped, unrecognised, versions inside and outside the verified range, links refused) | `[Coverage: UNIT]` | `test/services/flow/flow_run_reading_test.dart` |
-| nextpnr driver: verdict from the report not the exit code, command lines per family, fresh run directory inside the project, synthesis and tool failures, cancel, FuseSoC | `[Coverage: UNIT]` | `test/services/flow/nextpnr_flow_driver_test.dart` |
+| nextpnr driver: verdict from the report not the exit code, command lines per family, the synthesis request's include directories and defines, fresh run directory inside the project, synthesis and tool failures, cancel, FuseSoC | `[Coverage: UNIT]` | `test/services/flow/nextpnr_flow_driver_test.dart` |
 | LibreLane driver: verdict from the records, path, Nix and Docker command lines, never `--overwrite` or `--last-run`, fresh tags, containment, `XDG_DATA_HOME`, progress, cancel of the tree and of the container | `[Coverage: UNIT]` | `test/services/flow/librelane_flow_driver_test.dart` |
 | Ingest: report, run directory, directory of runs, read-only, containment, zipped artifacts extracted or refused; persistence with the `ingest` trigger and retention | `[Coverage: UNIT]` | `test/services/flow/flow_run_ingestor_test.dart` |
 | The scheduler's status follows the flow verdict; a flow run is never retried | `[Coverage: UNIT]` | `test/services/job_scheduler/flow_verdict_status_test.dart` |
 | `simcrux flow`: one test per exit code (0, 1, 2, 3, 64, 65, 130, 143), help first, version from the pubspec, JSON, SARIF, JUnit and the export formats | `[Coverage: UNIT]` | `test/core/cli/flow_cli_test.dart` |
-| `simcrux flow run`, `gate` and `ingest` against the real Yosys and nextpnr | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/flow_driver_live_test.dart`, `.github/workflows/flow-live.yml` |
+| `simcrux flow run`, `gate` and `ingest` against the real Yosys and nextpnr, including an entry whose header sits in another directory (with a space in its name) and needs a define | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/flow_driver_live_test.dart`, `.github/workflows/flow-live.yml` |
 | No Flow code deletes anything or passes `--overwrite` or `--last-run`; no raw spawn under `lib/services/flow/` except the detached hand-off | `[Coverage: UNIT]` | `test/static/flow_no_delete_test.dart`, `test/static/no_unbounded_subprocess_test.dart` |
 | Drivers, importer, ingestor, probe, hand-off and CLI are reached from the app and the binary | `[Coverage: UNIT]` | `test/static/flow_reachability_test.dart` |
 | Verdict, metrics and run directory at Open Core with the beta period over | `[Coverage: UNIT]` | `test/flow/ungated_flow_test.dart` |

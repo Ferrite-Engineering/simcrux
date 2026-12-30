@@ -44,6 +44,8 @@ void main() {
     double? freq = 12,
     bool detailed = false,
     FlowFusesocConfig? fusesoc,
+    List<String> includeDirs = const <String>[],
+    Map<String, String> defines = const <String, String>{},
   }) => FlowEntry(
     name: 'adder',
     kind: FlowKind.nextpnr,
@@ -58,6 +60,8 @@ void main() {
     freqMhz: fusesoc == null ? freq : null,
     detailedTiming: detailed,
     fusesoc: fusesoc,
+    includeDirs: includeDirs,
+    defines: defines,
     projectRoot: project.resolveSymbolicLinksSync(),
   );
 
@@ -240,7 +244,59 @@ void main() {
       final request = yosys.requests.single;
       expect(request.extraCommands, ['synth_ice40 -top path_adder']);
       expect(request.topModule, 'path_adder');
+      expect(request.includePaths, isEmpty);
+      expect(request.defines, isEmpty);
       expect(recorder.spawns.single.executable, 'nextpnr-ice40');
+    });
+
+    test(
+      "synthesis reads the entry's include directories and defines",
+      () async {
+        final yosys = FakeYosysRunner(
+          const YosysRunSuccess(rawJson: '{}', stdout: '', stderr: ''),
+        );
+        final recorder = FlowSpawnRecorder(
+          onSpawn: nextpnrLeaving('path_ice40_met'),
+        );
+        final hdl = p.join(project.path, 'hdl');
+        final spaced = p.join(project.path, 'hdl', 'arith dir');
+        await runOnce(
+          driver(recorder, yosys: yosys),
+          specFor(
+            entry(
+              includeDirs: [hdl, spaced],
+              defines: const {'WIDTH': '24', 'CORE': 'hazard3', 'EMPTY': ''},
+            ),
+          ),
+        );
+        final request = yosys.requests.single;
+        // In declaration order; a directory with a space is passed as it is
+        // and crux_yosys reaches it through a link.
+        expect(request.includePaths, [hdl, spaced]);
+        // `NAME=VALUE`, as the simulators get them; an empty value defines the
+        // name with an empty body (`-D EMPTY=`), which Yosys reads as it reads
+        // `-D EMPTY` (measured, Yosys 0.70).
+        expect(request.defines, ['WIDTH=24', 'CORE=hazard3', 'EMPTY=']);
+      },
+    );
+
+    test('the Yosys script carries -I and -D for them on every read', () {
+      // The script crux_yosys builds from the request the driver makes:
+      // `-I` and `-D` belong on each read_verilog, Verilog and SystemVerilog.
+      final script = YosysRunner.buildScript(
+        NextpnrFlowDriver.synthesisRequest(
+          entry(
+            includeDirs: const ['/p/hdl'],
+            defines: const {'WIDTH': '24'},
+          ).copyWith(sources: const ['/p/a.v', '/p/b.sv']),
+        ),
+        jsonOutputPath: '/r/synth.json',
+      );
+      expect(script, contains('read_verilog -I /p/hdl -D WIDTH=24 "/p/a.v"'));
+      expect(
+        script,
+        contains('read_verilog -sv -I /p/hdl -D WIDTH=24 "/p/b.sv"'),
+      );
     });
 
     test('synthesis runs Yosys under the environment nextpnr gets: the '

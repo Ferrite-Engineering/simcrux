@@ -309,6 +309,14 @@ void main() {
               '      - name: a\n        top: alu\n        formal:\n'
               '          sby_file: ${p.join(outside, 'x.sby')}',
         ),
+        // A nextpnr entry's include directory: Yosys reads headers from it.
+        project(
+          extra:
+              'flow:\n  entries:\n    - name: n\n      kind: nextpnr\n'
+              '      family: ice40\n      device: up5k\n      package: sg48\n'
+              '      top: alu\n      sources: [rtl/alu.v]\n'
+              '      include_dirs: [../outside]\n',
+        ),
       ]) {
         write(p.join(root, 'named.yaml'), text);
         final doc = await call('run', <String, Object?>{

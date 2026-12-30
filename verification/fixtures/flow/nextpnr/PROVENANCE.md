@@ -74,6 +74,20 @@ own. `rtl/top.v` is the re-screen's datapath (an 8 by 8 multiplier path feeding
 a 16-bit add/sub accumulator), unchanged. The first-pass iCE40 report from that
 re-screen has the same structural signature as `rescreen_ice40/report.json`.
 
+## Include directories and defines
+
+`rtl/included_adder.v` and `rtl/include/adder_width.vh` were written by hand
+for the live test of a nextpnr entry's `include_dirs` and `defines`
+(`test/static/flow_driver_live_test.dart`, tag `oss-cad-live`). The design is
+`rtl/path_adder.v` with its register width written as `` `ADDER_MSB ``, which
+the header defines from `` `ADDER_WIDTH ``, which the entry defines as 24:
+the same registers and the same 24-bit carry chain. No run of it is captured.
+The test copies the header into a directory whose name has a space, so the
+include directory reaches Yosys through crux_yosys's link, and expects the
+verdict of `path_ice40_met` at the same 12 MHz. Without the include directory
+Yosys stops at the `` `include `` and without the define at the undefined
+macro (both measured with Yosys 0.70 on 2026-12-29), so the run is `stopped`.
+
 ## Where each expectation comes from
 
 Nothing under a `*.expected.*` name is produced by a regenerator or by the
