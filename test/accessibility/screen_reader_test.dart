@@ -51,6 +51,7 @@ import 'package:simcrux/features/workspace/providers/simcrux_tab_overrides.dart'
 import 'package:simcrux/features/workspace/providers/workspace_provider.dart';
 import 'package:simcrux/features/workspace/screens/workspace_screen.dart';
 import 'package:simcrux/features/workspace/services/simcrux_workspace_codec.dart';
+import 'package:simcrux/features/workspace/widgets/pane_trailing_actions.dart';
 import 'package:simcrux/features/workspace/widgets/regression_tab_content.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/result_store/in_memory_result_store.dart';
@@ -204,6 +205,28 @@ RegressionConfig _config() => RegressionConfig(
 class _LoadedConfig extends ActiveConfigNotifier {
   @override
   RegressionConfig? build() => _config();
+}
+
+/// [_config] under a project path of its own on every build, so each tab that
+/// loads it is a distinct project to the auto-reload arming coordinator.
+///
+/// Two tabs on one config share a watcher election, and disposing both
+/// containers together makes the first one's release promote the second while
+/// it is itself being disposed (Riverpod's "Cannot use Ref ... inside
+/// life-cycles" assertion, in teardown only).
+class _NumberedConfig extends ActiveConfigNotifier {
+  static var _count = 0;
+
+  @override
+  RegressionConfig? build() {
+    final base = _config();
+    return RegressionConfig(
+      projectFilePath: '/kit/simcrux-${_count++}.yaml',
+      schemaVersion: base.schemaVersion,
+      suites: base.suites,
+      simulatorBinaries: base.simulatorBinaries,
+    );
+  }
 }
 
 /// [_config] plus a test the finished run never reached.
@@ -465,6 +488,71 @@ void main() {
       collapsed.stops.map((s) => s.line),
       isNot(anyElement(startsWith('tx_basic'))),
     );
+    handle.dispose();
+  }, variant: _desktop);
+
+  testWidgets('a second tab adds the Split Pane Right button; the split adds a '
+      'second tab strip and no stop for the divider', (tester) async {
+    final handle = tester.ensureSemantics();
+    _useDesktopWindow(tester);
+    final harness = await _Harness.create(
+      workspaceDir: workspaceDir,
+      prefs: prefs,
+      // A config of its own per tab: two tabs on one config share a watcher
+      // election, which is not what this walk is about (see
+      // `_NumberedConfig`).
+      extraTabOverrides: (_) => [
+        activeConfigProvider.overrideWith(_NumberedConfig.new),
+      ],
+    );
+    await tester.pumpWidget(harness.wrap());
+    await tester.pump();
+    final notifier = harness.scoped.read(workspaceProvider.notifier);
+    Future<void> openTab(String name, String path) async {
+      await tester.runAsync(
+        () => notifier.openTab(
+          displayName: name,
+          payload: SimcruxTabPayload(configPath: path),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+    }
+
+    // One tab: no split button, so the strip is as results_dashboard.txt has
+    // it.
+    await openTab('simcrux.yaml', _configPath);
+    expect(find.byKey(kTabBarSplitPaneRightButtonKey), findsNothing);
+
+    // Two tabs in the one pane: the button is a named stop, and says which
+    // action it runs.
+    await openTab('other.yaml', '/kit/other.yaml');
+    final two = await walkFocus(tester);
+    expectCleanFocusWalk(two, context: 'two tabs in one pane');
+    expect(
+      two.stops.map((s) => s.line),
+      contains(startsWith('Split Pane Right')),
+    );
+    expectFocusWalkGolden(two, '$goldens/two_tabs.txt');
+
+    // Split: each pane has its own strip, the button is gone, and the divider
+    // (pointer-only) is not a stop.
+    await tester.runAsync(notifier.splitPaneRight);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.byKey(kTabBarSplitPaneRightButtonKey), findsNothing);
+    final split = await walkFocus(tester);
+    expectCleanFocusWalk(split, context: 'two panes');
+    expect(
+      split.stops.map((s) => s.line),
+      isNot(contains(startsWith('Split Pane Right'))),
+    );
+    expectFocusWalkGolden(split, '$goldens/split_panes.txt');
+
+    await tester.runAsync(notifier.flushPendingSave);
+    await tester.pump(const Duration(milliseconds: 100));
     handle.dispose();
   }, variant: _desktop);
 

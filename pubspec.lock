@@ -145,7 +145,7 @@ packages:
       path: "crux-shared/packages/crux_cxp"
       relative: true
     source: path
-    version: "0.14.0"
+    version: "0.15.0"
   crux_cxp_ui:
     dependency: "direct main"
     description:
@@ -435,7 +435,7 @@ packages:
       path: "crux-shared/packages/edacrux_cxp"
       relative: true
     source: path
-    version: "0.3.0"
+    version: "0.4.0"
   fake_async:
     dependency: "direct dev"
     description:

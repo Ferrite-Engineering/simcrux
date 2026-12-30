@@ -116,10 +116,10 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    final import = tester.widget<FilledButton>(
+    final import = tester.widget<CruxButton>(
       find.descendant(
         of: find.byKey(const ValueKey('importFormalImport')),
-        matching: find.byType(FilledButton),
+        matching: find.byType(CruxButton),
       ),
     );
     expect(import.onPressed, isNull);

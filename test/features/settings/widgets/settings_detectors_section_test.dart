@@ -107,7 +107,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'simple');
       // Default kind is exit_code.
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.tap(find.widgetWithText(CruxButton, 'Save'));
       await tester.pumpAndSettle();
       expect(capturedName, 'simple');
       expect(capturedSpec, isA<ExitCodeSpec>());
@@ -134,7 +134,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.tap(find.widgetWithText(CruxButton, 'Save'));
       await tester.pumpAndSettle();
       expect(find.text('Name is required'), findsOneWidget);
     });
@@ -181,7 +181,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'strict');
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+      await tester.tap(find.widgetWithText(CruxButton, 'Cancel'));
       await tester.pumpAndSettle();
       expect(find.text('Discard changes?'), findsOneWidget);
 
@@ -193,9 +193,9 @@ void main() {
       expect(find.text('strict'), findsOneWidget);
 
       // "Discard" closes the editor.
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+      await tester.tap(find.widgetWithText(CruxButton, 'Cancel'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Discard'));
+      await tester.tap(find.widgetWithText(CruxButton, 'Discard'));
       await tester.pumpAndSettle();
       expect(find.byType(DetectorEditorDialog), findsNothing);
     });
@@ -222,7 +222,7 @@ void main() {
 
     testWidgets('clean cancel closes without a prompt', (tester) async {
       await openOnRoute(tester);
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+      await tester.tap(find.widgetWithText(CruxButton, 'Cancel'));
       await tester.pumpAndSettle();
       expect(find.text('Discard changes?'), findsNothing);
       expect(find.byType(DetectorEditorDialog), findsNothing);

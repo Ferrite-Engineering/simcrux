@@ -13,6 +13,7 @@ import 'package:simcrux/features/workspace/providers/container_managers.dart';
 import 'package:simcrux/features/workspace/providers/empty_canvas_content_provider.dart';
 import 'package:simcrux/features/workspace/providers/workspace_provider.dart';
 import 'package:simcrux/features/workspace/widgets/empty_canvas_content.dart';
+import 'package:simcrux/features/workspace/widgets/pane_trailing_actions.dart';
 import 'package:simcrux/features/workspace/widgets/regression_status_bar.dart';
 import 'package:simcrux/features/workspace/widgets/regression_tab_content.dart';
 import 'package:simcrux/features/workspace/widgets/simcrux_viewer_tab_bar_strings.dart';
@@ -100,6 +101,10 @@ class WorkspaceScreen extends ConsumerWidget {
                         ? Builder(builder: emptyCanvasBuilder)
                         : const EmptyCanvasContent(),
                   ),
+                  // Per-pane trailing affordance: the split button, shown
+                  // while the workspace can split.
+                  paneTrailingActionsBuilder: (_, _) =>
+                      const PaneTrailingActions(),
                   tabContentBuilder: (ctx, tab) =>
                       RegressionTabContent(tab: tab),
                 ),

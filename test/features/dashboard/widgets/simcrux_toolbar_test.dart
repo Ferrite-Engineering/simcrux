@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_toolbar/crux_toolbar.dart';
@@ -93,11 +94,11 @@ Set<SimcruxAction> _rendered(WidgetTester tester) => tester
     .map((b) => (b.key! as ValueKey<SimcruxAction>).value)
     .toSet();
 
-IconButton _buttonFor(WidgetTester tester, SimcruxAction a) =>
-    tester.widget<IconButton>(
+CruxIconButton _buttonFor(WidgetTester tester, SimcruxAction a) =>
+    tester.widget<CruxIconButton>(
       find.descendant(
         of: find.byKey(ValueKey<SimcruxAction>(a)),
-        matching: find.byType(IconButton),
+        matching: find.byType(CruxIconButton),
       ),
     );
 

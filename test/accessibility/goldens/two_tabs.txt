@@ -1,0 +1,46 @@
+# Tab walk: 45 stops, cycles
+1. Passing button
+2. Filter by test name… edit
+3. Pass button
+4. Fail button
+5. Vacuous button
+6. Cover hit button
+7. Running button
+8. Skipped button
+9. Timeout button
+10. Canceled button
+11. Unknown button
+12. uart button
+13. spi button
+14. icarus button
+15. verilator button
+16. [View grouping] Table button selected
+17. Status button
+18. Verdict button
+19. Suite button
+20. Test button
+21. Simulator button
+22. Duration button
+23. Started button
+24. [Details dock Details grouping — Select a test to inspect.] Hide Panel button
+25. [Panel dock grouping] Log button
+26. Statistics button collapsed
+27. [Toolbar grouping] Open Config… (Ctrl+O) button
+28. Close Project (Ctrl+Shift+W) button
+29. Search… (Ctrl+F) button
+30. Cross-Probe Panel (Ctrl+Shift+X) button
+31. Settings… (Ctrl+,) button
+32. Import FuseSoC .core File… (Ctrl+I) button
+33. Run Regression button
+34. [Active pane grouping] simcrux.yaml button — /kit/simcrux.yaml
+35. [simcrux.yaml button — /kit/simcrux.yaml] Close simcrux.yaml button
+36. other.yaml button selected — /kit/other.yaml
+37. [other.yaml button — /kit/other.yaml] Close other.yaml button
+38. Split Pane Right (Ctrl+\) button
+39. [Browser dock Tests grouping] Hide Panel button
+40. uart button expanded
+41. tx_basic, not run button
+42. rx_parity, not run button
+43. spi button expanded
+44. loopback, not run button
+45. Failures button
