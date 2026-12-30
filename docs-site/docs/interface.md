@@ -14,6 +14,13 @@ active tab with ++cmd+w++ / ++ctrl+w++; **Close Project**
 (++cmd+shift+w++ / ++ctrl+shift+w++) closes the same tab under its project
 label. **File → Close All Tabs** closes every tab after a confirmation.
 
+With two or more tabs open in a single pane, the **Split Pane Right** button
+also appears at the end of the tab strip (the same action, with your current
+shortcut in its tooltip). It goes away once the workspace is split. Drag the
+divider between the two panes to give either one more room; SimCrux keeps the
+ratio you leave it at and restores it the next time it starts. The web
+dashboard has no panes, so it has no split.
+
 **File → Reset Workspace…** starts over: after a confirmation it closes every
 tab and replaces the auto-saved workspace with an empty one. Your project files
 stay on disk. It is free on every tier.
