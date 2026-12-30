@@ -312,8 +312,15 @@ Every send and receive below is free in every tier.
   ended with a counterexample (at most 8). WaveCrux groups the gold and gate
   scopes as a pair, with the miter's comparison signals on top.
 - **Open in NetCrux.** A row with a failing property offers it in the
-  inspector. NetCrux selects the first signal the property reads and draws its
-  fan-in. From NetCrux 1.2. See
+  inspector. NetCrux selects the first signal the property reads that its
+  design has and draws its fan-in. From NetCrux 1.2. From SimCrux 2.1 the
+  signals are tried in this order: the design under test's first (`rvfi_*`
+  signals, the RISC-V Formal Interface a core drives), then the check's own,
+  then the reference model's last (`spec_*` signals and anything under a model
+  instance such as riscv-formal's `isa_spec`). For a check written
+  `assert(spec_pc_wdata == rvfi_pc_wdata)`, NetCrux shows the fan-in of
+  `rvfi_pc_wdata` in the core, not of the ISA model. A property that reads
+  neither kind keeps the order the run recorded, nearest first. See
   [Formal and implementation-flow results](https://docs.netcrux.app/integrations/cxp#formal-flow).
 - **A peer's signal filters the rows.** When NetCrux or WaveCrux sends a signal
   that names its design, and the project has `sby` tests, the results table
