@@ -1310,7 +1310,7 @@ Every mutation targets the ACTIVE tab's provider scope (the handler resolves the
 **Suggested signals (simulation rows).** The names come from `debugSignalHintFor`.
 1. A test with `top: tb` and no `signals_of_interest:`, run under Icarus with `waveform: {capture: always, format: vcd}`: WaveCrux places every signal under `tb` on the canvas.
 2. The same test under Verilator (its VCD is rooted at `TOP`): every signal under `TOP.tb` is placed (the hint is `TOP.tb.*`; `tb.*` matches nothing in that dump).
-3. The Verilator test with `format: fst`: the same signals are placed (SimCrux sends `TOP.tb.*` and `tb.*`; WaveCrux skips the one that matches nothing).
+3. The Verilator test with `format: fst`: the same signals are placed (SimCrux sends `TOP.tb.*` and `tb.*` for every `.fst`, whatever the simulator; WaveCrux skips the one that matches nothing). Repeat with a Cocotb test run under Verilator (`sim: verilator`, `WAVES=1`, so it writes `dump.fst`): every signal under `TOP.tb` is placed. An Icarus FST places every signal under `tb`, as its VCD does.
 4. Add `signals_of_interest: [tb.clk, tb.dut.pc]` to the test and re-run: only those two are placed, in that order, and `tb.clk` (`TOP.tb.clk` under Verilator) is the selected signal.
 5. `signals_of_interest: tb.clk` (not a list), `[]`, or a name listed twice: the project does not load, and the error names the key, the test and the line.
 

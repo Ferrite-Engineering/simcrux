@@ -226,13 +226,11 @@ $enddefinitions $end
 
     Future<DebugSignalHint> hintFor(
       String path, {
-      String simulatorId = 'verilator',
       List<String> signalsOfInterest = const <String>[],
     }) => debugSignalHintFor(
       result: simRow(path),
       waveformPath: path,
       specTop: 'tb',
-      simulatorId: simulatorId,
       signalsOfInterest: signalsOfInterest,
     );
 
@@ -245,10 +243,7 @@ $enddefinitions $end
     });
 
     test('an Icarus VCD rooted at the testbench keeps tb.*', () async {
-      final hint = await hintFor(
-        dump('i.vcd', icarusHeader),
-        simulatorId: 'icarus',
-      );
+      final hint = await hintFor(dump('i.vcd', icarusHeader));
       expect(hint.signals, <String>['tb.*']);
       expect(_waveCruxCanvas(hint.signals, icarusSignals), icarusSignals);
     });
@@ -276,7 +271,6 @@ $enddefinitions $end
     test('signals_of_interest in an Icarus VCD go as written', () async {
       final hint = await hintFor(
         dump('i.vcd', icarusHeader),
-        simulatorId: 'icarus',
         signalsOfInterest: const <String>['tb.dut.pc', 'tb.dut.*'],
       );
       expect(hint.signals, <String>['tb.dut.pc', 'tb.dut.*']);
@@ -300,8 +294,8 @@ $enddefinitions $end
       ]);
     });
 
-    test('a Verilator FST, whose header cannot be read here, sends both '
-        'spellings, and each dump shape resolves one of them', () async {
+    test('an FST, whose header cannot be read here, sends both spellings, '
+        'and each dump shape resolves one of them', () async {
       // Not a real FST: the hint must not depend on reading it.
       final path = dump('v.fst', 'not a VCD');
       final hint = await hintFor(path);
@@ -329,13 +323,30 @@ $enddefinitions $end
       ]);
     });
 
-    test('an FST from another simulator keeps tb.*', () async {
-      final hint = await hintFor(
-        dump('i.fst', 'not a VCD'),
-        simulatorId: 'icarus',
-      );
-      expect(hint.signals, <String>['tb.*']);
+    // Cocotb on Verilator (`sim: verilator`, WAVES=1) writes `dump.fst`,
+    // rooted at Verilator's `TOP` over the TOPLEVEL the test names in `top:`,
+    // on a row whose simulator id is `cocotb`. The hint takes no simulator
+    // id, so nothing about the row can send that dump only `tb.*`.
+    test('a Cocotb-on-Verilator FST places the testbench under TOP', () async {
+      final hint = await hintFor(dump('dump.fst', 'not a VCD'));
+      final canvas = _waveCruxCanvas(hint.signals, verilatorSignals);
+      expect(canvas, verilatorSignals);
+      expect(canvas.first, 'TOP.tb.clk');
     });
+
+    // Icarus under Cocotb writes `sim_build/<top>.fst`, rooted at the
+    // testbench: the `TOP` spelling matches nothing and is skipped, so the
+    // canvas and its primary are those of the Icarus VCD above.
+    test(
+      'an Icarus FST places only the tb.* signals, with the same primary',
+      () async {
+        final hint = await hintFor(dump('tb.fst', 'not a VCD'));
+        final canvas = _waveCruxCanvas(hint.signals, icarusSignals);
+        expect(canvas, icarusSignals);
+        expect(canvas.first, 'tb.clk');
+        expect(canvas.where((s) => s.startsWith('TOP.')), isEmpty);
+      },
+    );
 
     test('a single top scope that does not hold the testbench is not a '
         'wrapper', () async {

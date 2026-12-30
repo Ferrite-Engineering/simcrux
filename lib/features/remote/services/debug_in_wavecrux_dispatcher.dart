@@ -468,11 +468,14 @@ const String kVerilatorTopScope = 'TOP';
 /// `tb.*` matches nothing. So the trace's own header is read, as for a formal
 /// row ([vcdTopScopeTree]), and when a VCD has exactly one top scope, not the
 /// testbench, holding a scope named [specTop], every name not already under
-/// that wrapper is sent under it. An FST cannot be read here: for a test
-/// whose [simulatorId] is `verilator` and whose trace is an `.fst`, each name
-/// is sent under `TOP` and as written, the wrapped one first. WaveCrux skips
-/// a suggestion that matches nothing, and the two spellings never match the
-/// same dump, so exactly one of them takes effect.
+/// that wrapper is sent under it. An FST cannot be read here: for every
+/// `.fst` trace, whatever the simulator, each name is sent under `TOP` and as
+/// written, the wrapped one first. The simulator id cannot decide it: a
+/// Cocotb row that runs Verilator writes a Verilator FST rooted at `TOP`, and
+/// the inspector cannot see which simulator Cocotb used. WaveCrux skips a
+/// suggestion that matches nothing, and no path is under both `TOP.tb.` and
+/// `tb.`, so a name under the testbench takes effect in one spelling only and
+/// the primary is the one that dump's VCD would give.
 ///
 /// **A formal row** (`sby`, `eqy`, riscv-formal) cannot use `top:`: the
 /// importers name each test after its task or check (`top: prove_bug`) while
@@ -488,7 +491,6 @@ Future<DebugSignalHint> debugSignalHintFor({
   required TestResult result,
   required String? waveformPath,
   required String? specTop,
-  String? simulatorId,
   List<String> signalsOfInterest = const <String>[],
 }) async {
   if (FormalResultSummary.fromMetrics(result.metrics) == null) {
@@ -500,7 +502,6 @@ Future<DebugSignalHint> debugSignalHintFor({
         names,
         waveformPath: waveformPath,
         specTop: specTop,
-        simulatorId: simulatorId,
       ),
       topModule: specTop,
     );
@@ -521,7 +522,6 @@ Future<List<String>> _underSimulationWrapper(
   List<String> names, {
   required String? waveformPath,
   required String? specTop,
-  required String? simulatorId,
 }) async {
   if (names.isEmpty) return const <String>[];
   if (waveformPath == null || specTop == null || specTop.isEmpty) {
@@ -529,7 +529,6 @@ Future<List<String>> _underSimulationWrapper(
   }
   final lowerPath = waveformPath.toLowerCase();
   if (lowerPath.endsWith('.fst')) {
-    if (simulatorId != 'verilator') return List<String>.of(names);
     return _distinct(<String>[
       for (final name in names) ...<String>[
         _under(kVerilatorTopScope, name),

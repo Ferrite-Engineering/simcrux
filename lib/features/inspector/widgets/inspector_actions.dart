@@ -189,7 +189,6 @@ class InspectorActions extends ConsumerWidget {
       result: selection.result,
       waveformPath: waveformPath,
       specTop: spec?.top,
-      simulatorId: spec?.simulatorId,
       signalsOfInterest: spec?.signalsOfInterest ?? const <String>[],
     );
     if (!context.mounted) return;
