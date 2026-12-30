@@ -195,22 +195,6 @@
   "@configLoadWarningsDismiss": {
     "description": "Button that hides the project load-warnings banner until the project is loaded again."
   },
-  "runScreenTitle": "Run",
-  "@runScreenTitle": {
-    "description": "Title shown on the Run detail screen (placeholder route — populated in later phases)."
-  },
-  "runScreenPlaceholder": "Open this run from the dashboard's run picker. The bookmarkable route surfaces the same data as the inspector pane in the main window.",
-  "@runScreenPlaceholder": {
-    "description": "Body shown on the bookmarkable /projects/:id/runs/:id route when reached without context."
-  },
-  "testDetailScreenTitle": "Test detail",
-  "@testDetailScreenTitle": {
-    "description": "Title shown on the Test detail screen (placeholder route — populated in later phases)."
-  },
-  "testDetailScreenPlaceholder": "Open this test from the dashboard's results table. The bookmarkable route surfaces the same data as the inspector pane in the main window.",
-  "@testDetailScreenPlaceholder": {
-    "description": "Body shown on the bookmarkable /projects/:id/tests/:id route when reached without context."
-  },
   "actionCategoryApp": "SimCrux",
   "@actionCategoryApp": {
     "description": "Menu bar / overflow menu category label for the host application menu (macOS application menu, the first menu)."

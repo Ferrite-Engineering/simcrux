@@ -192,22 +192,6 @@
   "@configLoadWarningsDismiss": {
     "description": "Button that hides the project load-warnings banner."
   },
-  "runScreenTitle": "실행",
-  "@runScreenTitle": {
-    "description": "Title shown on the Run detail screen (placeholder route — populated in later phases)."
-  },
-  "runScreenPlaceholder": "대시보드의 실행 선택기에서 이 실행을 여세요. 즐겨찾기 가능한 경로는 메인 창의 인스펙터 창과 동일한 데이터를 표시합니다.",
-  "@runScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/runs/:id route reached without context."
-  },
-  "testDetailScreenTitle": "테스트 상세",
-  "@testDetailScreenTitle": {
-    "description": "Title shown on the Test detail screen (placeholder route — populated in later phases)."
-  },
-  "testDetailScreenPlaceholder": "대시보드의 결과 표에서 이 테스트를 여세요. 즐겨찾기 가능한 경로는 메인 창의 인스펙터 창과 동일한 데이터를 표시합니다.",
-  "@testDetailScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/tests/:id route reached without context."
-  },
   "actionCategoryApp": "SimCrux",
   "@actionCategoryApp": {
     "description": "Menu bar / overflow menu category label for the host application menu (macOS application menu, the first menu)."

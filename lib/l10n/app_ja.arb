@@ -192,22 +192,6 @@
   "@configLoadWarningsDismiss": {
     "description": "Button that hides the project load-warnings banner."
   },
-  "runScreenTitle": "実行",
-  "@runScreenTitle": {
-    "description": "Title shown on the Run detail screen (placeholder route — populated in later phases)."
-  },
-  "runScreenPlaceholder": "ダッシュボードの実行ピッカーからこの実行を開いてください。ブックマーク可能なルートは、メインウィンドウのインスペクターペインと同じデータを表示します。",
-  "@runScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/runs/:id route reached without context."
-  },
-  "testDetailScreenTitle": "テスト詳細",
-  "@testDetailScreenTitle": {
-    "description": "Title shown on the Test detail screen (placeholder route — populated in later phases)."
-  },
-  "testDetailScreenPlaceholder": "ダッシュボードの結果テーブルからこのテストを開いてください。ブックマーク可能なルートは、メインウィンドウのインスペクターペインと同じデータを表示します。",
-  "@testDetailScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/tests/:id route reached without context."
-  },
   "actionCategoryApp": "SimCrux",
   "@actionCategoryApp": {
     "description": "Menu bar / overflow menu category label for the host application menu (macOS application menu, the first menu)."

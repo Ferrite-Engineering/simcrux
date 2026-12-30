@@ -4,9 +4,7 @@
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:simcrux/features/run/screens/run_screen.dart';
 import 'package:simcrux/features/settings/screens/settings_screen.dart';
-import 'package:simcrux/features/test_detail/screens/test_detail_screen.dart';
 import 'package:simcrux/features/workspace/screens/workspace_screen.dart';
 
 /// Root [ScaffoldMessengerState] key. Held outside the widget tree so
@@ -24,10 +22,11 @@ final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
 ///   (workspace empty-canvas state when no tabs are open; the
 ///   per-tab regression dashboard scaffold once tabs land).
 /// - `/settings` — Settings screen.
-/// - `/projects/:projectId/runs/:runId` and `…/tests/:testId` — deep
-///   links retained so future browser bookmark / web-dashboard
-///   navigation paths still resolve. Tab-aware routing into those
-///   surfaces from the workspace lands in a follow-on batch.
+///
+/// The former `/projects/:projectId/runs/:runId` and `…/tests/:testId`
+/// placeholder routes are gone: the desktop app never navigated to them,
+/// and the web build has its own router-less `SimcruxWebApp` (a single
+/// dashboard, no URL paths), so nothing reached them.
 final Provider<GoRouter> appRouterProvider = Provider<GoRouter>(
   (ref) => GoRouter(
     initialLocation: '/',
@@ -41,30 +40,6 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>(
         path: '/settings',
         name: 'settings',
         builder: (context, state) => const SettingsScreen(),
-      ),
-      // The /projects/:projectId/runs/:runId/tests/:testId tree is
-      // retained without the bare /projects/:projectId entry: the
-      // workspace is the project landing surface now, and the
-      // remaining deep links remain bookmarkable for the eventual web
-      // dashboard.
-      GoRoute(
-        path: '/projects/:projectId/runs/:runId',
-        name: 'run',
-        builder: (context, state) => RunScreen(
-          projectId: state.pathParameters['projectId']!,
-          runId: state.pathParameters['runId']!,
-        ),
-        routes: [
-          GoRoute(
-            path: 'tests/:testId',
-            name: 'testDetail',
-            builder: (context, state) => TestDetailScreen(
-              projectId: state.pathParameters['projectId']!,
-              runId: state.pathParameters['runId']!,
-              testId: state.pathParameters['testId']!,
-            ),
-          ),
-        ],
       ),
     ],
   ),

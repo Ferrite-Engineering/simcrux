@@ -192,22 +192,6 @@
   "@configLoadWarningsDismiss": {
     "description": "Button that hides the project load-warnings banner."
   },
-  "runScreenTitle": "运行",
-  "@runScreenTitle": {
-    "description": "Title shown on the Run detail screen (placeholder route — populated in later phases)."
-  },
-  "runScreenPlaceholder": "请在仪表板的运行选择器中打开该运行。可收藏的路由在主窗口的检查器中显示相同数据。",
-  "@runScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/runs/:id route reached without context."
-  },
-  "testDetailScreenTitle": "测试详情",
-  "@testDetailScreenTitle": {
-    "description": "Title shown on the Test detail screen (placeholder route — populated in later phases)."
-  },
-  "testDetailScreenPlaceholder": "请在仪表板的结果表中打开该测试。可收藏的路由在主窗口的检查器中显示相同数据。",
-  "@testDetailScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/tests/:id route reached without context."
-  },
   "actionCategoryApp": "SimCrux",
   "@actionCategoryApp": {
     "description": "Menu bar / overflow menu category label for the host application menu (macOS application menu, the first menu)."
