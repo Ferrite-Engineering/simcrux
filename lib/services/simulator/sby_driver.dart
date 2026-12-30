@@ -489,6 +489,17 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
             ? null
             : p.join(root, caseName),
         projectRoot: cfg.projectRoot,
+        // Read for its [files] map only, so a replay maps task-local names
+        // to project paths as a real run does. Nothing is spawned.
+        // A missing file leaves both empty: with a directory but no map, a
+        // bare copy name would be placed beside the `.sby`, a path that
+        // does not exist.
+        sbyFile: sbyFile.isNotEmpty && File(sbyFile).existsSync()
+            ? sbyFile
+            : '',
+        spawnDirectory: sbyFile.isNotEmpty && File(sbyFile).existsSync()
+            ? p.dirname(sbyFile)
+            : null,
         subject: subject,
       );
     }
@@ -805,7 +816,28 @@ class SbyDriver extends ProcessBackedSimulatorDriver {
         await failBeforeRunning(controller, startedAt, traceProblem);
         return;
       }
-      script = SbyScript(proofMode: manifest.proofMode, depth: manifest.depth);
+      // The project's own `.sby` supplies the `[files]` map (copy name to
+      // source path) that places each property in the project, exactly as a
+      // real run does; the capture manifest supplies the mode and depth.
+      final project = _readScript(job.sbyFile);
+      script = SbyScript(
+        proofMode: manifest.proofMode,
+        depth: manifest.depth,
+        files: project?.files ?? const <String, String>{},
+      );
+      if (project == null) {
+        controller.add(
+          TestLogLine(
+            line:
+                '$logTag: demo replay found no readable `.sby` file '
+                '(`formal.sby_file`), so it has no `[files]` map and '
+                'property locations keep the spelling of the capture, '
+                'relative to the task directory.',
+            fromStderr: true,
+            timestamp: DateTime.now().toUtc(),
+          ),
+        );
+      }
       exitCode = manifest.exitCode;
       controller.add(
         TestLogLine(
