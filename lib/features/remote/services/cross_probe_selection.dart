@@ -64,9 +64,69 @@ CrossProbeSelection crossProbeSelectionForRow(
   );
 }
 
-/// The distinct signals the fired property of the formal row [result] reads,
-/// nearest first (`formal.property.<n>.reads`, which the run records up to
-/// 16 of). Empty when the row has no fired property or none was recorded.
+/// Where a signal a fired property reads sits, for "Show in NetCrux": the
+/// classes in the order their signals are tried.
+///
+/// A riscv-formal-style check is written `assert(spec_X == X)`: the ISA
+/// model's prediction on one side, what the core reported through the
+/// RISC-V Formal Interface on the other. The bug is in the core, so its
+/// side is tried first and the model's last.
+enum FormalReadClass {
+  /// A signal of the design under test: one named `rvfi_*`, the RISC-V
+  /// Formal Interface the core drives. The run records a property's reads in
+  /// the names of the module the property is in, so the core's instance
+  /// scope is not known here; its interface is.
+  designUnderTest,
+
+  /// Any other signal: the check's own state, or a design's signals when the
+  /// property sits in the design itself.
+  checkScope,
+
+  /// A signal of the reference model: one named `spec_*`, or one under a
+  /// model instance (a scope named `spec`, `spec_*` or `*_spec`, such as
+  /// riscv-formal's `isa_spec`).
+  referenceModel,
+}
+
+/// The [FormalReadClass] of [read], a signal name as the run recorded it
+/// (`spec_pc_wdata`, `checker_inst.rvfi_rd_wdata[31:0]`). Case-insensitive.
+FormalReadClass formalReadClass(String read) {
+  final segments = signalWithoutRange(read).toLowerCase().split('.');
+  final leaf = segments.last;
+  final scopes = segments.sublist(0, segments.length - 1);
+  if (leaf.startsWith('spec_') ||
+      scopes.any(
+        (s) => s == 'spec' || s.startsWith('spec_') || s.endsWith('_spec'),
+      )) {
+    return FormalReadClass.referenceModel;
+  }
+  if (leaf.startsWith('rvfi_')) return FormalReadClass.designUnderTest;
+  return FormalReadClass.checkScope;
+}
+
+/// [reads] in the order "Show in NetCrux" tries them: by [formalReadClass],
+/// design under test first, and in their given order within a class.
+/// Nothing is dropped: a peer that lacks every better signal still gets the
+/// rest. A property that reads neither `rvfi_*` nor model signals keeps its
+/// recorded order exactly.
+List<String> formalReadsInNetCruxOrder(List<String> reads) {
+  final byClass = <FormalReadClass, List<String>>{
+    for (final c in FormalReadClass.values) c: <String>[],
+  };
+  for (final read in reads) {
+    byClass[formalReadClass(read)]!.add(read);
+  }
+  return <String>[
+    for (final c in FormalReadClass.values) ...byClass[c]!,
+  ];
+}
+
+/// The distinct signals the fired property of the formal row [result] reads
+/// (`formal.property.<n>.reads`, which the run records up to 16 of, nearest
+/// first), in the order [formalReadsInNetCruxOrder] tries them: the design
+/// under test's, then the check's own, then the reference model's, nearest
+/// first within each. Empty when the row has no fired property or none was
+/// recorded.
 List<String> formalShowInNetCruxSignals(TestResult result) {
   final property = formalHandoffProperty(result);
   if (property == null) return const <String>[];
@@ -75,13 +135,14 @@ List<String> formalShowInNetCruxSignals(TestResult result) {
     final name = read.trim();
     if (name.isNotEmpty && !signals.contains(name)) signals.add(name);
   }
-  return signals;
+  return formalReadsInNetCruxOrder(signals);
 }
 
 /// What "Show in NetCrux" tries for the formal row [result], in order: each
-/// signal the failing property reads, nearest first, as a `signal` with the
-/// property's `formal.property_kind` and `formal.property_label` (so NetCrux
-/// selects it and draws its fan-in); then the property itself
+/// signal the failing property reads, in [formalShowInNetCruxSignals]'s
+/// order (design under test first, reference model last), as a `signal`
+/// with the property's `formal.property_kind` and `formal.property_label`
+/// (so NetCrux selects it and draws its fan-in); then the property itself
 /// (`<file>:<line>`), which NetCrux Pro widens to the union cone of every
 /// signal of the property its design has. Empty when the row has no fired
 /// property.

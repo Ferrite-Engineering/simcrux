@@ -115,7 +115,8 @@ class InspectorActions extends ConsumerWidget {
             ),
           ),
         // A failing property's signal to NetCrux, with its fan-in: the first
-        // signal it reads that NetCrux's design has.
+        // signal it reads that NetCrux's design has, the design under test's
+        // before the reference model's (formalShowInNetCruxSignals).
         if (formalShowInNetCruxAttempts(selection.result).isNotEmpty)
           Tooltip(
             message: l10n.inspectorActionShowInNetcruxTooltip,

@@ -217,6 +217,131 @@ void main() {
       expect(attempts.last.candidates.single.kind, ElementKind.property);
     });
 
+    group('Show in NetCrux tries the design under test before the '
+        'reference model', () {
+      // A riscv-formal-style check is written `assert(spec_X == X)`: the
+      // ISA model (`isa_spec`, whose outputs are `spec_*`) on one side, the
+      // core's RISC-V Formal Interface (`rvfi_*`) on the other. Yosys records
+      // the model's side first, so in recorded order the first signal NetCrux
+      // accepts is the model's and the fan-in lands in the ISA model, not in
+      // the core where the bug is.
+      List<ElementId> tried(String reads) => <ElementId>[
+        for (final a in formalShowInNetCruxAttempts(
+          _withProperty(_sbyRow(trace: '/w/engine_0/trace.vcd'), reads: reads),
+        ))
+          a.candidates.single,
+      ];
+      const property = ElementId(
+        kind: ElementKind.property,
+        path: 'fifo.sv:38',
+      );
+      ElementId signal(String path) =>
+          ElementId(kind: ElementKind.signal, path: path);
+
+      test('assert(spec_pc_wdata == rvfi_pc_wdata) tries rvfi_pc_wdata '
+          'first', () {
+        // The order sby recorded for CV32E40P's pc_fwd check.
+        expect(tried('spec_pc_wdata,rvfi_pc_wdata'), <ElementId>[
+          signal('rvfi_pc_wdata'),
+          signal('spec_pc_wdata'),
+          property,
+        ]);
+      });
+
+      test('spec_trap goes last; reads of the check itself sit between, each '
+          'class in recorded order', () {
+        expect(
+          tried('spec_trap,rvfi_trap,check,rvfi_valid,spec_valid'),
+          <ElementId>[
+            signal('rvfi_trap'),
+            signal('rvfi_valid'),
+            signal('check'),
+            signal('spec_trap'),
+            signal('spec_valid'),
+            property,
+          ],
+        );
+      });
+
+      test('a flattened check: reads under the model instance go last, a '
+          'bit select does not hide the name', () {
+        expect(
+          tried(
+            'checker_inst.isa_spec.insn_imm,'
+            'checker_inst.spec_rd_wdata[31:0],'
+            'checker_inst.insn_order,'
+            'checker_inst.rvfi_rd_wdata[31:0]',
+          ),
+          <ElementId>[
+            signal('checker_inst.rvfi_rd_wdata[31:0]'),
+            signal('checker_inst.insn_order'),
+            signal('checker_inst.isa_spec.insn_imm'),
+            signal('checker_inst.spec_rd_wdata[31:0]'),
+            property,
+          ],
+        );
+      });
+
+      test('each read is classed by its own name and scopes', () {
+        const expected = <String, FormalReadClass>{
+          'rvfi_pc_wdata': FormalReadClass.designUnderTest,
+          'wrapper.RVFI_VALID': FormalReadClass.designUnderTest,
+          'spec_trap': FormalReadClass.referenceModel,
+          'Spec_Valid[0]': FormalReadClass.referenceModel,
+          'isa_spec.insn_imm': FormalReadClass.referenceModel,
+          'spec.next_pc': FormalReadClass.referenceModel,
+          'spec_model.alu_out': FormalReadClass.referenceModel,
+          // Under the model instance wins over the interface name.
+          'checker_inst.isa_spec.rvfi_insn': FormalReadClass.referenceModel,
+          'checker_inst.insn_order': FormalReadClass.checkScope,
+          'handshake.f_wait': FormalReadClass.checkScope,
+          'inspect_q': FormalReadClass.checkScope,
+          'specular': FormalReadClass.checkScope,
+          'rvfi.valid': FormalReadClass.checkScope,
+        };
+        expected.forEach((read, cls) {
+          expect(formalReadClass(read), cls, reason: read);
+        });
+      });
+
+      test('the order is stable within a class and drops nothing', () {
+        const reads = <String>[
+          'spec_a',
+          'x',
+          'rvfi_b',
+          'isa_spec.c',
+          'y',
+          'rvfi_d',
+        ];
+        expect(formalReadsInNetCruxOrder(reads), const <String>[
+          'rvfi_b',
+          'rvfi_d',
+          'x',
+          'y',
+          'spec_a',
+          'isa_spec.c',
+        ]);
+      });
+
+      test('a property with no model or interface reads keeps the recorded '
+          'order exactly', () {
+        // Names that contain "spec" or "rvfi" but are neither a `spec_`
+        // or `rvfi_` signal nor under a model instance.
+        const reads = <String>[
+          'fifo.inspect_q',
+          'fifo.u_respec.count',
+          'fifo.full',
+          'fifo.x_spec_y',
+          'fifo.my_rvfi_bus',
+          'fifo.wr_en',
+        ];
+        expect(tried(reads.join(',')), <ElementId>[
+          for (final r in reads) signal(r),
+          property,
+        ]);
+      });
+    });
+
     test('a row without a trace offers no source', () {
       final selection = crossProbeSelectionForRow(
         DashboardRow(
