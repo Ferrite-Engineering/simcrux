@@ -294,6 +294,11 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  # The macOS runner takes its plugins from Swift packages and has no Podfile.
+  # Opted in here, per project, so a machine whose global flutter config says
+  # otherwise still builds the same way.
+  config:
+    enable-swift-package-manager: true
   assets:
     # The SimCrux app icon (the VS Code-style title-bar logo via
     # SimcruxIconImage). The master lives under macos/.../AppIcon; this is the
