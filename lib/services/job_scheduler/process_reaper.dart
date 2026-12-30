@@ -21,6 +21,16 @@ abstract class ReapableProcess implements TestProcess {
   /// The terminal signal [ProcessReaper.terminateTree] delivered to this
   /// process tree, or `null` if the reaper never terminated it.
   KillSignal? get killSignal;
+
+  /// Writes [data] to the process's standard input and flushes it.
+  ///
+  /// For a child that speaks a line protocol on stdin, such as the Pro
+  /// overlay's driver plugins. [data] is encoded with the `encoding` given
+  /// to [ProcessReaper.spawnGrouped]. Completes with an error when stdin
+  /// is closed (the process has exited), or with an [UnsupportedError]
+  /// when the spawn offers no stdin ([NoopProcessReaper] over a
+  /// [ProcessLauncher]).
+  Future<void> writeStdin(String data);
 }
 
 /// Spawns processes so their entire descendant tree can be reaped, and
@@ -44,11 +54,18 @@ abstract class ProcessReaper {
   /// Spawn [executable] with [args] such that [terminateTree] can later
   /// reap the whole descendant tree. [environment] / [workingDirectory]
   /// mirror `Process.start`.
+  ///
+  /// [encoding] is the child's stdio encoding: stdout and stderr are
+  /// decoded with it and [ReapableProcess.writeStdin] encodes with it.
+  /// Null keeps the system encoding the built-in drivers read engine
+  /// output with; a child with a UTF-8 wire protocol passes `utf8`, since
+  /// the system encoding on Windows is the active code page.
   Future<ReapableProcess> spawnGrouped(
     String executable,
     List<String> args, {
     Map<String, String>? environment,
     String? workingDirectory,
+    Encoding? encoding,
   });
 
   /// Terminate [handle]'s process tree: deliver `SIGTERM` to every tree
@@ -160,12 +177,15 @@ class NoopProcessReaper extends EscalatingProcessReaper {
 
   final ProcessLauncher _launcher;
 
+  /// [encoding] is not honoured: a [ProcessLauncher] decodes its own
+  /// output and offers no stdin.
   @override
   Future<ReapableProcess> spawnGrouped(
     String executable,
     List<String> args, {
     Map<String, String>? environment,
     String? workingDirectory,
+    Encoding? encoding,
   }) async {
     final process = await _launcher(
       executable,
@@ -216,6 +236,10 @@ class _LauncherReapable extends MutableReapableProcess {
   @override
   bool kill([ProcessSignal signal = ProcessSignal.sigterm]) =>
       _inner.kill(signal);
+
+  @override
+  Future<void> writeStdin(String data) async =>
+      throw UnsupportedError('a ProcessLauncher spawn offers no stdin');
 }
 
 /// POSIX reaper: kills the whole descendant chain.
@@ -235,6 +259,7 @@ class PosixProcessGroupReaper extends EscalatingProcessReaper {
     List<String> args, {
     Map<String, String>? environment,
     String? workingDirectory,
+    Encoding? encoding,
   }) async {
     final process = await Process.start(
       executable,
@@ -242,7 +267,7 @@ class PosixProcessGroupReaper extends EscalatingProcessReaper {
       environment: environment,
       workingDirectory: workingDirectory,
     );
-    return _OsReapable(process);
+    return _OsReapable(process, encoding);
   }
 
   @override
@@ -315,6 +340,7 @@ class WindowsJobObjectReaper extends EscalatingProcessReaper {
     List<String> args, {
     Map<String, String>? environment,
     String? workingDirectory,
+    Encoding? encoding,
   }) async {
     final process = await start(
       _liveHost.requireExecutable(executable, childEnvironment: environment),
@@ -322,7 +348,7 @@ class WindowsJobObjectReaper extends EscalatingProcessReaper {
       environment: environment,
       workingDirectory: workingDirectory,
     );
-    return _OsReapable(process);
+    return _OsReapable(process, encoding);
   }
 
   @override
@@ -354,21 +380,23 @@ class WindowsJobObjectReaper extends EscalatingProcessReaper {
 /// [ReapableProcess] over a real `dart:io` [Process] (carries a PID for
 /// the OS reapers).
 class _OsReapable extends MutableReapableProcess {
-  _OsReapable(this._process) {
+  _OsReapable(this._process, Encoding? encoding)
+    : _encoding = encoding ?? const SystemEncoding() {
     unawaited(_process.exitCode.then((_) => _exited = true));
   }
 
   final Process _process;
+  final Encoding _encoding;
   bool _exited = false;
 
   @override
   Stream<String> get stdout => _process.stdout
-      .transform(const SystemEncoding().decoder)
+      .transform(_encoding.decoder)
       .transform(const LineSplitter());
 
   @override
   Stream<String> get stderr => _process.stderr
-      .transform(const SystemEncoding().decoder)
+      .transform(_encoding.decoder)
       .transform(const LineSplitter());
 
   @override
@@ -377,6 +405,14 @@ class _OsReapable extends MutableReapableProcess {
   @override
   bool kill([ProcessSignal signal = ProcessSignal.sigterm]) =>
       _process.kill(signal);
+
+  // Encoded here rather than by setting the sink's encoding, so a handle
+  // whose stdin is never written never touches the sink.
+  @override
+  Future<void> writeStdin(String data) async {
+    _process.stdin.add(_encoding.encode(data));
+    await _process.stdin.flush();
+  }
 }
 
 /// The platform-appropriate production reaper.

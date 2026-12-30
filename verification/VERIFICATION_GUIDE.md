@@ -1691,13 +1691,23 @@ absent).
   correct tree reap leaves it empty. The golden encodes `killSignal` per test.
 - **Edge cases & tier-gate.** Open-core only (no Pro tier gate); the seam
   (`ProcessReaper` interface + `NoopProcessReaper` + platform reapers +
-  `processReaperProvider`) is reused unchanged by the Pro plugin path.
+  `processReaperProvider`) is also what the Pro overlay's plugin path spawns
+  and ends plugins with. For that path a reaped child can be spoken to on
+  stdin: `ReapableProcess.writeStdin` writes in the `encoding` given to
+  `spawnGrouped` (a plugin's wire protocol is UTF-8; without an encoding the
+  stdio stays in the system encoding the built-in drivers read, which on
+  Windows is the active code page). `test/services/job_scheduler/reaper_stdin_test.dart`
+  checks the bytes written and read for a given encoding, that a write to a
+  closed stdin fails its future, that `FakeProcessRunner` records writes and
+  refuses one after the reap, and that a launcher spawn (`NoopProcessReaper`)
+  has no stdin and says so.
 
 **Automation Assessment.**
 
 | Test | Coverage |
 |---|---|
 | `process_lifecycle_edge_cases_test.dart` (12 cases + 2 mutations) | `[Coverage: INTEGRATION]` (fake runner) |
+| `reaper_stdin_test.dart` (stdin and stdio encoding of a reaped child) | `[Coverage: UNIT]` (in-memory process, nothing spawned) |
 | `orchestration_golden_test.dart` (dual-tree corpus) | `[Coverage: INTEGRATION]` |
 | real-simulator `test/integration/**` | `[Coverage: INTEGRATION]` (skips when binary absent) |
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:simcrux/domain/enums/kill_signal.dart';
@@ -111,6 +112,10 @@ class FakeProcessRunner extends EscalatingProcessReaper {
   /// Every spawn the fake observed, in call order.
   final List<FakeSpawnRequest> spawns = <FakeSpawnRequest>[];
 
+  /// Every string written to a modelled process's stdin
+  /// ([ReapableProcess.writeStdin]), across all spawns, in call order.
+  final List<String> stdinWrites = <String>[];
+
   final Set<_FakeReapable> _live = <_FakeReapable>{};
 
   /// Every process (parent or grandchild) currently alive. A correct
@@ -118,12 +123,15 @@ class FakeProcessRunner extends EscalatingProcessReaper {
   Set<ReapableProcess> get liveHandles =>
       Set<ReapableProcess>.unmodifiable(_live);
 
+  /// [encoding] is accepted and ignored: the model carries strings, not
+  /// bytes.
   @override
   Future<ReapableProcess> spawnGrouped(
     String executable,
     List<String> args, {
     Map<String, String>? environment,
     String? workingDirectory,
+    Encoding? encoding,
   }) async {
     final request = FakeSpawnRequest(
       executable: executable,
@@ -145,11 +153,13 @@ class FakeProcessRunner extends EscalatingProcessReaper {
             delay: Duration(days: 1),
           ),
           onExit: _onExit,
+          onStdin: stdinWrites.add,
         ),
     ];
     final parent = _FakeReapable(
       behavior: behavior,
       onExit: _onExit,
+      onStdin: stdinWrites.add,
       children: children,
     );
     _live
@@ -188,15 +198,20 @@ class _FakeReapable extends MutableReapableProcess {
   _FakeReapable({
     required this.behavior,
     required void Function(_FakeReapable handle) onExit,
+    required void Function(String data) onStdin,
     this.children = const <_FakeReapable>[],
     // Named parameters cannot be private, so the public-named `onExit`
-    // cannot be an initializing formal for the private `_onExit` field.
+    // and `onStdin` cannot be initializing formals for the private fields.
     // ignore: prefer_initializing_formals
-  }) : _onExit = onExit;
+  }) : _onExit = onExit,
+       // A private field again, for the reason above.
+       // ignore: prefer_initializing_formals
+       _onStdin = onStdin;
 
   final FakeProcessBehavior behavior;
   final List<_FakeReapable> children;
   final void Function(_FakeReapable handle) _onExit;
+  final void Function(String data) _onStdin;
 
   final StreamController<String> _stdout = StreamController<String>();
   final StreamController<String> _stderr = StreamController<String>();
@@ -257,5 +272,15 @@ class _FakeReapable extends MutableReapableProcess {
       signal == ProcessSignal.sigkill ? KillSignal.sigkill : KillSignal.sigterm,
     );
     return true;
+  }
+
+  /// Records [data] on the runner's [FakeProcessRunner.stdinWrites]. A
+  /// process that has exited fails the write the way a real closed stdin
+  /// does: `IOSink` raises a `StateError`, which is an `Error`, not an
+  /// `Exception`.
+  @override
+  Future<void> writeStdin(String data) async {
+    if (_terminated) throw StateError('StreamSink is closed');
+    _onStdin(data);
   }
 }

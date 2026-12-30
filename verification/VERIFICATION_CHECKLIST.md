@@ -422,6 +422,7 @@ Process lifecycle & tree-reaping (Guide §10.1):
 - [ ] 12 process-lifecycle edge cases pass — `[Coverage: INTEGRATION]` (`process_lifecycle_edge_cases_test.dart`)
 - [ ] SIGTERM-honoured exits record `killSignal: SIGTERM`; SIGTERM-ignored escalate to SIGKILL — `[Coverage: INTEGRATION]`
 - [ ] Cocotb grandchildren are tree-reaped (zero orphaned `liveHandles`) — `[Coverage: INTEGRATION]`
+- [ ] A reaped child takes stdin in its spawn encoding, a closed stdin fails the write, and a launcher spawn refuses it — `[Coverage: UNIT]` (`reaper_stdin_test.dart`)
 - [ ] Orchestration golden corpus replays match committed `expected_results.ndjson` (both fixture trees) — `[Coverage: INTEGRATION]` (`orchestration_golden_test.dart`)
 - [ ] Each scenario's committed `simcrux.yaml` **loads through the real `ConfigLoader`** and its specs mirror the ones the scheduler runs (name / suite / `top` / seed / timeout) — `[Coverage: INTEGRATION]` (`orchestration_golden_test.dart`)
 - [ ] Opening any `verification/fixtures/orchestration/*/generated/simcrux.yaml` via **File → Open Project** succeeds (no `ConfigLoaderException`) — `[Coverage: MANUAL]`
