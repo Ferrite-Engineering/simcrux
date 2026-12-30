@@ -29,6 +29,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart'
+    show getApplicationSupportDirectory;
 import 'package:simcrux/core/app_info/build_info.dart';
 import 'package:simcrux/core/cli/ci_retention.dart';
 import 'package:simcrux/core/cli/cli_arg_parser.dart';
@@ -581,11 +583,21 @@ Future<bool> bootstrap({
   // Windows/Linux only: switch the window to frameless (TitleBarStyle.hidden)
   // and show it once ready, so the in-window VS Code-style title bar drawn by
   // DesktopMenuBar replaces the OS title bar. No-op / never invoked elsewhere
-  // (macOS keeps its native menu; web has no window). Geometry restore across
-  // sessions is not wired yet — the window opens at the default size.
-  if (useCustomWindowChrome) {
-    await initWindowChrome();
-  }
+  // (macOS keeps its native menu and the runner's frame autosave; web has no
+  // window).
+  //
+  // The window reopens at the size and place it had when it closed: the
+  // geometry is read from workspace.json's extras (a side-effect-free peek of
+  // the file, whatever the restore gate decided for the tabs) and fitted to
+  // the connected displays before the first show. `--reset` has just deleted
+  // that document and opens at the default, centred.
+  await initDesktopWindowChrome(
+    restoreFrom: launchFlags.reset
+        ? null
+        : () => peekPersistedWindowBounds(
+            directoryFactory: getApplicationSupportDirectory,
+          ),
+  );
 
   // AppImage first-run desktop self-integration (Linux/Wayland): write the
   // host-side .desktop + hicolor icons so GNOME/Ubuntu matches this window's
@@ -928,7 +940,25 @@ class SimcruxApp extends ConsumerWidget {
         );
         // Windows/Linux: restore the drop shadow + drag-to-resize edges the
         // frameless window loses. No-op wrapper elsewhere.
-        return useCustomWindowChrome ? buildWindowFrame(app) : app;
+        if (!useCustomWindowChrome) return app;
+        // And record the window geometry into the workspace document:
+        // debounced on every resize, move or maximize, and once more on a
+        // window close (an exit request here), followed by a flush so it
+        // reaches the disk.
+        return buildWindowGeometryPersister(
+          onChanged: (bounds) async {
+            try {
+              await ref
+                  .read(workspaceProvider.notifier)
+                  .setWindowBounds(bounds);
+            } on Object {
+              // Best-effort: a resize must never surface an error.
+            }
+          },
+          onClose: () =>
+              ref.read(workspaceProvider.notifier).flushPendingSave(),
+          child: buildWindowFrame(app),
+        );
       },
     );
   }
