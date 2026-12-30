@@ -50,6 +50,26 @@ resolved. One that is not is refused and counted in the panel's problems line
 ("1 ingest path named no run"), whose tooltip names it. A path you choose in
 the dialog may be anywhere, and is read within itself.
 
+From 2.1, the list can be all the project holds. This file, with no suite and
+no `flow:` entry, is a project:
+
+```yaml
+version: "1"
+flow:
+  ingest:
+    - runs/
+```
+
+SimCrux opens it and the Flow Runs panel lists its runs. A path that names no
+run, such as a folder that does not exist yet, is counted in the problems line
+as above.
+
+Such a project has no test to run, so a run of it is never a pass:
+`simcrux --ci` refuses it with exit code `2`, and `simcrux run` answers
+`input_error` (exit `65`, diagnostic `run.ingest_only`). To read those runs in
+CI, use [`simcrux flow ingest`](#cli); to fail a job on one, use
+[`simcrux flow gate`](flow-ci.md#commands).
+
 ## From a terminal {#cli}
 
 ```bash

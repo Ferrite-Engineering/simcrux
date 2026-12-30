@@ -210,7 +210,7 @@ exit `2` and a message naming the detector. Spell detectors out in
 |---|---|
 | `0` | All tests passed, or failures stayed below `--fail-threshold`. |
 | `1` | At least `--fail-threshold` tests failed, timed out or ended `unknown` (plus `vacuous` ones under `--fail-on-vacuous`), or `--fail-on-regression` found a new failure. |
-| `2` | SimCrux could not do what was asked: a usage error, a `simcrux.yaml` that fails to load, an import or export that could not be written, a `--fail-on-regression` baseline that could not be read, a license that does not include the regression gate, or a build without the regression comparison engine (the standalone binary), a test that was scheduled but never reported a result (stderr names it), or an unexpected error in the runner. |
+| `2` | SimCrux could not do what was asked: a usage error, a `simcrux.yaml` that fails to load, from 2.1 a project that only [lists runs to show](flow-ingest.md#project) and has no test, an import or export that could not be written, a `--fail-on-regression` baseline that could not be read, a license that does not include the regression gate, or a build without the regression comparison engine (the standalone binary), a test that was scheduled but never reported a result (stderr names it), or an unexpected error in the runner. |
 | `3` | From 1.2, <span class="tier tier-enterprise">Enterprise</span>: an organization's threshold for implementation runs failed. See below. |
 
 From 1.2 a `3` is possible when an organization's signed policy sets thresholds
@@ -318,7 +318,7 @@ Every document carries an `outcome`, and the exit code follows it:
 | `completed` | `0` | Every test passed. |
 | `failed_gate` | `1` | A test is `fail`, `timeout` or `unknown`. An `unknown` test counts as failed, since SimCrux could not tell whether it passed. |
 | `usage_error` | `64` | A bad flag or value, or a path the command may not read. Nothing ran. |
-| `input_error` | `65` | A project that does not load, a filter that selected no test, a file that is not a `results.ndjson`, or a test the run does not have. |
+| `input_error` | `65` | A project that does not load, a filter that selected no test, from 2.1 a project that only [lists runs to show](flow-ingest.md#project) (`run.ingest_only`), a file that is not a `results.ndjson`, or a test the run does not have. |
 | `engine_error` | `3` | No test produced a result, the run was canceled, or a scheduled test never reported. |
 | `licence_error` | `77` | A license file you gave cannot be read, or the command needs a Pro license you do not have. Nothing was done. |
 
