@@ -20,7 +20,7 @@ defaults:
 | `capture:` | Behavior today |
 |---|---|
 | `on_failure` (default) | The simulator is asked for a dump on every run. A failing test keeps its dump. |
-| `always` | The simulator is asked for a dump on every run, and every test keeps its dump: passing tests included. |
+| `always` | The simulator is asked for a dump on every run, and every test keeps its working directory, its logs and its dump: passing tests included, with or without a dump. |
 | `on_demand` | No dump is requested. Use **Re-run with waveform** when you need one. |
 | `never` | No dump is requested. |
 
@@ -35,10 +35,15 @@ every run and keeps the dump only where it matters:
   (the 25 most recent, 512 MiB at most) so **Open in WaveCrux** can still open
   it. Under `simcrux --ci` it is deleted with the test's working directory.
 
-With `always`, a passing test keeps its working directory and its dump exactly
-as a failing test does, in the app and under `--ci`, so the same pruning
-applies: on a large `always` regression the 50-directory cap keeps the most
-recent. Pin anything you need to keep with `.simcrux-keep`.
+With `always`, every passing test keeps its working directory exactly as a
+failing test does, in the app and under `--ci`: its logs, its dump when it
+wrote one, and for a formal check the SymbiYosys task folder. A passing
+`prove` writes no trace, and its folder is kept all the same, so its
+`logfile.txt` and the result's log still hold the proof's summary line
+(`successful proof by k-induction`, or by PDR). The same pruning applies, with
+one difference: kept passing folders rank behind every failure, so they are
+removed first and never cost a failing test's folder its place among the 50.
+Pin anything you need to keep with `.simcrux-keep`.
 
 ## Format {#format}
 

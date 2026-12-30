@@ -102,14 +102,24 @@ The simulator's or prover's logs, the waveform and, for a formal check, the
 SymbiYosys work directory with its counterexample trace are written there, and
 the `waveform_path` in the results points into it.
 
-- **A passing test's folder is deleted** when the test finishes. (In the
-  desktop app its waveform is first moved to a separate archive so it can still
-  be opened.) So a passing formal check keeps no work folder to look at later.
+- **A passing test's folder is deleted** when the test finishes, unless the
+  test's `waveform: {capture: always}` keeps it (below). (In the desktop app
+  its waveform is first moved to a separate archive so it can still be
+  opened.) So without `capture: always` a passing formal check keeps no work
+  folder to look at later.
+- **With `capture: always`, every test keeps its folder**, a passing one
+  exactly as a failing one, whether or not it wrote a waveform: its logs
+  (the result's `stdout_path` names them) and, for a formal check, the
+  SymbiYosys task folder with its own `logfile.txt` and `status`, so a
+  passing proof's summary line can be read and cited later. See
+  [Waveforms & debug](waveforms-and-debug.md#policy).
 - **A failing test's folder is kept**, across runs, up to a cap: the newest 50
   failure folders and 2 GiB in all, by default. `--keep-failures <n>` changes
   the count for a `--ci` run. The run that just finished never loses a folder
   to the cap: its failures count toward it, and older runs' folders are removed
-  oldest first. A `--ci` run lists every folder it removed on stderr.
+  oldest first. Passing folders kept by `capture: always` share the cap but
+  rank behind every failure: they are removed first and never cost a failing
+  folder its place. A `--ci` run lists every folder it removed on stderr.
 - **To keep a folder for good**, put an empty file named `.simcrux-keep` in it,
   or in the `runs/<run_id>/` folder above it to keep the whole run.
 - **To put the folders somewhere else**, set `XDG_CACHE_HOME` for the run on
@@ -127,9 +137,9 @@ SimCrux makes `.simcrux/scratch`, it writes a `.gitignore` holding `*` into it,
 so nothing in it is committed; the project's own `.gitignore` is never
 changed. A `.simcrux`, `scratch` or `runs` that is a symbolic link is refused,
 and nothing is written through it. The same rules apply there: a passing
-test's folder is deleted unless `waveform: {capture: always}` kept its
-waveform, failing tests' folders are kept up to the cap, and a project's runs
-prune only that project's folder.
+test's folder is deleted unless `waveform: {capture: always}` keeps it,
+failing tests' folders are kept up to the cap, and a project's runs prune
+only that project's folder.
 `simcrux run` does the same when given `--root <project directory>`; without
 it, and with `--ci`, the folders stay in SimCrux's own scratch.
 

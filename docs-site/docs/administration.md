@@ -200,9 +200,11 @@ scheduler becomes self-serve instead of a feature request.
 Each run gets `<workRoot>/<runId>/`, and each test a directory under it named
 after its id, with every character other than a letter, a digit, `.`, `_`, `+`
 or `-` replaced by `_`. A passing test's directory is removed once its log has
-been read. A failing test's is kept, and at the end of every run SimCrux prunes
-the kept directories across all runs to the 50 most recent, 2 GiB at most: the
-same budget `--ci` applies to a local run.
+been read, unless the test's `waveform: {capture: always}` keeps it. A failing
+test's is kept, and at the end of every run SimCrux prunes the kept
+directories across all runs to the 50 most recent, 2 GiB at most: the same
+budget `--ci` applies to a local run. Passing directories kept by
+`capture: always` rank behind every failing one, so they are pruned first.
 
 **Pruning only touches what SimCrux made.** A run directory is considered only
 when it holds the `.simcrux-run` marker SimCrux writes into it, and never while
