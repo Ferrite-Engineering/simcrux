@@ -5858,8 +5858,15 @@ and on re-encoded FSM registers) and its clock-gated variant cannot run, so
 the outcome is `fail` and no netlist-equivalence action ships. The EQY
 driver for user-written `.eqy` files (§26.11) is unaffected.
 
+The same cases were measured with kepler-formal 1.6.0 as a second engine
+(`RECIPE-GATE.md`, "Second engine: kepler-formal"): the small design's
+one-gate mutant is reported equivalent on all three PDKs and PicoRV32's RTL
+does not load, so that outcome is `fail` too.
+
 **Setup.** None for the committed files. To re-measure: an OSS CAD Suite,
-the PDKs from ciel and `tool/flow/gate_level/regen_gate_level.py` (§27.12).
+the PDKs from ciel and `tool/flow/gate_level/regen_gate_level.py` (§27.12);
+for the second engine, a Python environment with `pip install kepler-formal`
+and `tool/flow/gate_level/kepler_gate.py`.
 
 **Expected behaviour.**
 
