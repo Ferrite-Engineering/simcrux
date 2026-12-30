@@ -146,9 +146,10 @@ WaveCrux places them in that order and selects the first that matches. Write
 each path from the testbench down, as Icarus names it. Verilator puts the
 whole model inside a `TOP` scope (`TOP.tb.dut.pc`), and SimCrux adds it for
 you: it reads the VCD header to see whether the dump is wrapped. An FST header
-is not read, so for a Verilator FST SimCrux sends each name both with and
-without `TOP.`, and WaveCrux uses the one that matches. A name that matches
-nothing in the dump is skipped.
+is not read, so for every FST, whichever simulator wrote it (a cocotb test may
+run Verilator), SimCrux sends each name both with and without `TOP.`, and
+WaveCrux uses the one that matches. A name that matches nothing in the dump is
+skipped.
 
 The list must name at least one signal, each entry a non-empty string, none
 twice; otherwise the project does not load, and the error names the key, the
