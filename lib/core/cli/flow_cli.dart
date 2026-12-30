@@ -131,20 +131,23 @@ class FlowCli {
     '  run    [--entry <name>]... [--allow-project-tooling] [--json]',
     '         [<project>]',
     "         Run the project's flow: entries (simcrux.yaml by default).",
-    '  ingest <run-dir|report.json>... [--json]',
+    '  ingest <run-dir|report.json>... [--paths <n>] [--json]',
     '         Read runs SimCrux did not launch. Writes nothing.',
     '  gate   <run-dir|report.json> [--fail-on-wns <ns>]',
     '         [--fail-on-hold-wns <ns>] [--fail-on-fmax-below <MHz>]',
     "         [--fail-on '<metric><op><value>']... [--baseline <file>]",
     '         [--sarif <out>] [--junit <out>] [--json]',
     '  export <run-dir|report.json> --format json|junit|sarif|html',
-    '         --out <file>',
+    '         --out <file> [--paths <n>]',
     '  gls    <run-dir> [--entry <name>] [--test <name>]...',
     '         [--netlist nl|pnl] [--strict-x] [--clock <port>]',
     '         [--project <simcrux.yaml>] [--allow-project-tooling]',
     '         [--junit <out>] [--json]',
     "         Rerun regression tests against a LibreLane run's netlist:",
     '         functional gate-level simulation under Icarus, unit delays.',
+    '',
+    '--paths <n>: how many worst timing paths, with their RTL mapping,',
+    'ingest --json and export --format json list (default 10, 0 for none).',
     '',
     'Exit codes: 0 met, 1 violated, 2 could not evaluate,',
     '3 organization threshold violated, 64 usage, 65 unreadable input,',
@@ -203,6 +206,20 @@ class FlowCli {
     final value = double.tryParse(raw);
     if (value == null || !value.isFinite) {
       throw _UsageException('--$option expects a number, got "$raw"');
+    }
+    return value;
+  }
+
+  /// The `--paths` count: [kFlowWorstPathsDefault] when not given, else a
+  /// whole number of 0 or more (a usage error otherwise).
+  int _paths(ArgResults results) {
+    final raw = results.option('paths');
+    if (raw == null) return kFlowWorstPathsDefault;
+    final value = int.tryParse(raw.trim());
+    if (value == null || value < 0) {
+      throw _UsageException(
+        '--paths expects a whole number of 0 or more, got "$raw"',
+      );
     }
     return value;
   }
@@ -402,12 +419,19 @@ class FlowCli {
       reading.run.metrics.isEmpty;
 
   Future<int> _ingest(List<String> args) async {
-    final parser = ArgParser()..addFlag('json', negatable: false);
+    final parser = ArgParser()
+      ..addOption('paths')
+      ..addFlag('json', negatable: false);
     final results = _parse(parser, args);
     if (results.rest.isEmpty) {
       throw const _UsageException(
         'flow ingest needs a run directory or report',
       );
+    }
+    final paths = _paths(results);
+    // Said, not ignored: only the JSON document lists worst paths.
+    if (results.wasParsed('paths') && !results.flag('json')) {
+      throw const _UsageException('--paths applies to --json only');
     }
     for (final path in results.rest) {
       if (FileSystemEntity.typeSync(path) == FileSystemEntityType.notFound) {
@@ -438,10 +462,13 @@ class FlowCli {
         ? FlowExitCode.dataErr
         : _codeForVerdicts(readings.map((r) => r.verdict));
     if (results.flag('json')) {
+      final runs = <Object?>[
+        for (final r in readings) await flowRunJsonWithPaths(r, paths: paths),
+      ];
       stdoutSink(
         const JsonEncoder.withIndent('  ').convert(<String, Object?>{
           'schema': 'simcrux-flow-ingest/1',
-          'runs': <Object?>[for (final r in readings) flowRunJson(r)],
+          'runs': runs,
           'exit_code': code,
           'exit_label': FlowExitCode.labelFor(code),
         }),
@@ -629,7 +656,8 @@ class FlowCli {
   Future<int> _export(List<String> args) async {
     final parser = ArgParser()
       ..addOption('format', allowed: FlowExportFormat.values.map((f) => f.name))
-      ..addOption('out');
+      ..addOption('out')
+      ..addOption('paths');
     final results = _parse(parser, args);
     if (results.rest.length != 1) {
       throw const _UsageException(
@@ -640,15 +668,21 @@ class FlowCli {
     final out = results.option('out');
     if (formatName == null) throw const _UsageException('--format is required');
     if (out == null) throw const _UsageException('--out is required');
+    final format = FlowExportFormat.fromName(formatName)!;
+    final paths = _paths(results);
+    // Said, not ignored: only the JSON document lists worst paths.
+    if (results.wasParsed('paths') && format != FlowExportFormat.json) {
+      throw const _UsageException('--paths applies to --format json only');
+    }
     final read = await _readOne(results.rest.first);
     final reading = read.reading;
     if (read.code != null || reading == null) {
       return read.code ?? FlowExitCode.dataErr;
     }
-    final text = switch (FlowExportFormat.fromName(formatName)!) {
+    final text = switch (format) {
       FlowExportFormat.json => const JsonEncoder.withIndent(
         '  ',
-      ).convert(flowRunJson(reading)),
+      ).convert(await flowRunJsonWithPaths(reading, paths: paths)),
       FlowExportFormat.junit => flowJunit(<FlowReading>[reading]),
       FlowExportFormat.sarif => await flowSarifWithPaths(reading),
       FlowExportFormat.html => flowHtml(reading),

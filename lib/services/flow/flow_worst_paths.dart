@@ -116,7 +116,11 @@ Future<FlowWorstPaths> readFlowWorstPaths(
           : FlowWorstPathsGap.none,
     );
   }
-  final resolver = await _resolverFor(root, limits, netlist);
+  final resolver = await flowRunResolver(
+    root,
+    netlist: netlist,
+    limits: limits,
+  );
   if (resolver == null) {
     return FlowWorstPaths(
       rows: <FlowPathRow>[for (final path in paths) FlowPathRow(path: path)],
@@ -216,11 +220,16 @@ const Set<String> _kNotSynthesisedNames = <String>{'report.json', 'post.json'};
 /// A netlist read for mapping: where it is and the registers in it.
 typedef _Netlist = ({String path, RtlRegisterSet registers});
 
-Future<RtlRegisterResolver?> _resolverFor(
-  String root,
-  FlowInputLimits limits,
+/// The resolver a nextpnr run in [root] maps its paths through: the
+/// registers of its synthesised netlist (the order [readFlowWorstPaths]
+/// names) with the spans of its placed one. Null when the run holds no
+/// netlist that reads. The Flow Runs panel, the JSON export's worst paths
+/// and the SARIF export all map through this one function.
+Future<RtlRegisterResolver?> flowRunResolver(
+  String root, {
   String? netlist,
-) async {
+  FlowInputLimits limits = FlowInputLimits.defaults,
+}) async {
   final containment = FlowContainment(<String>[root]);
   String? contained(String name) {
     final path = p.join(root, name);

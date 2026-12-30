@@ -221,6 +221,38 @@ The schemas of every body are in this repository under `spec/mcp/schemas/`,
 with a golden document for every outcome each tool can produce under
 `spec/mcp/goldens/`.
 
+## Implementation flow runs
+
+The server has no flow tool. From the command line,
+
+```
+simcrux flow ingest <run directory> --json
+```
+
+reads a LibreLane or nextpnr run and prints one `simcrux-flow/1` document per
+run, with its `verdict` (`met`, `violated`, `stopped`, `not_run` or
+`unrecognised`), `wns_ns` and `fmax_mhz` when the run has them, and
+`worst_paths`: the run's worst timing paths, as the desktop app's Flow Runs
+panel lists them, worst first. `--paths <n>` sets how many (10 by default, 0
+for none). `simcrux flow export <run> --format json --out <file>` writes the
+same document. Results are findings, not signoff.
+
+Each path gives its `rank`, `clock`, `startpoint` and `endpoint` cells,
+`delay_ns`, and `slack_ns` only when the tool reported one (OpenSTA does;
+nextpnr's report does not, and SimCrux derives none). `fidelity` says how
+precisely the path maps to the RTL: `register` (a source register, by name),
+`statement` (a line that assigns one), `span` (a block of several lines) or
+`unmapped`. `endpoint_mapping`, `startpoint_mapping` and each segment's
+`mapping` give that fidelity, the `register` when one is named, and `spans`:
+the `file` as synthesis recorded it, `start_line`, and `start_col`,
+`end_line` and `end_col` when recorded. A span is where synthesis says the
+logic came from, which is evidence, not proof of the exact line.
+
+**Cite a timing path by its endpoint span as `file:line`,** from the first
+span of `endpoint_mapping`, with the register it names and the fidelity.
+Never call a path at `statement` or `span` fidelity a register, and never
+call an `unmapped` one located.
+
 ## Citing
 
 **Cite a test by its log as `file:line`,** from its `location`: `file` is its
