@@ -76,13 +76,59 @@ String _icarusVersion(String suite) {
   return '${r.stdout}'.split('\n').first.trim();
 }
 
-/// True for Icarus 13.x and earlier, which ignore timing checks under
-/// -gspecify. A 14.x or development build may enforce them (Icarus master
-/// eb2f75a2: `vvp/tchk.cc`), and the version string alone does not say which:
-/// SDF-GATE.md's own "14.0 (devel) s20260301" build still ignores them.
-bool _icarusIgnoresTimingChecks(String version) {
-  final m = RegExp(r'version (\d+)\.').firstMatch(version);
-  return m != null && int.parse(m.group(1)!) < 14;
+const _probeSource = r'''
+`timescale 1ns/1ps
+module dff(input d, input clk, output reg q);
+  reg n;
+  always @(posedge clk) q <= d;
+  specify
+    $setuphold(posedge clk, d, 1.0, 1.0, n);
+  endspecify
+endmodule
+module t;
+  reg d, clk;
+  wire q;
+  dff u(.d(d), .clk(clk), .q(q));
+  initial begin
+    d = 0; clk = 0;
+    #10 d = 1;
+    #0.2 clk = 1;
+    #5 $finish;
+  end
+endmodule
+''';
+
+bool? _enforcesCache;
+
+/// Whether this Icarus enforces timing checks under -gspecify, decided by
+/// behaviour and not by version: a module with a deliberate $setuphold
+/// violation is run and the output is searched for the message. Icarus 13 and
+/// the OSS CAD Suite's "14.0 (devel)" builds print only "Timing checks are not
+/// supported" at compile time and nothing at run time; Icarus master
+/// (eb2f75a2, `vvp/tchk.cc`) reports the violation. The version string cannot
+/// tell the two apart. A probe that cannot run counts as not enforcing, which
+/// keeps the strict Icarus 13 assertions.
+bool _icarusEnforcesTimingChecks(String suite) {
+  final cached = _enforcesCache;
+  if (cached != null) return cached;
+  final dir = Directory.systemTemp.createTempSync('flow_sdf_gate_probe_');
+  try {
+    final src = p.join(dir.path, 'probe.v');
+    File(src).writeAsStringSync(_probeSource);
+    final vvp = p.join(dir.path, 'probe.vvp');
+    final c = Process.runSync('$suite/bin/iverilog', <String>[
+      '-gspecify',
+      '-o',
+      vvp,
+      src,
+    ]);
+    if (c.exitCode != 0) return _enforcesCache = false;
+    final r = Process.runSync('$suite/bin/vvp', <String>[vvp]);
+    if (r.exitCode != 0) return _enforcesCache = false;
+    return _enforcesCache = '${r.stdout}${r.stderr}'.contains(r'$setuphold');
+  } finally {
+    dir.deleteSync(recursive: true);
+  }
 }
 
 Map<String, dynamic> _tool(List<String> args, String out, String file) {
@@ -93,16 +139,16 @@ Map<String, dynamic> _tool(List<String> args, String out, String file) {
   return _json(p.join(out, file));
 }
 
-/// The PicoRV32 case asserts no timing message, measured on Icarus 13 only. It
-/// was not measured on 14 (simcrux#95), so a non-13 Icarus skips it.
+/// The PicoRV32 case asserts no timing message, measured on builds that ignore
+/// timing checks. It was not measured on one that enforces them (simcrux#95),
+/// so only such a build skips it.
 Object _picoSkip() {
   final suite = _env('OSS_CAD_SUITE');
   if (suite == null) return false;
-  final version = _icarusVersion(suite);
-  return _icarusIgnoresTimingChecks(version)
-      ? false
-      : 'PicoRV32 timing assertions not measured on Icarus 14 ($version), '
-            'simcrux#95';
+  return _icarusEnforcesTimingChecks(suite)
+      ? 'PicoRV32 timing assertions not measured on an Icarus that enforces '
+            'timing checks (${_icarusVersion(suite)}), simcrux#95'
+      : false;
 }
 
 void main() {
@@ -127,7 +173,9 @@ void main() {
     });
 
     test('the MAC with 0.5 ns on every path: equal at 20 ns, different at '
-        '12 ns, every difference a known wrong value and no message', () {
+        '12 ns; where timing checks are ignored (Icarus 13) every difference '
+        'is a known wrong value and no message, where they are enforced '
+        '(simcrux#95) the measured X profile', () {
       final mac = expected['mac'] as Map<String, dynamic>;
       final models = p.join(
         _pdk('sky130', 'sky130A')!,
@@ -158,19 +206,19 @@ void main() {
       expect(rows.first['samples_with_real_difference'], 0);
       expect(rows.last['samples_with_real_difference'], greaterThan(0));
       final version = _icarusVersion(suite);
-      final old = _icarusIgnoresTimingChecks(version);
+      final enforcing = _icarusEnforcesTimingChecks(suite);
       for (final row in rows) {
         final split = row['split'] as Map<String, dynamic>;
         final messages = row['timing_messages'] as List;
         final enforced =
-            !old &&
+            enforcing &&
             row['samples_with_real_difference'] == 197 &&
             messages.any((l) => '$l'.contains(r'$setuphold'));
         if (enforced) {
           // simcrux#95, Icarus master at 12 ns: 197 differing samples, 1759
           // gate-side X bits and $setuphold messages, where Icarus 13.0 gives
           // 195, 848 bits of wrong known values and no message. Only this
-          // measured profile passes on a non-13 build.
+          // measured profile passes on an enforcing build.
           expect(split['real_gate_x_bits'], 1759, reason: version);
         } else {
           // Icarus 13.x, and any build that still ignores timing checks:
@@ -232,10 +280,11 @@ void main() {
             final annotation = got['annotation'] as Map<String, dynamic>;
             final other = annotation['other_lines'] as List;
             expect(count('malformed COND'), 1, reason: key);
-            // The abort wording differs (Icarus 13: "Too many errors: syntax
-            // error"; master: "SDF parsing stopped ... First parser error at
-            // line N"), so assert the recorded line of the malformed COND and
-            // that Icarus printed an abort line, not its text.
+            // The abort wording differs: Icarus 13 prints "Too many errors:
+            // syntax error"; master prints "SDF ERROR: <path>: SDF parsing
+            // stopped ..." (upstream vpi/sdf_lexor.lex, ivtest gold
+            // sdf_parse_progress-vvp-stdout.gold). The recorded line of the
+            // malformed COND is asserted as well.
             final examples = (annotation['examples'] as Map<String, dynamic>)
                 .entries
                 .where((e) => e.key.contains('malformed COND'))
@@ -246,7 +295,15 @@ void main() {
               contains(want['malformed_cond_line']),
               reason: key,
             );
-            expect(other, isNotEmpty, reason: key);
+            expect(
+              other.any(
+                (l) =>
+                    '$l'.contains('Too many errors') ||
+                    '$l'.contains('SDF parsing stopped'),
+              ),
+              isTrue,
+              reason: '$key: $other',
+            );
         }
       }
     });
