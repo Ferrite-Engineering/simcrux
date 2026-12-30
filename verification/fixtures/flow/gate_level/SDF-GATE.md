@@ -104,7 +104,9 @@ Every number above is Icarus 13 behaviour (the 14.0 (devel) build named under
   header label "no timing checks" hold on 13 only. The live test
   (`flow_sdf_gate_live_test.dart`) keeps the 13 assertions exactly and, on a
   build that enforces the checks, accepts only the measured master profile
-  above. The PicoRV32 case was not measured on 14 and is skipped there.
+  above. The test decides by probing for a `$setuphold` message from a deliberate
+  violation, not by version string. The PicoRV32 case was not measured on an
+  enforcing build and is skipped only there.
 - **The SDF abort message was reworded.** 13.0 prints `Too many errors: syntax
   error`; master prints `SDF parsing stopped ... First parser error at line
   N`. The live test asserts the recorded `malformed_cond_line` (1676), not the
