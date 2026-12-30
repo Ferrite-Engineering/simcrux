@@ -656,10 +656,7 @@ class SimcruxCli {
       cancel: request.cancel,
       onProgress: request.onProgress,
     );
-    return (
-      result: result,
-      loadWarnings: <String>[for (final w in config.loadWarnings) w.format()],
-    );
+    return (result: result, loadWarnings: config.loadWarnings);
   }
 
   /// Writes [document] as the whole of stdout: [McpDocument.render] ends in

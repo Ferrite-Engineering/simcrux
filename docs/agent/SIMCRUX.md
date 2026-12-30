@@ -146,6 +146,17 @@ stands. From SimCrux Pro, `licence.source` notes beside it say why the license
 found did not admit it (expired, another product's). `log.missing`: SimCrux removed the log (it keeps failing tests' work
 folders only, the oldest removed first).
 
+**Read the config's load warnings on `run`.** `config.unknown_key`: the
+`simcrux.yaml` (or a file it includes) has a key SimCrux does not read, so the
+run went ahead without it. The `location` is the key's file and line, and the
+message says where it is and the known key it is nearest to (`suite f, test
+p: unknown key include_dir; did you mean include_dirs?`). A test whose key was
+dropped ran without that setting, so its result may not mean what the file
+says: fix the key and run again before citing it. `config.warning`: SimCrux
+ignored a setting on purpose (a project file may not choose a simulator
+binary, or a sweep ran once under the license found); the message says which
+and why.
+
 **Logs do not last.** A failing test's log lives in its work folder (over MCP
 in the project's `.simcrux/scratch`, from the command line in SimCrux's own
 scratch), and every SimCrux run of a project, from the command line or the

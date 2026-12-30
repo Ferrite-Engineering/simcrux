@@ -1,0 +1,18 @@
+# The completed run of allpass/, with a test-level `include_dir:` typo for
+# `include_dirs:`: the run completes and the document carries the warning.
+version: '1'
+defaults:
+  simulator: scripted
+  pass_fail:
+    type: exit_code
+suites:
+  smoke:
+    sources:
+      - ../design/rtl/alu.v
+    tests:
+      - name: a
+        top: alu
+        include_dir:
+          - ../design/rtl
+      - name: b
+        top: alu

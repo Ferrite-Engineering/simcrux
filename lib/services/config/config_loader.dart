@@ -59,6 +59,8 @@ export 'package:simcrux/domain/models/project_identity.dart';
 //   - config_loader_riscv.dart     — `riscv:`
 //   - config_loader_formal.dart    — `formal:` (the `sby` driver)
 //   - config_loader_flow.dart      — `flow:` (implementation flows)
+//   - config_loader_known_keys.dart — the keys each level reads, and a
+//                                     warning for every other one
 part 'config_loader_readers.dart';
 part 'config_loader_sources.dart';
 part 'config_loader_sweeps.dart';
@@ -67,6 +69,7 @@ part 'config_loader_sections.dart';
 part 'config_loader_riscv.dart';
 part 'config_loader_formal.dart';
 part 'config_loader_flow.dart';
+part 'config_loader_known_keys.dart';
 
 /// Default upper bound on the cartesian-product fan-out one
 /// parameterized [TestSpec] template may produce.
@@ -651,6 +654,27 @@ class ConfigLoader {
     }
   }
 
+  /// The unknown-key warnings ([kConfigUnknownKeyCode]) [parse] gives the
+  /// project file [yamlContent] at [path], and nothing else: no other check
+  /// runs, so a file that would not load still answers. Empty when the text
+  /// is not a YAML map.
+  ///
+  /// For checking a file's keys on their own, as the test that holds every
+  /// committed project file to "no unknown key" does.
+  static List<ConfigLoaderError> unknownKeyWarnings(
+    String yamlContent,
+    String path,
+  ) {
+    final YamlNode node;
+    try {
+      node = loadYamlNode(yamlContent, sourceUrl: Uri.file(path));
+    } on YamlException {
+      return const <ConfigLoaderError>[];
+    }
+    if (node is! YamlMap) return const <ConfigLoaderError>[];
+    return _unknownKeyWarnings(node, path);
+  }
+
   /// Merges a root config with N include configs.
   ///
   /// - `suites:` are concatenated. Root-file suites win on
@@ -1083,6 +1107,10 @@ class ConfigLoader {
         if (suite != null) suites.add(suite);
       }
     }
+
+    // ── keys no reader read ─────────────────────────────────────────
+    // Warnings, after every reader, so a typo never stops a load.
+    errors.addAll(_unknownKeyWarnings(root, path));
 
     final fatal = errors.where((e) => e.isFatal).toList(growable: false);
     // Every non-fatal entry, `warning` and `info` alike: the dashboard

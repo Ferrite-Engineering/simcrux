@@ -8,6 +8,7 @@
     {"golden": "run/failed_gate.json", "tool": "run", "arguments": {"config": "design/simcrux.yaml"}, "exit": 1},
     {"golden": "run/failed_gate_page.json", "tool": "run", "arguments": {"config": "design/simcrux.yaml", "limit": 2}, "exit": 1},
     {"golden": "run/completed.json", "tool": "run", "arguments": {"config": "allpass/simcrux.yaml"}, "exit": 0},
+    {"golden": "run/completed_unknown_key.json", "tool": "run", "arguments": {"config": "unknown_key/simcrux.yaml"}, "exit": 0},
     {"golden": "run/engine_error.json", "tool": "run", "arguments": {"config": "nores/simcrux.yaml"}, "exit": 3},
     {"golden": "run/input_error.json", "tool": "run", "arguments": {"config": "broken/simcrux.yaml"}, "exit": 65},
     {"golden": "run/input_error_include_missing.json", "tool": "run", "arguments": {"config": "include_missing/simcrux.yaml"}, "exit": 65},
