@@ -45,6 +45,8 @@ flow:
 | `package` | Required for iCE40 and ECP5. |
 | `top` | Required. The top module, a plain HDL identifier. |
 | `sources` | Required. The RTL files to synthesize, relative to the project file. |
+| `include_dirs` | Optional, from 2.1. The directories Yosys searches for `` `include `` files, in order, relative to the file that declares the entry, as `sources` are. A directory whose name has a space works. See [Headers and defines](#include-defines). |
+| `defines` | Optional, from 2.1. Preprocessor defines for synthesis, a map of name to value: `{XLEN: 32, CORE_NAME: soc}`. Write `""` for a define with no value. See [Headers and defines](#include-defines). |
 | `constraints` | Optional. The pin constraint file: `.pcf` for iCE40, `.lpf` for ECP5, `.cst` for Gowin, `.ccf` for GateMate. [LintCrux](https://docs.lintcrux.app/pin-constraints) can check a `.pcf`, `.lpf` or `.cst` file against your top module's ports before you run. |
 | `freq_mhz` | Optional. The clock target in MHz, passed to nextpnr as `--freq`. |
 | `detailed_timing` | Optional. `true` asks nextpnr for its detailed timing report, which adds each register's net delays. |
@@ -54,9 +56,10 @@ flow:
 
 What a run does:
 
-1. **Synthesis.** Yosys runs `synth_<family> -top <top>` and writes `synth.json`
-   into the run directory. A synthesis that fails stops the run at
-   `synthesis`.
+1. **Synthesis.** Yosys reads `sources` (with `include_dirs` and `defines`
+   when you set them), runs `synth_<family> -top <top>` and writes
+   `synth.json` into the run directory. A synthesis that fails stops the run
+   at `synthesis`.
 2. **Place and route.** nextpnr runs from the run directory with
    `--json synth.json --report report.json --write post.json --log pnr.log`
    (plus `--freq` and `--detailed-timing-report` when you set them). The
@@ -66,6 +69,37 @@ The run directory is `<project>/runs/<entry>/<tag>/`, with a fresh tag made from
 the UTC time at each run. It is created inside your project, with symbolic links
 resolved, and a directory that would land outside is refused and nothing is
 spawned. Nothing already there is overwritten or deleted.
+
+## Headers and defines {#include-defines}
+
+From SimCrux 2.1, a core whose sources `` `include `` headers from another
+directory, or need a define set, names them on the entry:
+
+```yaml
+flow:
+  entries:
+    - name: soc_ice40
+      kind: nextpnr
+      family: ice40
+      device: up5k
+      package: sg48
+      top: soc_top
+      sources: [rtl/core.v, rtl/alu.v, soc/soc_top.v]
+      include_dirs: [rtl/include, "third party/headers"]
+      defines: {XLEN: 32, NO_ASSERTIONS: ""}
+      freq_mhz: 12
+```
+
+Yosys reads every source with `-I <dir>` for each include directory and
+`-D NAME=VALUE` for each define, the way a test's `include_dirs:` and
+`defines:` reach a simulator. Without the directory, synthesis stops at the
+first `` `include `` it cannot find.
+
+Each value goes into a Yosys script, so the project does not load when an
+include directory holds a `;`, a double quote or a line break, a define name
+is not an identifier (a letter or `_`, then letters, digits, `_` or `$`), or a
+define value holds white space, a `;` or a double quote. Neither key needs
+project tooling: neither chooses a program or a command line.
 
 ## The verdict {#verdict}
 
@@ -90,8 +124,9 @@ is not the path slack OpenSTA would print for the same design.
 An entry may hand the whole build to [FuseSoC](https://github.com/olofk/fusesoc)
 instead. FuseSoC and its Edalize backend run Yosys and nextpnr with their own
 options, so the keys that describe the build (`family`, `device`, `package`,
-`constraints`, `top`, `sources`, `freq_mhz`, `detailed_timing`, `extra_args`)
-are an error beside `fusesoc`.
+`constraints`, `top`, `sources`, `include_dirs`, `defines`, `freq_mhz`,
+`detailed_timing`, `extra_args`) are an error beside `fusesoc`. Give FuseSoC
+include directories and defines in the core file instead.
 
 ```yaml
 flow:

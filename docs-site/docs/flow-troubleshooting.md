@@ -48,6 +48,15 @@ environment nor yours defines one. If you set it yourself, SimCrux leaves it
 alone, and a directory that is not writable shows up as a failure from nextpnr
 in the run's log. An empty `XDG_DATA_HOME` counts as unset.
 
+## Stopped at synthesis: an include file or a macro was not found {#include}
+
+The run's row reads **Stopped** at `synthesis` and the log shows Yosys saying
+`Can't open include file` or `undefined macro`. A source `` `include ``s a
+header from a directory Yosys was not told about, or uses a define nothing set.
+From 2.1, list the header directories in the entry's `include_dirs:` and the
+defines in its `defines:`; see [Headers and defines](flow-nextpnr.md#include-defines).
+A FuseSoC entry takes them from its core file instead.
+
 ## The run says Violated, and the exit code was `1` {#violated}
 
 That is a finding, not a tool failure. nextpnr exits `1` when a clock misses its
