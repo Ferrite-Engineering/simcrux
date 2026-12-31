@@ -133,6 +133,12 @@ class _ConfigLoadWarningsBannerState
             ),
             CruxButton(
               variant: CruxButtonVariant.tertiary,
+              // A tertiary label is the primary colour, which a high-contrast
+              // theme makes as light (or as dark) as this container: there
+              // it takes the banner's own text colour.
+              foregroundColor: MediaQuery.highContrastOf(context)
+                  ? onColor
+                  : null,
               // The config's own list, so a load that brings different
               // advisories (a new instance) brings the banner back.
               onPressed: () => setState(() => _dismissed = all),

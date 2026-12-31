@@ -149,6 +149,12 @@ class _TrendStoreRecoveryCardState
                 const SizedBox(width: 8),
                 CruxButton(
                   variant: CruxButtonVariant.tertiary,
+                  // A tertiary label is the primary colour, which a
+                  // high-contrast theme makes as light (or as dark) as this
+                  // container: there it takes the card's own text colour.
+                  foregroundColor: MediaQuery.highContrastOf(context)
+                      ? onError
+                      : null,
                   onPressed: _rebuilding
                       ? null
                       : () => ref

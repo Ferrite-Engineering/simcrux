@@ -179,6 +179,41 @@ class _DashboardHeaderRow extends ConsumerWidget {
   }
 }
 
+/// What a results row draws: [fill] behind its cells and [ring] round it,
+/// [ringWidth] wide, each colour null for none.
+///
+/// Under the standard theme the test open in the inspector is tinted with
+/// the primary container at 60 % and a checked row at 30 %. A high-contrast
+/// theme turns that container the other way (light on dark, dark on light),
+/// so at part alpha it lands mid-tone under the cells' text; there neither
+/// row is tinted: the open test is ringed 2 px and a checked row 1 px, in the
+/// body text colour (`onSurface`).
+@visibleForTesting
+({Color? fill, Color? ring, double ringWidth}) dashboardRowPaint(
+  ColorScheme scheme, {
+  required bool highContrast,
+  required bool focused,
+  required bool selected,
+}) {
+  if (highContrast) {
+    return (
+      fill: null,
+      ring: focused || selected ? scheme.onSurface : null,
+      ringWidth: focused ? 2 : 1,
+    );
+  }
+  return (
+    // crux-hc: guarded, the high-contrast branch above rings the row instead
+    fill: focused
+        ? scheme.primaryContainer.withValues(alpha: 0.6)
+        : selected
+        ? scheme.primaryContainer.withValues(alpha: 0.3)
+        : null,
+    ring: null,
+    ringWidth: 0,
+  );
+}
+
 class _DashboardResultRow extends ConsumerWidget {
   const _DashboardResultRow({required this.row});
 
@@ -191,11 +226,13 @@ class _DashboardResultRow extends ConsumerWidget {
     final selection = ref.watch(dashboardSelectionProvider);
     final selected = selection.contains(row.testId);
     final focused = ref.watch(selectedTestIdProvider) == row.testId;
-    final bg = focused
-        ? theme.colorScheme.primaryContainer.withValues(alpha: 0.6)
-        : selected
-        ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
-        : null;
+    final paint = dashboardRowPaint(
+      theme.colorScheme,
+      highContrast: MediaQuery.highContrastOf(context),
+      focused: focused,
+      selected: selected,
+    );
+    final ring = paint.ring;
 
     // Optional annotation produced by the Pro-overlay-overridable
     // [dashboardRowTrailingBuilderProvider] (the flaky-classification
@@ -314,7 +351,12 @@ class _DashboardResultRow extends ConsumerWidget {
           excludeFromSemantics: true,
           canRequestFocus: false,
           child: Container(
-            color: bg,
+            color: paint.fill,
+            foregroundDecoration: ring == null
+                ? null
+                : BoxDecoration(
+                    border: Border.all(color: ring, width: paint.ringWidth),
+                  ),
             child: Row(
               children: [
                 SizedBox(

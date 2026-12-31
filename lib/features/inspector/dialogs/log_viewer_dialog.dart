@@ -258,6 +258,32 @@ class _LogViewerDialogState extends ConsumerState<LogViewerDialog> {
   }
 }
 
+/// What a log line's row draws: [fill] behind its text and [ring] round it
+/// (2 px), each null for none.
+///
+/// Odd rows take the lowest surface container as a stripe. The search's
+/// current match is tinted with the primary container at 50 % under the
+/// standard theme. A high-contrast theme turns that container the other way
+/// (light on dark, dark on light), so at part alpha it lands mid-tone under
+/// the line's text; there the match keeps the row's own stripe and is ringed
+/// in the body text colour (`onSurface`) instead.
+@visibleForTesting
+({Color? fill, Color? ring}) logLineRowPaint(
+  ColorScheme scheme, {
+  required bool highContrast,
+  required bool isCurrentMatch,
+  required bool isOdd,
+}) {
+  final stripe = isOdd ? scheme.surfaceContainerLowest : null;
+  if (!isCurrentMatch) return (fill: stripe, ring: null);
+  if (highContrast) return (fill: stripe, ring: scheme.onSurface);
+  return (
+    // crux-hc: guarded, the high-contrast branch above rings the match instead
+    fill: scheme.primaryContainer.withValues(alpha: 0.5),
+    ring: null,
+  );
+}
+
 class _LogLineRow extends StatelessWidget {
   const _LogLineRow({
     required this.index,
@@ -276,12 +302,19 @@ class _LogLineRow extends StatelessWidget {
     final theme = Theme.of(context);
     final color =
         _severityColor(entry.line, theme) ?? theme.textTheme.bodySmall?.color;
-    final bg = isCurrentMatch
-        ? theme.colorScheme.primaryContainer.withValues(alpha: 0.5)
-        : (index.isOdd ? theme.colorScheme.surfaceContainerLowest : null);
+    final paint = logLineRowPaint(
+      theme.colorScheme,
+      highContrast: MediaQuery.highContrastOf(context),
+      isCurrentMatch: isCurrentMatch,
+      isOdd: index.isOdd,
+    );
+    final ring = paint.ring;
     return Container(
       height: 18,
-      color: bg,
+      color: paint.fill,
+      foregroundDecoration: ring == null
+          ? null
+          : BoxDecoration(border: Border.all(color: ring, width: 2)),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
