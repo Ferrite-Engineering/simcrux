@@ -341,29 +341,34 @@ jobs:
       - name: Build the standalone CLI
         run: tool/build_cli.sh build/cli
 
-      # Run from an empty directory, alone: the binary is documented as a
-      # single file that ships standalone, and `--help` is the one invocation
-      # that must succeed without a project file.
-      - name: Standalone binary prints its usage
+      # Run from an empty directory, with nothing but the bundle: the archive
+      # ships bin/ and lib/ side by side, and on Linux bin/simcrux is a launcher
+      # that loads its compiled program from ../lib/libdartaotsimcrux.so, so
+      # the bare executable alone prints the Dart VM's usage instead of ours.
+      # `--help` is the one invocation that must succeed without a project
+      # file.
+      - name: Bundled binary prints its usage
         run: |
           set -euo pipefail
+          bundle="$RUNNER_TEMP/simcrux-bundle"
           alone="$RUNNER_TEMP/simcrux-alone"
-          mkdir -p "$alone"
-          cp build/cli/bundle/bin/simcrux "$alone/"
+          mkdir -p "$bundle" "$alone"
+          cp -R build/cli/bundle/bin build/cli/bundle/lib "$bundle/"
           cd "$alone"
-          ./simcrux --help | tee usage.txt
+          simcrux="$bundle/bin/simcrux"
+          "$simcrux" --help | tee usage.txt
           grep -q -- '--allow-project-tooling' usage.txt
-          ./simcrux --version | tee version.txt
+          "$simcrux" --version | tee version.txt
           grep -q '^simcrux ' version.txt
           # Every sub-command answers -h on stdout before touching a file.
-          ./simcrux import-sby -h | tee import-sby.txt
+          "$simcrux" import-sby -h | tee import-sby.txt
           grep -q -- '--task' import-sby.txt
-          ./simcrux import-eqy -h | tee import-eqy.txt
+          "$simcrux" import-eqy -h | tee import-eqy.txt
           grep -q -- '--eqy-binary' import-eqy.txt
           # The implementation-flow family: help first, and the name as typed.
-          ./simcrux flow --help | tee flow.txt
+          "$simcrux" flow --help | tee flow.txt
           grep -q -- '--fail-on-wns' flow.txt
-          ./simcrux flow --version | tee flow-version.txt
+          "$simcrux" flow --version | tee flow-version.txt
           grep -q '^simcrux ' flow-version.txt
 
   # ─────────────────────────────────────────────────────────────────────────

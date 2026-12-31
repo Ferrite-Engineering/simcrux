@@ -17,14 +17,15 @@ import 'package:simcrux/core/cli/simcrux_cli.dart';
 ///
 /// ```bash
 /// tool/build_cli.sh
-/// # single self-contained executable:
+/// # the bundle's executable, with its lib/ beside it:
 /// build/cli/bundle/bin/simcrux --help
 /// ```
 ///
 /// (`dart compile exe` refuses to run while any package in the
 /// resolution declares a build hook — Flutter plugins pulled in by the
-/// desktop app do. `dart build cli` is the supported replacement; the
-/// executable it emits under `bundle/bin/` runs standalone.)
+/// desktop app do. `dart build cli` is the supported replacement; it emits
+/// `bundle/bin/` and `bundle/lib/`, which travel together: on Linux the
+/// executable loads its compiled program from `../lib/`.)
 Future<void> main(List<String> args) async {
   // `run` and `mcp` cancel their runs, killing the simulators, on SIGINT and
   // SIGTERM; the handlers are process-wide, so only the binary installs them.
