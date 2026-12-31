@@ -920,7 +920,7 @@ of an attribution question.
   source_span                                  1.10.2           BSD-3-Clause
   sqflite_common                               2.5.19           BSD-2-Clause
   sqflite_common_ffi                           2.4.8            BSD-2-Clause
-  sqlite3                                      3.9.5            MIT
+  sqlite3                                      3.7.1            MIT
   stack_trace                                  1.12.2           BSD-3-Clause
   state_notifier                               1.0.0            MIT
   stream_channel                               2.1.4            BSD-3-Clause
