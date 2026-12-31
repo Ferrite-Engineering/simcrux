@@ -739,10 +739,10 @@ packages:
     dependency: "direct main"
     description:
       name: panes
-      sha256: aa438a7a4df57b766b1d9abb04c9c5d817eb2476c90daa74e1cacb7ab2d5ef54
+      sha256: "5b1fa426a48216d501eda2d0d727df6a116974a51c7a856bf2925ebb46e30c59"
       url: "https://pub.dev"
     source: hosted
-    version: "1.6.0"
+    version: "1.5.0"
   path:
     dependency: "direct main"
     description:
