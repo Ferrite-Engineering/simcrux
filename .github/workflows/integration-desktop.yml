@@ -69,6 +69,13 @@ jobs:
           # no secrets; the workflow token reads a public crux-shared).
           token: ${{ secrets.SUBMODULE_PAT || github.token }}
 
+      # flutter-action's setup.sh needs `unzip` under Git Bash on a cache miss;
+      # the windows-2025-vs2026 image no longer ships it (exit 127). Install it explicitly.
+      - name: Ensure unzip (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install unzip -y --no-progress
+
       - name: Install Flutter (pinned)
         id: flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
