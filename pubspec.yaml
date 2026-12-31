@@ -234,6 +234,12 @@ dependencies:
   # this resolves no new major either way.
   sqflite_common: ^2.5.4
   sqflite_common_ffi: ^2.3.3
+  # Held at 3.7.1 (SQLite 3.54.0) by an exact pin. The Linux release builds this
+  # CLI's libsqlite3.so from the amalgamation simcrux-pro's
+  # scripts/linux_el8/rebuild_sqlite.sh names for that version, and its
+  # glibc-floor gate fails when the CLI's SQLite is any other. Move this pin
+  # and that script's together.
+  sqlite3: 3.7.1
   url_launcher: ^6.3.0
   # Frameless custom title bar on Windows/Linux (VS Code-style chrome via
   # crux_window_chrome); TitleBarStyle.hidden removes the OS decorations.
