@@ -18,7 +18,6 @@ import 'package:simcrux/services/flow/gate_level/gls_outcome.dart';
 import 'package:simcrux/services/flow/gate_level/gls_result.dart';
 import 'package:simcrux/services/flow/gate_level/gls_run_info.dart';
 import 'package:simcrux/services/flow/gate_level/gls_runner.dart';
-import 'package:simcrux/services/flow/gate_level/liberty_cell_models.dart';
 import 'package:simcrux/services/flow/gate_level/pdk_cell_models.dart';
 import 'package:simcrux/services/job_scheduler/gls_scratch.dart';
 
@@ -1045,16 +1044,52 @@ endmodule
       ]);
     });
 
-    test('more than ten cells are named up to ten, then counted', () {
-      final cells = <LibertyUnmodelledCell>[
-        for (var i = 0; i < 12; i++)
-          LibertyUnmodelledCell('C$i', LibertyUnmodelledReason.noFunction),
-      ];
-      expect(
-        GlsPlanner.formatUnmodelledCells(cells),
-        '${[for (var i = 0; i < 10; i++) 'C$i no_function'].join(', ')}, '
-        'and 2 more',
+    test('more than ten cells: the result names ten in tokens only and counts '
+        'the rest apart; the message and the CLI say "and 2 more"', () async {
+      final netlist = StringBuffer();
+      for (var i = 0; i < 12; i++) {
+        netlist.writeln('  C$i u$i (.A(a[0]));');
+      }
+      final info = await libertyRun(netlist.toString());
+      final set = await plan(info, <TestSpec>[macTest()], options: liberty);
+      final ten = [
+        for (final i in <int>[0, 1, 10, 11, 2, 3, 4, 5, 6, 7])
+          'C$i cell_not_in_liberty',
+      ].join(', ');
+      expect(set.plans.single.skipDetail, ten);
+      expect(set.plans.single.skipMore, 2);
+      final scheduler = GlsScheduler(
+        inner: _FakeInner((_) => _ok()),
+        plans: set.plans,
+        info: info,
+        options: liberty,
       );
+      final results = <TestResult>[];
+      await for (final e in scheduler.submit(
+        RegressionRequest(
+          runId: 'gls-run',
+          tests: <TestSpec>[for (final one in set.plans) one.submitSpec],
+        ),
+      )) {
+        if (e is TestFinished) results.add(e.result);
+      }
+      final result = results.single;
+      // The metric holds cell names and tokens only, never English words.
+      expect(result.metrics[GlsMetricKeys.unmodelledCells], ten);
+      expect(result.metrics[GlsMetricKeys.unmodelledMore], '2');
+      final view = GlsResultView.of(result)!;
+      expect(view.unmodelledCells, ten);
+      expect(view.unmodelledMore, 2);
+      expect(
+        result.failureMessage,
+        'did not run: cells_unmodelled ($ten, and 2 more)',
+      );
+    });
+
+    test('ten cells or fewer carry no remainder count', () async {
+      final info = await libertyRun('  NOFUNC u0 (.A(a[0]), .Y(n0));');
+      final set = await plan(info, <TestSpec>[macTest()], options: liberty);
+      expect(set.plans.single.skipMore, 0);
     });
 
     test('generated models with a delay file are refused: no timing '

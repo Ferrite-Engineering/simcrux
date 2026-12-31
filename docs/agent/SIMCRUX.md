@@ -187,9 +187,14 @@ says `models: liberty` or the command passes `--models liberty`; then they
 are generated from the run's Liberty, and each test's `models` and
 `models_liberty` (the Liberty file's name) say so. A test with `reason`
 `cells_unmodelled` did not run because the netlist uses cells the generated
-models cannot simulate; `unmodelled_cells` names them with a reason token
-each (`no_function`, `statetable_edge`, `statetable_disagrees`, `bank`,
-`function_unparseable`, `x_function`, `bus_pin`, `cell_not_in_liberty`).
+models cannot simulate; `unmodelled_cells` names the first ten with a reason
+token each (`no_function`, `statetable_edge`, `statetable_disagrees`, `bank`,
+`function_unparseable`, `x_function`, `bus_pin`, `master_slave`,
+`positional`, `cell_not_in_liberty`), and `unmodelled_more` counts the rest
+when there are more than ten. `master_slave` is a flip-flop or latch with a
+second clock or enable (`clocked_on_also`, `enable_also`, `data_in_also`);
+`positional` is a cell the netlist connects by position, whose port order
+the generated model cannot promise.
 Report that as not run, never as a pass, and never substitute an empty module
 for a cell to get a result. A `models_missing` test may carry `reason_detail`:
 `sdf_needs_pdk_models` means generated models were asked for with a delay

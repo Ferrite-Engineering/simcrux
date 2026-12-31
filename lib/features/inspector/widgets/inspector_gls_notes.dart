@@ -87,7 +87,15 @@ List<GlsNote> glsNoteLines(
     if (notRun && view.reason != null)
       (text: GlsLabels.reasonOf(l10n, view), title: false),
     if (view.unmodelledCells != null)
-      (text: l10n.glsNoteUnmodelledCells(view.unmodelledCells!), title: false),
+      (
+        text: view.unmodelledMore > 0
+            ? l10n.glsNoteUnmodelledCellsMore(
+                view.unmodelledCells!,
+                view.unmodelledMore,
+              )
+            : l10n.glsNoteUnmodelledCells(view.unmodelledCells!),
+        title: false,
+      ),
     if (view.bannered)
       (
         text: view.generatedModels
@@ -96,12 +104,10 @@ List<GlsNote> glsNoteLines(
         title: false,
       ),
     // The PDK's own models are the default and say nothing, as before;
-    // generated models name the Liberty they came from.
-    if (view.generatedModels)
-      (
-        text: l10n.glsNoteModelsLiberty(view.modelsLiberty ?? '?'),
-        title: false,
-      ),
+    // generated models name the Liberty they came from, when the result
+    // records one (a run with no Liberty for its corner has none to name).
+    if (view.generatedModels && view.modelsLiberty != null)
+      (text: l10n.glsNoteModelsLiberty(view.modelsLiberty!), title: false),
     if (view.versionDiffers) (text: l10n.glsVersionDiffers, title: false),
     if (view.rtlTest != null)
       (text: l10n.glsNoteRtlTest(view.rtlTest!), title: false),

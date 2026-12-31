@@ -42,6 +42,7 @@ Map<String, Object?> glsJson(
         'models': v.models,
         'models_liberty': ?v.modelsLiberty,
         'unmodelled_cells': ?v.unmodelledCells,
+        if (v.unmodelledMore > 0) 'unmodelled_more': v.unmodelledMore,
         if (v.bannered) 'pdk_not_measured': true,
       },
   ],

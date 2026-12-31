@@ -4576,6 +4576,20 @@
       }
     }
   },
+  "glsNoteUnmodelledCellsMore": "{more, plural, =1{Cells without a model: {cells}, and 1 more.} other{Cells without a model: {cells}, and {more} more.}}",
+  "@glsNoteUnmodelledCellsMore": {
+    "description": "Inspector line naming the first ten cells the generated models cannot simulate, each with its reason token, then counting the rest. {cells} is a list of cell names and tokens, never translated; {more} is how many cells are not named.",
+    "placeholders": {
+      "cells": {
+        "type": "String",
+        "example": "sky130_fd_sc_hd__dlclkp_1 statetable_edge"
+      },
+      "more": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
   "glsNoteModelsLiberty": "Cell models: generated from {liberty}.",
   "@glsNoteModelsLiberty": {
     "description": "Inspector line: the cell models were generated from this Liberty file. {liberty} is a file name, never translated.",

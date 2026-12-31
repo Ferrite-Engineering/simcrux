@@ -953,7 +953,7 @@ class FlowCli {
         }
       }
       for (final v in views) {
-        final detail = v.unmodelledCells ?? v.reasonDetail?.wireName;
+        final detail = v.unmodelledCellsText ?? v.reasonDetail?.wireName;
         final reason = v.reason == null
             ? ''
             : detail == null

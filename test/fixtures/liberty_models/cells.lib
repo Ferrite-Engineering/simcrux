@@ -169,6 +169,38 @@ library (lcm_fixture) {
     pin (Q) { direction : output ; function : "IQ" ; }
   }
 
+  cell (DFF_MS) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    ff (IQ, IQN) {
+      clocked_on : "CLKA" ;
+      clocked_on_also : "CLKB" ;
+      next_state : "D" ;
+    }
+    pin (CLKA) { direction : input ; clock : true ; }
+    pin (CLKB) { direction : input ; clock : true ; }
+    pin (D) { direction : input ; }
+    pin (Q) { direction : output ; function : "IQ" ; }
+  }
+
+  cell (DFF2) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    ff (IQ0, IQN0) {
+      clocked_on : "CLK" ;
+      next_state : "D0" ;
+    }
+    ff (IQ1, IQN1) {
+      clocked_on : "CLK" ;
+      next_state : "D1" ;
+    }
+    pin (CLK) { direction : input ; clock : true ; }
+    pin (D0) { direction : input ; }
+    pin (D1) { direction : input ; }
+    pin (Q0) { direction : output ; function : "IQ0" ; }
+    pin (Q1) { direction : output ; function : "IQ1" ; }
+  }
+
   cell (DECAP) {
     pg_pin (VPWR) { pg_type : primary_power ; }
     pg_pin (VGND) { pg_type : primary_ground ; }

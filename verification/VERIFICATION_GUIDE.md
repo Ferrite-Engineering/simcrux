@@ -6581,9 +6581,13 @@ checked against its `clock_gating_integrated_cell` type first. The run's
 Liberty lacks become modules with the library's common supply ports. A cell
 that cannot be modelled (`no_function`, `statetable_edge`,
 `statetable_disagrees`, `bank`, `function_unparseable`, `x_function`,
-`bus_pin`) or that neither the Liberty nor those lists name
-(`cell_not_in_liberty`) makes every test `not_run` with `cells_unmodelled`,
-naming the cells; a delay file with generated models is `models_missing`
+`bus_pin`, `master_slave` for an `ff` or `latch` with `clocked_on_also`,
+`enable_also` or `data_in_also`), a written cell of more than one port the
+netlist connects by position (`positional`), or a cell neither the Liberty nor
+those lists name (`cell_not_in_liberty`) makes every test `not_run` with
+`cells_unmodelled`, naming the first ten cells in `unmodelled_cells` (cell
+names and tokens only) and counting the rest in `unmodelled_more`, which the
+inspector says in the reader's language; a delay file with generated models is `models_missing`
 (`sdf_needs_pdk_models`); a run with no Liberty for its corner is
 `models_missing` (`liberty_not_recorded`), and one whose Liberty does not
 parse `models_missing` (`liberty_unreadable`). Those three closed details are
@@ -6612,13 +6616,14 @@ Liberty"), every other family bannered. `simcrux flow models <liberty> --out
    the PDK model after every input change, each sequential cell through the
    README's fixed sequences by pin role (no `NOROLE` line, a `SEQ` line for
    every one), every single-pin flip from every input combination, and a
-   seeded random walk.
+   seeded random walk. With `FLOW_LIVE_REQUIRED=1` (the weekly job), a PDK
+   that is not found fails its test rather than skipping the oracles.
 
 | Test | Coverage | File |
 |---|---|---|
 | Generator on the fixture library; physical stubs; netlist check | `[Coverage: UNIT]` | `test/services/flow/gate_level/liberty_cell_models_test.dart` |
 | Planner with generated models: file in place of the models, `cells_unmodelled`, refusals, `reason_detail`, the Liberty's version warning, metrics, banner | `[Coverage: UNIT]` | `test/services/flow/gate_level/gls_runner_test.dart`, `test/services/flow/gate_level/pdk_cell_models_test.dart` |
-| Each `reason_detail`'s own sentence in the inspector and the spoken row, every locale | `[Coverage: UNIT]` | `test/features/flow/gls_results_table_test.dart` |
+| Each `reason_detail`'s own sentence in the inspector and the spoken row, every locale; the unmodelled-cell remainder counted in every locale; no Liberty line without a recorded Liberty | `[Coverage: UNIT]` | `test/features/flow/gls_results_table_test.dart` |
 | `--models` flag, the delay-file refusal, `flow models` | `[Coverage: UNIT]` | `test/core/cli/flow_cli_gls_extension_test.dart`, `test/core/cli/flow_cli_models_test.dart` |
 | Fixture sequences, coverage, Yosys and PDK-model oracles on the real tools | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/liberty_cell_models_live_test.dart`, `.github/workflows/flow-live.yml` |
 | `flow gls --models liberty` on the MAC and the adder, real Icarus | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/flow_gls_live_test.dart` |

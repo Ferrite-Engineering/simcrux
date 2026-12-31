@@ -136,8 +136,13 @@ abstract final class GlsMetricKeys {
   static const String modelsLiberty = 'flow.gls.models_liberty';
 
   /// The cells generated models could not simulate, `<cell> <reason>` joined
-  /// by `, `: up to ten, then `and <n> more`. Absent when there are none.
+  /// by `, `: the first ten, cell names and tokens only. Absent when there
+  /// are none.
   static const String unmodelledCells = 'flow.gls.unmodelled_cells';
+
+  /// How many more cells than the ten [unmodelledCells] names generated
+  /// models could not simulate. Absent when it names them all.
+  static const String unmodelledMore = 'flow.gls.unmodelled_more';
 
   /// The clock the comparison sampled on.
   static const String clock = 'flow.gls.clock';

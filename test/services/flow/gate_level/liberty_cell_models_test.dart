@@ -76,11 +76,54 @@ void main() {
           'EDGE_ST': 'statetable_edge',
           'NOFUNC': 'no_function',
           'BANK': 'bank',
+          'DFF_MS': 'master_slave',
+          'DFF2': 'bank',
         },
       );
       for (final u in set.unmodelled) {
         expect(u.line, isNotNull, reason: '${u.name} names its line');
       }
+    });
+
+    test('a master-slave flip-flop is reported with the attribute that makes '
+        'it one, never written as a single-edge flip-flop', () {
+      final ms = set.unmodelled.singleWhere((u) => u.name == 'DFF_MS');
+      expect(ms.reason, LibertyUnmodelledReason.masterSlave);
+      expect(ms.detail, 'clocked_on_also');
+      expect(set.text, isNot(contains('module DFF_MS (')));
+      // Each of the three master-slave attributes, in an ff or a latch.
+      for (final (group, attribute) in <(String, String)>[
+        ('ff', 'clocked_on_also'),
+        ('ff', 'data_in_also'),
+        ('latch', 'enable_also'),
+      ]) {
+        final body = group == 'ff'
+            ? 'clocked_on : "CK" ; next_state : "D" ; $attribute : "D" ;'
+            : 'enable : "CK" ; data_in : "D" ; $attribute : "D" ;';
+        final s = LibertyCellModels.generate(
+          LibertyParser.parseString('''
+library (ms) {
+  cell (C) {
+    $group (IQ, IQN) { $body }
+    pin (CK) { direction : input ; }
+    pin (D) { direction : input ; }
+    pin (Q) { direction : output ; function : "IQ" ; }
+  }
+}
+''', path: 'ms.lib'),
+        );
+        expect(
+          s.unmodelled.map((u) => '${u.label} ${u.detail}'),
+          <String>['C master_slave $attribute'],
+          reason: '$group with $attribute',
+        );
+      }
+    });
+
+    test('two ff groups in one cell are a bank, named as storage', () {
+      final two = set.unmodelled.singleWhere((u) => u.name == 'DFF2');
+      expect(two.reason, LibertyUnmodelledReason.bank);
+      expect(two.detail, 'storage');
     });
 
     test('every other cell is written, in Liberty order', () {
@@ -426,6 +469,41 @@ endmodule
       expect(cells.uses.keys.toSet(), <String>{'NOFUNC', 'INV', 'DECAP'});
       final problems = set.check(cells);
       expect(problems.map((p) => p.label), <String>['NOFUNC no_function']);
+    });
+
+    test('a Liberty cell connected by position is named: its port order '
+        "need not be the PDK model's", () {
+      // NAND2's generated ports are A, B, Y; a PDK model may list Y first.
+      final cells = GlsNetlistCells.parse('''
+module top (a, b, y);
+  input a, b; output y;
+  NAND2 u0 (y, a, b);
+  INV u1 (.A(a), .Y(n));
+endmodule
+''');
+      expect(set.check(cells), <LibertyUnmodelledCell>[
+        const LibertyUnmodelledCell(
+          'NAND2',
+          LibertyUnmodelledReason.positional,
+          detail: 'positional',
+        ),
+      ]);
+    });
+
+    test('a written cell with one port and no supply binds by position', () {
+      final one = LibertyCellModels.generate(
+        LibertyParser.parseString('''
+library (one_port) {
+  cell (TIEHI) {
+    pin (HI) { direction : output ; function : "1" ; }
+  }
+}
+''', path: 'one.lib'),
+      );
+      final cells = GlsNetlistCells.parse(
+        'module top (y); output y; TIEHI t0 (y); endmodule\n',
+      );
+      expect(one.check(cells), isEmpty);
     });
 
     test('modules the netlist defines are design modules, never cells', () {

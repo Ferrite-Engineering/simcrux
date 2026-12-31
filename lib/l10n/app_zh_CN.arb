@@ -4036,6 +4036,7 @@
   "glsReasonLibertyUnreadable": "无法读取该运行的 Liberty 文件，因此无法生成单元模型。",
   "glsReasonCellsUnmodelled": "网表使用了由 Liberty 生成的模型无法仿真的单元，因此未运行任何内容。",
   "glsNoteUnmodelledCells": "没有模型的单元：{cells}。",
+  "glsNoteUnmodelledCellsMore": "{more, plural, =1{没有模型的单元：{cells}，另有 1 个。} other{没有模型的单元：{cells}，另有 {more} 个。}}",
   "glsNoteModelsLiberty": "单元模型：由 {liberty} 生成。",
   "glsGeneratedModelsBanner": "使用由 Liberty 生成的模型进行的门级仿真尚未在 {pdk} 上测量；请将此结果视为未测量。",
   "glsReasonNetlistMissing": "该运行中没有所需类型的网表。",

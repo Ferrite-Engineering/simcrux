@@ -84,6 +84,9 @@ class GlsOptions {
       : GlsPlanner.delaysAnnotated;
 }
 
+/// How many unmodelled cells a result names before it counts the rest.
+const int kGlsUnmodelledNamed = 10;
+
 /// The plan for one gate-level test: the derived specs, the generated files,
 /// and where its two port dumps go, or the reason it cannot run.
 @immutable
@@ -101,7 +104,8 @@ class GlsPlan {
   }) : rtlSpec = specs.rtl,
        gateSpec = specs.gate,
        skip = null,
-       skipDetail = null;
+       skipDetail = null,
+       skipMore = 0;
 
   /// Creates a plan that does not run.
   const GlsPlan.skipped({
@@ -109,6 +113,7 @@ class GlsPlan {
     required this.gateId,
     required GlsNotRunReason reason,
     this.skipDetail,
+    this.skipMore = 0,
   }) : skip = reason,
        rtlSpec = null,
        gateSpec = null,
@@ -135,6 +140,16 @@ class GlsPlan {
 
   /// A short, fixed qualifier for [skip], never a path.
   final String? skipDetail;
+
+  /// For [GlsNotRunReason.cellsUnmodelled]: how many more cells than the ten
+  /// [skipDetail] names the models cannot simulate; 0 when it names them all.
+  final int skipMore;
+
+  /// [skipDetail] as the failure message and the CLI say it: the remainder
+  /// counted in English after the names.
+  String? get skipDetailText => skipDetail == null || skipMore == 0
+      ? skipDetail
+      : '$skipDetail, and $skipMore more';
 
   /// The DUT's instance in the testbench (`tb.uut`).
   final String? scope;
@@ -340,7 +355,11 @@ abstract final class GlsPlanner {
         return _allSkipped(info, selected, GlsNotRunReason.netlistMissing);
       }
       if (made.unmodelled!.isNotEmpty) {
-        final detail = formatUnmodelledCells(made.unmodelled!);
+        final cells = made.unmodelled!;
+        final detail = formatUnmodelledCells(cells);
+        final more = cells.length > kGlsUnmodelledNamed
+            ? cells.length - kGlsUnmodelledNamed
+            : 0;
         return GlsPlanSet(
           plans: <GlsPlan>[
             for (final s in selected)
@@ -349,6 +368,7 @@ abstract final class GlsPlanner {
                 gateId: gateIdFor(s),
                 reason: GlsNotRunReason.cellsUnmodelled,
                 skipDetail: detail,
+                skipMore: more,
               ),
           ],
           info: info,
@@ -391,13 +411,11 @@ abstract final class GlsPlanner {
     return GlsPlanSet(plans: plans, info: info);
   }
 
-  /// [cells] as the result names them: `<cell> <reason>` for up to ten, then
-  /// `and <n> more`.
-  static String formatUnmodelledCells(List<LibertyUnmodelledCell> cells) {
-    final shown = cells.take(10).map((c) => c.label).join(', ');
-    final rest = cells.length - 10;
-    return rest > 0 ? '$shown, and $rest more' : shown;
-  }
+  /// [cells] as the result names them: `<cell> <reason>` for the first
+  /// [kGlsUnmodelledNamed], cell names and tokens only; the remainder is
+  /// counted apart ([GlsPlan.skipMore]).
+  static String formatUnmodelledCells(List<LibertyUnmodelledCell> cells) =>
+      cells.take(kGlsUnmodelledNamed).map((c) => c.label).join(', ');
 
   /// Generates the models from [liberty] into [out] and checks the netlist's
   /// cell types against them, on [background]. Static, so the closure handed
@@ -934,7 +952,12 @@ class GlsScheduler implements JobScheduler {
       controller.add(
         TestFinished(
           runId: runId,
-          result: _notRun(plan, runId, plan.skip!, detail: plan.skipDetail),
+          result: _notRun(
+            plan,
+            runId,
+            plan.skip!,
+            detail: plan.skipDetailText,
+          ),
         ),
       );
       return;
@@ -1327,6 +1350,8 @@ class GlsScheduler implements JobScheduler {
         GlsMetricKeys.modelsLiberty: p.basename(models.liberty!),
       if (reason == GlsNotRunReason.cellsUnmodelled && plan.skipDetail != null)
         GlsMetricKeys.unmodelledCells: plan.skipDetail!,
+      if (reason == GlsNotRunReason.cellsUnmodelled && plan.skipMore > 0)
+        GlsMetricKeys.unmodelledMore: '${plan.skipMore}',
       // The version of the files actually simulated: the Liberty's for
       // generated models, the model files' otherwise.
       GlsMetricKeys.versionDiffers: options.models == GlsModelSource.liberty

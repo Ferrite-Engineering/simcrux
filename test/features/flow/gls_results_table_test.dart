@@ -372,12 +372,90 @@ void main() {
         final lines = glsNoteLines(en(), v).map((l) => l.text).toList();
         expect(lines[1], sentence(en()));
         expect(lines, isNot(contains(en().glsReasonModelsMissing)));
+        // No Liberty was recorded in the result, so no line names one.
+        expect(
+          lines.where((l) => l.startsWith('Cell models: generated from')),
+          isEmpty,
+        );
         expect(
           GlsLabels.spoken(en(), v, 'alu'),
           contains(sentence(en())),
         );
       });
     }
+
+    test('generated models name the Liberty they came from', () {
+      final lines = glsNoteLines(
+        en(),
+        view(
+          _metrics(
+            'equal',
+            real: 0,
+            x: 0,
+            extra: {
+              GlsMetricKeys.models: 'liberty',
+              GlsMetricKeys.modelsLiberty: 'cells.lib',
+            },
+          ),
+        ),
+      ).map((l) => l.text);
+      expect(lines, contains(en().glsNoteModelsLiberty('cells.lib')));
+    });
+
+    test("unmodelled cells past ten are counted in the reader's language, "
+        'never in English words inside the list', () {
+      GlsResultView unmodelled(String more) => view(
+        _metrics(
+          'not_run',
+          reason: 'cells_unmodelled',
+          extra: {
+            GlsMetricKeys.models: 'liberty',
+            GlsMetricKeys.modelsLiberty: 'cells.lib',
+            GlsMetricKeys.unmodelledCells: 'A no_function, B bank',
+            GlsMetricKeys.unmodelledMore: more,
+          },
+        ),
+      );
+      for (final locale in const <Locale>[
+        Locale('en'),
+        Locale('ja'),
+        Locale('ko'),
+        Locale('zh'),
+        Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+      ]) {
+        final l10n = lookupL10N(locale);
+        final lines = glsNoteLines(
+          l10n,
+          unmodelled('3'),
+        ).map((l) => l.text).toList();
+        expect(
+          lines,
+          contains(l10n.glsNoteUnmodelledCellsMore('A no_function, B bank', 3)),
+          reason: '$locale',
+        );
+        if (locale.languageCode != 'en') {
+          expect(
+            lines.where((l) => l.contains(' more')),
+            isEmpty,
+            reason: '$locale',
+          );
+        }
+      }
+      expect(
+        en().glsNoteUnmodelledCellsMore('A no_function, B bank', 3),
+        'Cells without a model: A no_function, B bank, and 3 more.',
+      );
+      expect(
+        en().glsNoteUnmodelledCellsMore('A no_function', 1),
+        'Cells without a model: A no_function, and 1 more.',
+      );
+      // Ten or fewer: the plain sentence.
+      final plain = glsNoteLines(en(), unmodelled('0')).map((l) => l.text);
+      expect(
+        plain,
+        contains(en().glsNoteUnmodelledCells('A no_function, B bank')),
+      );
+    });
 
     test('models_missing without a closed detail (a file not found) keeps '
         'the PDK-root sentence', () {

@@ -54,6 +54,8 @@ void main() {
         'EDGE_ST': 'statetable_edge',
         'NOFUNC': 'no_function',
         'BANK': 'bank',
+        'DFF_MS': 'master_slave',
+        'DFF2': 'bank',
       },
     );
     expect(File(file).readAsStringSync(), contains('module NAND2 ('));
@@ -73,7 +75,7 @@ void main() {
     expect(r.code, 1);
     final text = File(file).readAsStringSync();
     expect(text, contains('module FILL1 (\n`ifdef PWR\n  VPWR, VGND\n'));
-    expect(r.out.last, contains('12 cells, 4 not modeled'));
+    expect(r.out.last, contains('12 cells, 6 not modeled'));
   });
 
   test('a library whose every cell is modelled exits 0', () async {

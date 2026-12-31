@@ -111,6 +111,15 @@ void main() {
   // coverage rule: no cell of these libraries is unmodellable.
   for (final lib in _libraries) {
     final found = lib.find();
+    // The measured status of the generated models rests on these oracles, so
+    // where the live tests are required a PDK that is not found fails rather
+    // than skips them.
+    if (found == null && _required) {
+      test(
+        'the ${lib.name} PDK is installed',
+        () => fail('no ${lib.name} PDK found'),
+      );
+    }
     group('${lib.name}: generated models against the PDK models', () {
       late Directory tmp;
       late LibertyCellModelSet set;

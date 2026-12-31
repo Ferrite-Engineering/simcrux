@@ -43,6 +43,7 @@ class GlsResultView {
     this.models = 'pdk',
     this.modelsLiberty,
     this.unmodelledCells,
+    this.unmodelledMore = 0,
   });
 
   /// Where the cell models came from: `pdk` or `liberty`.
@@ -52,8 +53,20 @@ class GlsResultView {
   final String? modelsLiberty;
 
   /// The cells generated models could not simulate, as the result names
-  /// them (`<cell> <reason>, ...`), when the test did not run for that.
+  /// them (`<cell> <reason>, ...`, the first ten), when the test did not run
+  /// for that. Cell names and tokens only.
   final String? unmodelledCells;
+
+  /// How many more such cells there are than [unmodelledCells] names; 0 when
+  /// it names them all.
+  final int unmodelledMore;
+
+  /// [unmodelledCells] as the command line says it, the remainder counted in
+  /// English.
+  String? get unmodelledCellsText =>
+      unmodelledCells == null || unmodelledMore == 0
+      ? unmodelledCells
+      : '$unmodelledCells, and $unmodelledMore more';
 
   /// Whether the cell models were generated from the Liberty.
   bool get generatedModels => models == 'liberty';
@@ -92,6 +105,7 @@ class GlsResultView {
       models: m[GlsMetricKeys.models] ?? 'pdk',
       modelsLiberty: m[GlsMetricKeys.modelsLiberty],
       unmodelledCells: m[GlsMetricKeys.unmodelledCells],
+      unmodelledMore: int.tryParse(m[GlsMetricKeys.unmodelledMore] ?? '') ?? 0,
     );
   }
 

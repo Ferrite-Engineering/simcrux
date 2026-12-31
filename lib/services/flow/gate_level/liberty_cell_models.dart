@@ -34,6 +34,16 @@ enum LibertyUnmodelledReason {
   /// A bus or bundle pin: standard cells have none, and none is modelled.
   busPin('bus_pin'),
 
+  /// An `ff` or `latch` with a master-slave attribute (`clocked_on_also`,
+  /// `enable_also` or `data_in_also`): a second clock or enable the
+  /// single-edge model would drop.
+  masterSlave('master_slave'),
+
+  /// A Liberty cell the netlist connects by position: the generated module's
+  /// port order (signal pins in Liberty order) need not be the one the
+  /// netlist was written against.
+  positional('positional'),
+
   /// A cell the netlist instantiates that the Liberty does not declare and
   /// the run's physical-cell lists do not name, or such a physical cell
   /// connected by position or on a port outside the library's common supply
@@ -96,7 +106,12 @@ class LibertyCellModelSet {
     required this.unmodelled,
     required this.commonSupply,
     required this.physicalStubs,
+    required this.portCounts,
   });
+
+  /// Each written Liberty cell's module ports with the power define on: its
+  /// signal pins and its `pg_pin`s.
+  final Map<String, int> portCounts;
 
   /// The Verilog: one module per modelled cell, in Liberty order, then the
   /// physical-only stubs the run named that the Liberty lacks.
@@ -122,9 +137,10 @@ class LibertyCellModelSet {
   final List<String> physicalStubs;
 
   /// The cell types [cells] instantiates that these models cannot simulate,
-  /// sorted by name: an unmodellable Liberty cell, a type neither the
-  /// Liberty nor the run's physical lists name, and a physical stub
-  /// connected by position or on a port outside [commonSupply].
+  /// sorted by name: an unmodellable Liberty cell, a written Liberty cell of
+  /// more than one port connected by position, a type neither the Liberty
+  /// nor the run's physical lists name, and a physical stub connected by
+  /// position or on a port outside [commonSupply].
   List<LibertyUnmodelledCell> check(GlsNetlistCells cells) {
     final unmodelledByName = <String, LibertyUnmodelledCell>{
       for (final u in unmodelled) u.name: u,
@@ -141,7 +157,18 @@ class LibertyCellModelSet {
         out.add(known);
         continue;
       }
-      if (written.contains(name)) continue;
+      if (written.contains(name)) {
+        if (use.positional && (portCounts[name] ?? 0) > 1) {
+          out.add(
+            LibertyUnmodelledCell(
+              name,
+              LibertyUnmodelledReason.positional,
+              detail: 'positional',
+            ),
+          );
+        }
+        continue;
+      }
       if (stubs.contains(name)) {
         if (use.positional) {
           out.add(
@@ -216,6 +243,7 @@ abstract final class LibertyCellModels {
       ..writeln();
     final modelled = <String>[];
     final unmodelled = <LibertyUnmodelledCell>[];
+    final portCounts = <String, int>{};
     final declared = <String>{};
     for (final cell in library.cells) {
       if (!declared.add(cell.name)) continue;
@@ -227,6 +255,11 @@ abstract final class LibertyCellModels {
           ..write(result.text)
           ..writeln();
         modelled.add(cell.name);
+        portCounts[cell.name] =
+            cell.pins
+                .where((pin) => pin.direction != LibertyPinDirection.internal)
+                .length +
+            cell.pgPinDetails.length;
       }
     }
     final stubs = <String>[];
@@ -245,6 +278,7 @@ abstract final class LibertyCellModels {
       unmodelled: unmodelled,
       commonSupply: supply,
       physicalStubs: stubs,
+      portCounts: portCounts,
     );
   }
 
@@ -321,6 +355,13 @@ const Set<String> _keywords = <String>{
   'trior', 'trireg', 'unsigned', 'use', 'vectored', 'wait', 'wand', 'weak0',
   'weak1', 'while', 'wire', 'wor', 'xnor', 'xor', 'logic', 'bit',
 };
+
+/// The `ff` and `latch` attributes of a master-slave cell.
+const List<String> _masterSlaveKeys = <String>[
+  'clocked_on_also',
+  'enable_also',
+  'data_in_also',
+];
 
 /// Thrown inside [_CellWriter] when the cell cannot be modelled.
 final class _Unmodellable implements Exception {
@@ -442,8 +483,10 @@ final class _CellWriter {
       for (final g in cell.groups)
         if (g.name == 'statetable') g,
     ];
-    if (cell.hasOtherStorage && cell.storage != null && tables.isEmpty) {
-      // A second ff or latch group: the reader keeps only the first.
+    // Two or more ff or latch groups: the reader then keeps none of them
+    // (`storage` is null and `hasOtherStorage` set), and a state table or a
+    // bank, which also set it, is decided above or below.
+    if (cell.hasOtherStorage && cell.storage == null && tables.isEmpty) {
       throw const _Unmodellable(LibertyUnmodelledReason.bank, 'storage');
     }
     final signals = <LibertyPin>[];
@@ -470,6 +513,13 @@ final class _CellWriter {
     final body = StringBuffer();
     final storage = cell.storage;
     if (storage != null) {
+      // The model reads only the single-edge keys; a master-slave cell's
+      // second clock or enable would be dropped without a word.
+      for (final key in _masterSlaveKeys) {
+        if (storage.attributeLines.containsKey(key)) {
+          throw _Unmodellable(LibertyUnmodelledReason.masterSlave, key);
+        }
+      }
       for (final name in storage.stateNames) {
         _refs[name] = _id(name);
       }

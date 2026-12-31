@@ -29,6 +29,12 @@ hold.
 | `EDGE_ST` | `statetable_edge` | Its table has `R` and `~R` entries |
 | `NOFUNC` | `no_function` | Output `Y` has neither `function` nor `state_function` |
 | `BANK` | `bank` | An `ff_bank` group |
+| `DFF_MS` | `master_slave` | Its `ff` has `clocked_on_also`: a master-slave flip-flop clocked on two edges, which a single-edge model would get wrong |
+| `DFF2` | `bank` | Two `ff` groups in one cell |
+
+`DFF_MS` and `DFF2` were added at review on 2026-12-31, derived by hand from
+the Liberty Reference Manual's `ff` group (`clocked_on_also` names the slave
+clock of a master-slave flip-flop) before the generator's check was written.
 
 Every other cell is written: `INV`, `NAND2`, `XOR2`, `TBUF`, `DFF`, `DFFN`,
 `DFFRS`, `LATCH`, `ICG`, `DECAP`, `ANTENNA`, `ISO`.

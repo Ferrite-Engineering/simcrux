@@ -4036,6 +4036,7 @@
   "glsReasonLibertyUnreadable": "実行の Liberty ファイルを読み込めなかったため、セルモデルを生成できませんでした。",
   "glsReasonCellsUnmodelled": "Liberty から生成したモデルではシミュレーションできないセルをネットリストが使っているため、何も実行しませんでした。",
   "glsNoteUnmodelledCells": "モデルのないセル: {cells}。",
+  "glsNoteUnmodelledCellsMore": "{more, plural, =1{モデルのないセル: {cells}、ほか 1 件。} other{モデルのないセル: {cells}、ほか {more} 件。}}",
   "glsNoteModelsLiberty": "セルモデル: {liberty} から生成。",
   "glsGeneratedModelsBanner": "Liberty から生成したモデルによるゲートレベルシミュレーションは、{pdk} ではまだ測定されていません。この結果は未測定として読んでください。",
   "glsReasonNetlistMissing": "この実行には、指定された種類のネットリストがありません。",
