@@ -40,7 +40,6 @@ import 'package:simcrux/core/cli/flow_cli.dart';
 import 'package:simcrux/core/cli/simcrux_cli.dart';
 import 'package:simcrux/core/eula/simcrux_eula_storage.dart';
 import 'package:simcrux/core/issue_reporter/simcrux_issue_reporter_strings.dart';
-import 'package:simcrux/core/platform/bring_window_forward.dart';
 import 'package:simcrux/core/platform/incoming_file_service.dart';
 import 'package:simcrux/core/platform/linux_desktop_identity.dart';
 import 'package:simcrux/core/platform/single_instance_handoff.dart';
