@@ -128,9 +128,11 @@ simulators; these are plain Verilog that Icarus reads as it is.
   the Liberty does not describe become empty modules with the library's supply
   pins.
 - **Nothing is guessed.** A cell that cannot be modeled (an output with no
-  function, an edge-sensitive state table, a cell bank) or a cell neither the
-  Liberty nor the run names stops the run before anything is simulated: every
-  test is **Did not run**, and the row lists the cells with a reason for each.
+  function, an edge-sensitive state table, a cell bank, a master-slave
+  flip-flop), a cell the netlist connects by position rather than by port
+  name, or a cell neither the Liberty nor the run names stops the run before
+  anything is simulated: every test is **Did not run**, and the row lists the
+  cells with a reason for each, the first ten by name and the rest as a count.
   SimCrux never simulates an empty module in place of a cell's logic.
 - **No delays.** Generated models have no timing arcs, so they cannot be used
   with the [delay-annotated simulation](#sdf).
