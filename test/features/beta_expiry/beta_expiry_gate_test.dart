@@ -11,6 +11,8 @@ import 'package:simcrux/features/beta_expiry/widgets/beta_expiry_gate.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/lifecycle/app_exit_provider.dart';
 
+import '../../support/crux_control_finders.dart';
+
 const _locales = [
   Locale('en'),
   Locale('zh', 'CN'),
@@ -164,7 +166,7 @@ void main() {
       final l10n = L10N.of(tester.element(find.text('content')));
       expect(find.byType(CruxBetaExpiredOverlay), findsOneWidget);
       expect(find.text(l10n.betaExpiryExpiredTitle), findsOneWidget);
-      expect(find.text(l10n.betaExpiryExpiredAction), findsOneWidget);
+      expect(findCruxButton(l10n.betaExpiryExpiredAction), findsOneWidget);
       expect(find.text(l10n.betaExpiryExpiredQuit), findsOneWidget);
     });
 
@@ -204,7 +206,7 @@ void main() {
       await tester.pump();
 
       final l10n = L10N.of(tester.element(find.text('content')));
-      await tester.tap(find.text(l10n.betaExpiryExpiredAction));
+      await tester.tap(findCruxButton(l10n.betaExpiryExpiredAction));
       await tester.pump();
 
       expect(launched, [Uri.parse(kSimcruxDownloadPageUrl)]);
@@ -272,7 +274,10 @@ void main() {
         l10n.betaExpiryExpiredQuit,
       ]) {
         final size = tester.getSize(
-          find.ancestor(of: find.text(label), matching: find.byType(SizedBox)),
+          find.ancestor(
+            of: findCruxButton(label),
+            matching: find.byType(SizedBox),
+          ),
         );
         expect(
           size.height,

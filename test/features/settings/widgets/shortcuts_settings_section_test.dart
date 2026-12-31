@@ -15,6 +15,8 @@ import 'package:simcrux/core/shortcuts/simcrux_action.dart';
 import 'package:simcrux/features/settings/widgets/shortcuts_settings_section.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 
+import '../../../support/crux_control_finders.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -54,9 +56,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(KeyBindingRow), findsWidgets);
-    expect(find.text('Import…'), findsOneWidget);
-    expect(find.text('Export…'), findsOneWidget);
-    expect(find.text('Reset all'), findsOneWidget);
+    expect(findCruxButton('Import…'), findsOneWidget);
+    expect(findCruxButton('Export…'), findsOneWidget);
+    expect(findCruxButton('Reset all'), findsOneWidget);
   });
 
   testWidgets('passes the localized keyboard hint to the editor', (
