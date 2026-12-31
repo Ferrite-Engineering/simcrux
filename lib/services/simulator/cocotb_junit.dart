@@ -46,6 +46,8 @@
 /// does in the table without the 2.1 preview flag.
 library;
 
+import 'package:simcrux/services/job_scheduler/failure_message.dart'
+    show kDerivedFailureMessageMaxChars;
 import 'package:xml/xml.dart';
 
 /// One `<testcase>` from `results.xml`.
@@ -109,6 +111,71 @@ class CocotbJunitReport {
   /// nor an error, so this is correct whether or not the 2.1 preview flag is
   /// set — no residual arithmetic to get wrong.
   bool get isClean => failures == 0 && errors == 0;
+
+  CocotbJunitCase? get _firstFailing =>
+      cases.where((c) => c.status == 'FAIL' || c.status == 'ERROR').firstOrNull;
+
+  /// What the first failing case says failed, as `<type>: <message>`
+  /// (`AssertionError: q is 2, expected 99`): the exception type of its
+  /// `<failure>` or `<error>` and the first line of its message, the line
+  /// Python itself prints last. The first failing case in file order when
+  /// several fail. Just the message when the case has no type, just the type
+  /// when it has no message, and null when it has neither (or nothing
+  /// failed). Bounded to [kDerivedFailureMessageMaxChars].
+  String? get failureSummary {
+    final failing = _firstFailing;
+    if (failing == null) return null;
+    final type = failing.type?.trim() ?? '';
+    final message = (failing.message ?? '')
+        .split('\n')
+        .map((l) => l.trim())
+        .firstWhere((l) => l.isNotEmpty, orElse: () => '');
+    final text = switch ((type.isEmpty, message.isEmpty)) {
+      (true, true) => null,
+      (false, true) => type,
+      (true, false) => message,
+      // A message that already opens with its type is not doubled.
+      _ => message.startsWith('$type:') ? message : '$type: $message',
+    };
+    if (text == null) return null;
+    if (text.length <= kDerivedFailureMessageMaxChars) return text;
+    return '${text.substring(0, kDerivedFailureMessageMaxChars - 1)}…';
+  }
+
+  /// The simulation time the first failing case ended at, as a CXP time with
+  /// a unit (`50ns`), or null when it cannot be stated.
+  ///
+  /// Cocotb writes each case's simulated *duration* and runs the cases one
+  /// after another in one simulation, so the time on the waveform is the sum
+  /// of the durations of the cases before it plus its own. A skipped case
+  /// adds nothing. When the failing case, or a case before it that ran, has no
+  /// time, the answer is null: an absent time beats an approximation.
+  String? get failureTime {
+    final failing = _firstFailing;
+    if (failing == null) return null;
+    var total = 0.0;
+    for (final c in cases) {
+      if (c.status != 'SKIP') {
+        final t = c.simTimeNs;
+        if (t == null || !t.isFinite || t < 0) return null;
+        total += t;
+      }
+      if (identical(c, failing)) break;
+    }
+    return '${_trim(total)}ns';
+  }
+}
+
+/// [value] without an exponent and without trailing zeros, which the CXP time
+/// grammar (digits, an optional fraction, a unit) cannot carry.
+String _trim(double value) {
+  var text = value.toStringAsFixed(6);
+  if (text.contains('.')) {
+    text = text
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+  return text;
 }
 
 /// Parses `results.xml`, or returns `null` when it is absent, empty, not XML,
