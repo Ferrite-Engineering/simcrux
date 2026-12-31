@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_settings/crux_settings.dart';
@@ -25,7 +26,6 @@ import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/settings/simcrux_settings_codec.dart';
 
 import '../../../support/answered_telemetry.dart';
-import '../../../support/crux_control_finders.dart';
 
 /// Test harness mirroring the two-phase container wiring from
 /// `bootstrap()` in `lib/app.dart`: a root container carrying the

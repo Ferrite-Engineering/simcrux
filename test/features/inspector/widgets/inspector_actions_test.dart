@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:crux_cxp/crux_cxp.dart';
 import 'package:crux_cxp_ui/crux_cxp_ui.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_io/crux_io.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
@@ -34,7 +35,6 @@ import 'package:simcrux/features/remote/services/debug_in_wavecrux_dispatcher.da
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 
 import '../../../support/answered_telemetry.dart';
-import '../../../support/crux_control_finders.dart';
 import '../../../support/cxp_fake_dispatcher.dart';
 import '../../../support/cxp_test_overrides.dart';
 

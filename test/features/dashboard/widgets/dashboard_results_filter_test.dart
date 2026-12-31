@@ -3,6 +3,7 @@
 
 import 'package:crux_async/crux_async.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +22,6 @@ import 'package:simcrux/features/dashboard/widgets/dashboard_results_table.dart'
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/result_store/in_memory_result_store.dart';
 import 'package:simcrux/services/result_store/result_store_provider.dart';
-import '../../../support/crux_control_finders.dart';
 
 // The results filter, driven through the real filter bar and results table:
 // a run is found by the seed its row shows, a filter that excludes every row

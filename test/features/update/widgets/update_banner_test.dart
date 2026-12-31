@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_updates/crux_updates.dart';
@@ -179,21 +181,11 @@ void main() {
       await tester.pump();
 
       final l10n = L10N.of(tester.element(find.text('content')));
-      final updateNow = tester.getSize(
-        find.ancestor(
-          of: find.text(l10n.updateNowAction),
-          matching: find.byType(TextButton),
-        ),
-      );
+      final updateNow = tester.getSize(findCruxButton(l10n.updateNowAction));
       expect(updateNow.height, greaterThanOrEqualTo(44.0));
       expect(updateNow.width, greaterThanOrEqualTo(44.0));
 
-      final dismiss = tester.getSize(
-        find.ancestor(
-          of: find.byIcon(Icons.close),
-          matching: find.byType(IconButton),
-        ),
-      );
+      final dismiss = tester.getSize(find.byType(CruxIconButton));
       expect(dismiss.height, greaterThanOrEqualTo(44.0));
       expect(dismiss.width, greaterThanOrEqualTo(44.0));
     });

@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:crux_app_info/crux_app_info.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_workspace/crux_workspace.dart' as crux;
@@ -16,7 +17,6 @@ import 'package:simcrux/features/workspace/providers/workspace_provider.dart';
 import 'package:simcrux/features/workspace/services/simcrux_workspace_codec.dart';
 import 'package:simcrux/features/workspace/widgets/empty_canvas_content.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
-import '../../../support/crux_control_finders.dart';
 
 /// Fixed build metadata for the version-line test, so the assertion does not
 /// track the real `pubspec.yaml` version.

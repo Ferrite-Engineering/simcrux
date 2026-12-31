@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
@@ -10,8 +12,6 @@ import 'package:simcrux/core/update/simcrux_update_config.dart';
 import 'package:simcrux/features/beta_expiry/widgets/beta_expiry_gate.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/lifecycle/app_exit_provider.dart';
-
-import '../../support/crux_control_finders.dart';
 
 const _locales = [
   Locale('en'),
@@ -244,20 +244,12 @@ void main() {
 
       final l10n = L10N.of(tester.element(find.text('content')));
       final download = tester.getSize(
-        find.ancestor(
-          of: find.text(l10n.betaExpiryBannerAction),
-          matching: find.byType(TextButton),
-        ),
+        findCruxButton(l10n.betaExpiryBannerAction),
       );
       expect(download.height, greaterThanOrEqualTo(44.0));
       expect(download.width, greaterThanOrEqualTo(44.0));
 
-      final dismiss = tester.getSize(
-        find.ancestor(
-          of: find.byIcon(Icons.close),
-          matching: find.byType(IconButton),
-        ),
-      );
+      final dismiss = tester.getSize(find.byType(CruxIconButton));
       expect(dismiss.height, greaterThanOrEqualTo(44.0));
       expect(dismiss.width, greaterThanOrEqualTo(44.0));
     });

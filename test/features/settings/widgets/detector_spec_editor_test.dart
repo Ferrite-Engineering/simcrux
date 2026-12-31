@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
@@ -10,7 +11,6 @@ import 'package:simcrux/domain/enums/golden_compare_profile.dart';
 import 'package:simcrux/domain/models/pass_fail_config_codec.dart';
 import 'package:simcrux/features/settings/widgets/detector_spec_editor.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
-import '../../../support/crux_control_finders.dart';
 
 /// Drives [DetectorSpecEditor] from the outside: the widget itself is
 /// stateless, so this harness owns the current [DetectorSpec] value,

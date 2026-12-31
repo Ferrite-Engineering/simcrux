@@ -3,6 +3,7 @@
 
 import 'package:crux_app_info/crux_app_info.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,8 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/core/app_info/about_providers.dart';
 import 'package:simcrux/features/about/simcrux_about_dialog.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
-
-import '../../support/crux_control_finders.dart';
 
 // ── Shared stub data ──────────────────────────────────────────────────────────
 

@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +12,6 @@ import 'package:simcrux/web/web_dashboard_screen.dart';
 import 'package:simcrux/web/web_results_document.dart';
 import 'package:simcrux/web/web_results_loader.dart';
 import 'package:simcrux/web/web_results_provider.dart';
-import '../support/crux_control_finders.dart';
 
 /// In-memory loader returning a fixed document.
 class _StaticWebResultsLoader extends WebResultsLoader {

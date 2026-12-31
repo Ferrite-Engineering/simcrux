@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_keybindings/crux_keybindings.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
@@ -14,8 +15,6 @@ import 'package:simcrux/core/shortcuts/shortcut_bindings_provider.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action.dart';
 import 'package:simcrux/features/settings/widgets/shortcuts_settings_section.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
-
-import '../../../support/crux_control_finders.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

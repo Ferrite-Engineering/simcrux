@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:file_picker/file_picker.dart';
@@ -17,7 +18,6 @@ import 'package:simcrux/features/diagnostics/widgets/trend_store_recovery_card.d
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/trend_store/trend_store_corruption_provider.dart';
 import 'package:simcrux/services/trend_store/trend_store_provider.dart';
-import '../../../support/crux_control_finders.dart';
 
 /// The card is the ONLY place a quarantine becomes visible. `renameAside`
 /// opens a fresh, empty database over the damaged one, so without this surface
@@ -161,7 +161,7 @@ void main() {
     expect(find.text(l10n.diagnosticsTrendRecoveryTitle), findsNothing);
   });
 
-  testWidgets('shows a busy indicator beside the button while rebuilding', (
+  testWidgets('shows the button busy while rebuilding', (
     tester,
   ) async {
     final previousPicker = FilePickerPlatform.instance;
@@ -184,14 +184,24 @@ void main() {
     await tester.pump();
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    final button = tester.widget<CruxButton>(
+      findCruxButton(l10n.diagnosticsTrendRecoveryRebuildAction),
+    );
     expect(
-      tester
-          .widget<CruxButton>(
-            findCruxButton(l10n.diagnosticsTrendRecoveryRebuilding),
-          )
-          .onPressed,
-      isNull,
-      reason: 'the button is disabled while the rebuild runs',
+      button.busy,
+      isTrue,
+      reason:
+          "the spinner is the button's own busy state, which also "
+          'ignores presses while the rebuild runs',
+    );
+    expect(button.busyLabel, l10n.diagnosticsTrendRecoveryRebuilding);
+    expect(
+      find.descendant(
+        of: findCruxButton(l10n.diagnosticsTrendRecoveryRebuildAction),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+      reason: 'the spinner is inside the button, not beside it',
     );
   });
 
