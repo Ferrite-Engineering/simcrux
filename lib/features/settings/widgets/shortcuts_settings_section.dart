@@ -191,7 +191,7 @@ class _PresetSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = L10N.of(context);
-    return ListTile(
+    return CruxListRow(
       title: Text(l10n.settingsShortcutsPresetLabel),
       subtitle: Text(l10n.settingsShortcutsPresetDescription),
       // `active == null` ("Custom") has no item; it is surfaced via the

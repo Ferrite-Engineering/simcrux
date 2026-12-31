@@ -194,6 +194,11 @@ void main() {
       );
       await tester.pump();
 
+      // The path fields are the touch-sized control under a plain Material
+      // theme, so the switch row sits below the 600 px test window.
+      await tester.ensureVisible(
+        find.byKey(const Key('settings.allowProjectDefinedTooling')),
+      );
       await tester.tap(
         find.byKey(const Key('settings.allowProjectDefinedTooling')),
       );

@@ -16,6 +16,7 @@ import 'package:simcrux/features/workspace/providers/workspace_provider.dart';
 import 'package:simcrux/features/workspace/services/simcrux_workspace_codec.dart';
 import 'package:simcrux/features/workspace/widgets/empty_canvas_content.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
+import '../../../support/crux_control_finders.dart';
 
 /// Fixed build metadata for the version-line test, so the assertion does not
 /// track the real `pubspec.yaml` version.
@@ -311,7 +312,7 @@ void main() {
         locale: const Locale('en'),
         workspaceService: workspaceService,
       );
-      expect(find.text('Open Config…'), findsOneWidget);
+      expect(findCruxButton('Open Config…'), findsOneWidget);
       // No menu, palette or save path backs a session or a workspace, so the
       // launch surface offers neither.
       expect(find.text('Open Session…'), findsNothing);

@@ -463,10 +463,10 @@ void main() {
       walk.stops.map((s) => s.line),
       containsAllInOrder(<String>[
         'uart button expanded',
-        'tx_basic, Pass button',
+        '[uart button] tx_basic, Pass button',
         'rx_parity, Fail button',
         'spi button expanded',
-        'loopback, Pass button',
+        '[spi button] loopback, Pass button',
         'cs_glitch, not run button',
       ]),
     );

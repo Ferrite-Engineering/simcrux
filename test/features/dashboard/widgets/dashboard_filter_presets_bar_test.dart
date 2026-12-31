@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import 'package:simcrux/features/dashboard/providers/dashboard_providers.dart';
 import 'package:simcrux/features/dashboard/providers/filter_presets_provider.dart';
 import 'package:simcrux/features/dashboard/widgets/dashboard_filter_presets_bar.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
+import '../../../support/crux_control_finders.dart';
 
 Widget _wrap(Widget child, {Locale locale = const Locale('en')}) {
   return ProviderScope(
@@ -43,11 +45,11 @@ void main() {
       expect(tester.takeException(), isNull);
       final presets = _containerOf(tester).read(filterPresetsProvider);
       expect(presets, isNotEmpty);
-      expect(find.byType(ChoiceChip), findsNWidgets(presets.length));
-      expect(find.widgetWithText(ChoiceChip, 'Failures'), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, 'Passing'), findsOneWidget);
-      for (final chip in tester.widgetList<ChoiceChip>(
-        find.byType(ChoiceChip),
+      expect(find.byType(CruxChip), findsNWidgets(presets.length));
+      expect(findCruxChip('Failures'), findsOneWidget);
+      expect(findCruxChip('Passing'), findsOneWidget);
+      for (final chip in tester.widgetList<CruxChip>(
+        find.byType(CruxChip),
       )) {
         expect(chip.selected, isFalse);
       }
@@ -61,11 +63,11 @@ void main() {
       final container = _containerOf(tester);
       final preset = container.read(filterPresetsProvider).first;
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Failures'));
+      await tester.tap(findCruxChip('Failures'));
       await tester.pumpAndSettle();
       expect(container.read(dashboardFilterProvider), preset.filter);
-      final chip = tester.widget<ChoiceChip>(
-        find.widgetWithText(ChoiceChip, 'Failures'),
+      final chip = tester.widget<CruxChip>(
+        findCruxChip('Failures'),
       );
       expect(chip.selected, isTrue);
     });
@@ -85,8 +87,8 @@ void main() {
       container.read(filterPresetsProvider.notifier).replaceAll([custom]);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.byType(ChoiceChip), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, 'Slow fails'), findsOneWidget);
+      expect(find.byType(CruxChip), findsOneWidget);
+      expect(findCruxChip('Slow fails'), findsOneWidget);
     });
 
     testWidgets('built-in presets are labelled in the active language', (
@@ -104,12 +106,12 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-          find.widgetWithText(ChoiceChip, expected[0]),
+          findCruxChip(expected[0]),
           findsOneWidget,
           reason: '$locale',
         );
         expect(
-          find.widgetWithText(ChoiceChip, expected[1]),
+          findCruxChip(expected[1]),
           findsOneWidget,
           reason: '$locale',
         );

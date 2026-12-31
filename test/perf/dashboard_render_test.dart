@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,7 +80,7 @@ void main() {
 
     // Each row renders exactly one Checkbox. A virtualized list builds only
     // the viewport's rows (+ a small cache window) — never all 10k.
-    final realizedRows = tester.widgetList(find.byType(Checkbox)).length;
+    final realizedRows = tester.widgetList(find.byType(CruxCheckbox)).length;
     expect(realizedRows, greaterThan(0));
     expect(
       realizedRows,

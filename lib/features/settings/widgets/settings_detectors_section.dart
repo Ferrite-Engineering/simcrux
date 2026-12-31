@@ -62,9 +62,10 @@ class SettingsDetectorsSection extends ConsumerWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            FilledButton.icon(
-              icon: const Icon(Icons.add),
-              label: Text(l10n.settingsDetectorsAddButton),
+            CruxButton(
+              variant: CruxButtonVariant.primary,
+              icon: Icons.add,
+              label: l10n.settingsDetectorsAddButton,
               onPressed: () => _openEditor(context, ref),
             ),
             const SizedBox(width: 8),
@@ -137,22 +138,19 @@ class _DetectorRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = L10N.of(context);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(name, style: Theme.of(context).textTheme.titleSmall),
-      subtitle: Text(
-        _summarize(spec, l10n),
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
+    return CruxListRow(
+      padding: EdgeInsets.zero,
+      title: Text(name),
+      subtitle: Text(_summarize(spec, l10n)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
+          CruxIconButton(
             icon: const Icon(Icons.edit_outlined),
             onPressed: onEdit,
             tooltip: l10n.settingsDetectorEditDialogTitle,
           ),
-          IconButton(
+          CruxIconButton(
             icon: const Icon(Icons.delete_outline),
             onPressed: onDelete,
             tooltip: l10n.settingsDetectorDelete,

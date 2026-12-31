@@ -119,10 +119,10 @@ class _FlowToolchainCheckState extends ConsumerState<FlowToolchainCheck> {
         children: [
           Row(
             children: [
-              OutlinedButton(
+              CruxButton(
                 key: const ValueKey('flowToolsCheck'),
                 onPressed: _running ? null : () => unawaited(_check()),
-                child: Text(l10n.settingsFlowToolsCheck),
+                label: l10n.settingsFlowToolsCheck,
               ),
               if (_running) ...[
                 const SizedBox(width: 12),
@@ -351,10 +351,10 @@ class _FlowTextRowState extends State<_FlowTextRow> {
   Widget build(BuildContext context) {
     return CruxFormRow(
       label: widget.label,
-      child: TextField(
+      child: CruxTextField(
         key: widget.fieldKey,
         controller: _controller,
-        decoration: InputDecoration(isDense: true, hintText: widget.hint),
+        placeholder: widget.hint,
         onSubmitted: (value) => widget.onSubmit(value.trim()),
       ),
     );

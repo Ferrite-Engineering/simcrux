@@ -18,7 +18,7 @@ import 'package:simcrux/features/inspector/dialogs/log_viewer_dialog.dart';
 import 'package:simcrux/features/inspector/providers/selected_test_provider.dart';
 import 'package:simcrux/features/inspector/services/editor_launcher_provider.dart';
 import 'package:simcrux/features/inspector/widgets/flow_handoff_buttons.dart';
-import 'package:simcrux/features/inspector/widgets/inspector_action_label.dart';
+import 'package:simcrux/features/inspector/widgets/inspector_action_button.dart';
 import 'package:simcrux/features/remote/providers/notify_selection_emitter.dart';
 import 'package:simcrux/features/remote/services/cross_probe_selection.dart';
 import 'package:simcrux/features/remote/services/cross_probe_to_product.dart';
@@ -70,34 +70,34 @@ class InspectorActions extends ConsumerWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        OutlinedButton.icon(
+        InspectorActionButton(
           onPressed: () => LogViewerDialog.show(context, selection),
-          icon: const Icon(Icons.article_outlined),
-          label: InspectorActionLabel(l10n.inspectorActionOpenFullLog),
+          icon: Icons.article_outlined,
+          label: l10n.inspectorActionOpenFullLog,
         ),
-        OutlinedButton.icon(
+        InspectorActionButton(
           onPressed: () => _rerun(ref, context, forceWaveform: false),
-          icon: const Icon(Icons.refresh),
-          label: InspectorActionLabel(l10n.inspectorActionRerun),
+          icon: Icons.refresh,
+          label: l10n.inspectorActionRerun,
         ),
-        OutlinedButton.icon(
+        InspectorActionButton(
           onPressed: () => _rerun(ref, context, forceWaveform: true),
-          icon: const Icon(Icons.replay_circle_filled_outlined),
-          label: InspectorActionLabel(l10n.inspectorActionRerunWithWaveform),
+          icon: Icons.replay_circle_filled_outlined,
+          label: l10n.inspectorActionRerunWithWaveform,
         ),
-        OutlinedButton.icon(
+        InspectorActionButton(
           onPressed: selection.spec == null
               ? null
               : () => _openSource(ref, context),
-          icon: const Icon(Icons.code),
-          label: InspectorActionLabel(l10n.inspectorActionOpenSource),
+          icon: Icons.code,
+          label: l10n.inspectorActionOpenSource,
         ),
         Tooltip(
           message: l10n.inspectorActionDebugInWavecruxTooltip,
-          child: OutlinedButton.icon(
+          child: InspectorActionButton(
             onPressed: () => _debugInWaveCrux(ref, context),
-            icon: const Icon(Icons.show_chart),
-            label: InspectorActionLabel(l10n.inspectorActionDebugInWavecrux),
+            icon: Icons.show_chart,
+            label: l10n.inspectorActionDebugInWavecrux,
           ),
         ),
         // One hand-off per failing EQY partition, each with its own trace
@@ -105,13 +105,13 @@ class InspectorActions extends ConsumerWidget {
         for (final partition in failingEqyPartitions(
           selection.result.metrics,
         ).take(kInspectorMaxPartitionHandoffs))
-          OutlinedButton.icon(
+          InspectorActionButton(
             key: ValueKey<String>('debugPartition:${partition.name}'),
             onPressed: () =>
                 _debugInWaveCrux(ref, context, partition: partition),
-            icon: const Icon(Icons.show_chart),
-            label: InspectorActionLabel(
-              l10n.inspectorActionDebugPartitionInWavecrux(partition.name),
+            icon: Icons.show_chart,
+            label: l10n.inspectorActionDebugPartitionInWavecrux(
+              partition.name,
             ),
           ),
         // A failing property's signal to NetCrux, with its fan-in: the first
@@ -121,7 +121,7 @@ class InspectorActions extends ConsumerWidget {
           Tooltip(
             message: l10n.inspectorActionShowInNetcruxTooltip,
             child: Builder(
-              builder: (buttonContext) => OutlinedButton.icon(
+              builder: (buttonContext) => InspectorActionButton(
                 key: const ValueKey('inspectorShowInNetcrux'),
                 onPressed: () => unawaited(
                   crossProbeToProduct(
@@ -138,8 +138,8 @@ class InspectorActions extends ConsumerWidget {
                     ),
                   ),
                 ),
-                icon: const Icon(Icons.account_tree_outlined),
-                label: InspectorActionLabel(l10n.inspectorActionShowInNetcrux),
+                icon: Icons.account_tree_outlined,
+                label: l10n.inspectorActionShowInNetcrux,
               ),
             ),
           ),
@@ -148,16 +148,14 @@ class InspectorActions extends ConsumerWidget {
         // A gate-level result's port waveform, in WaveCrux: a free
         // cross-probe, no badge.
         if (GlsResultView.of(selection.result) != null)
-          OutlinedButton.icon(
+          InspectorActionButton(
             key: const ValueKey('inspectorOpenGateLevelWaveform'),
             onPressed: () => Actions.maybeInvoke<SimcruxActionIntent>(
               context,
               const SimcruxActionIntent(SimcruxAction.openGateLevelWaveform),
             ),
-            icon: const Icon(Icons.show_chart),
-            label: InspectorActionLabel(
-              l10n.inspectorActionOpenGateLevelWaveform,
-            ),
+            icon: Icons.show_chart,
+            label: l10n.inspectorActionOpenGateLevelWaveform,
           ),
       ],
     );

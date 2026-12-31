@@ -58,10 +58,11 @@ class EmptyCanvasContent extends ConsumerWidget {
         onOpen: (path) => _openRecent(ref, path),
       ),
       primaryActions: [
-        FilledButton.icon(
+        CruxButton(
+          variant: CruxButtonVariant.primary,
           onPressed: () => _openConfig(context, ref),
-          icon: const Icon(Icons.folder_open_outlined),
-          label: Text(l10n.emptyCanvasOpenConfig),
+          icon: Icons.folder_open_outlined,
+          label: l10n.emptyCanvasOpenConfig,
         ),
       ],
       // What the other three products do for someone who is here, looking at

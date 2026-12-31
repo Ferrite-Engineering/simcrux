@@ -141,10 +141,10 @@ class _FormalToolchainCheckState extends ConsumerState<FormalToolchainCheck> {
         children: [
           Row(
             children: [
-              OutlinedButton(
+              CruxButton(
                 key: const ValueKey('formalToolsCheck'),
                 onPressed: _running ? null : () => unawaited(_check()),
-                child: Text(l10n.settingsFormalToolsCheck),
+                label: l10n.settingsFormalToolsCheck,
               ),
               const SizedBox(width: 4),
               CruxHelpLink(

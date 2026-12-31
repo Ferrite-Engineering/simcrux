@@ -108,14 +108,12 @@ class _DetectorEditorDialogState extends State<DetectorEditorDialog> {
               children: [
                 CruxFormRow(
                   label: l10n.settingsDetectorNameLabel,
-                  child: TextField(
+                  child: CruxTextField(
                     controller: _nameController,
-                    decoration: InputDecoration(
-                      hintText: l10n.settingsDetectorNameHint,
-                      errorText: _nameMissing
-                          ? l10n.settingsDetectorNameRequired
-                          : null,
-                    ),
+                    placeholder: l10n.settingsDetectorNameHint,
+                    errorText: _nameMissing
+                        ? l10n.settingsDetectorNameRequired
+                        : null,
                   ),
                 ),
               ],

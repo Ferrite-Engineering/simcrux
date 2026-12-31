@@ -194,14 +194,11 @@ class _LogViewerDialogState extends ConsumerState<LogViewerDialog> {
         children: [
           SizedBox(
             width: 220,
-            child: TextField(
+            child: CruxTextField(
               controller: _searchController,
               focusNode: _searchFocus,
-              decoration: InputDecoration(
-                hintText: l10n.logViewerSearchHint,
-                isDense: true,
-                prefixIcon: const Icon(Icons.search, size: 16),
-              ),
+              placeholder: l10n.logViewerSearchHint,
+              leading: const Icon(Icons.search, size: 16),
               onChanged: (q) {
                 setState(() => _recomputeMatches(lines, q));
               },
@@ -220,12 +217,12 @@ class _LogViewerDialogState extends ConsumerState<LogViewerDialog> {
                 style: theme.textTheme.labelSmall,
               ),
             ),
-          IconButton(
+          CruxIconButton(
             tooltip: l10n.logViewerSearchPrev,
             onPressed: _matchIndices.isEmpty ? null : () => _stepMatch(-1),
             icon: const Icon(Icons.keyboard_arrow_up),
           ),
-          IconButton(
+          CruxIconButton(
             tooltip: l10n.logViewerSearchNext,
             onPressed: _matchIndices.isEmpty ? null : () => _stepMatch(1),
             icon: const Icon(Icons.keyboard_arrow_down),
@@ -233,23 +230,20 @@ class _LogViewerDialogState extends ConsumerState<LogViewerDialog> {
           const SizedBox(width: 8),
           SizedBox(
             width: 80,
-            child: TextField(
+            child: CruxTextField(
               controller: _jumpController,
-              decoration: InputDecoration(
-                hintText: l10n.logViewerJumpToLineHint,
-                isDense: true,
-              ),
+              placeholder: l10n.logViewerJumpToLineHint,
               keyboardType: TextInputType.number,
               onSubmitted: (_) => _jumpToLineFromInput(),
             ),
           ),
           const SizedBox(width: 4),
-          TextButton(
+          CruxButton(
             onPressed: _jumpToLineFromInput,
-            child: Text(l10n.logViewerJumpToLineGo),
+            label: l10n.logViewerJumpToLineGo,
           ),
           const SizedBox(width: 8),
-          IconButton(
+          CruxIconButton(
             tooltip: l10n.logViewerCopy,
             onPressed: lines.isEmpty
                 ? null

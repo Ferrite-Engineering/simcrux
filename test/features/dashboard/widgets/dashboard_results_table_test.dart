@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter/gestures.dart';
@@ -156,10 +157,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final checkbox = find.byType(Checkbox).first;
+      final checkbox = find.byType(CruxCheckbox).first;
       Focus.of(
         tester.element(
-          find.descendant(of: checkbox, matching: find.byType(CustomPaint)),
+          find
+              .descendant(of: checkbox, matching: find.byType(CustomPaint))
+              .first,
         ),
       ).requestFocus();
       await tester.pump();

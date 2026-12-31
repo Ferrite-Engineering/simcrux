@@ -319,36 +319,15 @@ class _DashboardResultRow extends ConsumerWidget {
               children: [
                 SizedBox(
                   width: _kCheckboxColumnWidth,
-                  // Enter is claimed here, below the framework's
-                  // `Enter → ActivateIntent`, so it opens the row instead of
-                  // toggling; Space still reaches the check box.
-                  child: Shortcuts(
-                    shortcuts: const <ShortcutActivator, Intent>{
-                      SingleActivator(LogicalKeyboardKey.enter):
-                          _InspectRowIntent(),
-                      SingleActivator(LogicalKeyboardKey.numpadEnter):
-                          _InspectRowIntent(),
-                    },
-                    child: Actions(
-                      actions: <Type, Action<Intent>>{
-                        _InspectRowIntent: CallbackAction<_InspectRowIntent>(
-                          onInvoke: (_) {
-                            ref
-                                .read(selectedTestIdProvider.notifier)
-                                .select(row.testId);
-                            return null;
-                          },
-                        ),
-                      },
-                      child: Checkbox(
-                        value: selected,
-                        visualDensity: VisualDensity.compact,
-                        semanticLabel: spoken,
-                        onChanged: (_) => ref
-                            .read(dashboardSelectionProvider.notifier)
-                            .toggle(row.testId),
-                      ),
-                    ),
+                  child: _RowCheckbox(
+                    selected: selected,
+                    semanticLabel: spoken,
+                    onToggle: () => ref
+                        .read(dashboardSelectionProvider.notifier)
+                        .toggle(row.testId),
+                    onInspect: () => ref
+                        .read(selectedTestIdProvider.notifier)
+                        .select(row.testId),
                   ),
                 ),
                 Expanded(
@@ -519,8 +498,54 @@ class _DashboardResultRow extends ConsumerWidget {
   }
 }
 
-/// Opens a results row's test in the inspector — Enter on the row's check
-/// box, the keyboard form of clicking the row.
-class _InspectRowIntent extends Intent {
-  const _InspectRowIntent();
+/// A results row's check box. Space toggles it; Enter opens the row's test
+/// in the inspector, the keyboard form of clicking the row.
+///
+/// Enter is claimed on the check box's own focus node, which the key reaches
+/// before the check box's own Space and Enter handling, so it opens the row
+/// instead of toggling.
+class _RowCheckbox extends StatefulWidget {
+  const _RowCheckbox({
+    required this.selected,
+    required this.semanticLabel,
+    required this.onToggle,
+    required this.onInspect,
+  });
+
+  final bool selected;
+  final String semanticLabel;
+  final VoidCallback onToggle;
+  final VoidCallback onInspect;
+
+  @override
+  State<_RowCheckbox> createState() => _RowCheckboxState();
+}
+
+class _RowCheckboxState extends State<_RowCheckbox> {
+  late final FocusNode _focus = FocusNode(
+    debugLabel: 'DashboardResultsTable row check box',
+    onKeyEvent: (_, event) {
+      if (event is! KeyDownEvent) return KeyEventResult.ignored;
+      if (event.logicalKey != LogicalKeyboardKey.enter &&
+          event.logicalKey != LogicalKeyboardKey.numpadEnter) {
+        return KeyEventResult.ignored;
+      }
+      widget.onInspect();
+      return KeyEventResult.handled;
+    },
+  );
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CruxCheckbox(
+    value: widget.selected,
+    semanticLabel: widget.semanticLabel,
+    focusNode: _focus,
+    onChanged: (_) => widget.onToggle(),
+  );
 }

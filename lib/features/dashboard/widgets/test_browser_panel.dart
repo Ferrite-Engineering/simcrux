@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/core/theme/simcrux_colors.dart';
@@ -169,11 +170,9 @@ class _TestRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final l10n = L10N.of(context);
     final status = row?.result.status;
-    return ListTile(
-      dense: true,
+    return CruxListRow(
       selected: selected,
       onTap: onTap,
       leading: _StatusIcon(status: status),
@@ -187,11 +186,7 @@ class _TestRow extends StatelessWidget {
               : testStatusLabel(l10n, status),
         ),
         child: ExcludeSemantics(
-          child: Text(
-            testName,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall,
-          ),
+          child: Text(testName, overflow: TextOverflow.ellipsis),
         ),
       ),
     );

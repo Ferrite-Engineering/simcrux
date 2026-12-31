@@ -39,10 +39,10 @@ class DashboardNoRows extends ConsumerWidget {
     }
     return CruxPanelEmptyState(
       message: l10n.dashboardNoMatches,
-      action: TextButton.icon(
+      action: CruxButton(
         onPressed: () => ref.read(dashboardFilterProvider.notifier).reset(),
-        icon: const Icon(Icons.clear, size: 18),
-        label: Text(l10n.dashboardFilterClear),
+        icon: Icons.clear,
+        label: l10n.dashboardFilterClear,
       ),
     );
   }

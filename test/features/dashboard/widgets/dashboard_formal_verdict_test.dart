@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
@@ -200,18 +201,19 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpTable(tester);
     final l10n = l10nOf(tester);
-    final undecided = tester.widget<Checkbox>(
+    final undecided = tester.widget<CruxCheckbox>(
       find.byWidgetPredicate(
-        (w) => w is Checkbox && (w.semanticLabel ?? '').contains('undecided'),
+        (w) =>
+            w is CruxCheckbox && (w.semanticLabel ?? '').contains('undecided'),
       ),
     );
     expect(
       undecided.semanticLabel,
       startsWith('${l10n.formalVerdictInconclusive}:'),
     );
-    final simulation = tester.widget<Checkbox>(
+    final simulation = tester.widget<CruxCheckbox>(
       find.byWidgetPredicate(
-        (w) => w is Checkbox && (w.semanticLabel ?? '').contains('alu'),
+        (w) => w is CruxCheckbox && (w.semanticLabel ?? '').contains('alu'),
       ),
     );
     expect(simulation.semanticLabel, startsWith('${l10n.testStatusPass}:'));
@@ -225,9 +227,9 @@ void main() {
     final l10n = l10nOf(tester);
     expect(find.text(l10n.formalVerdictDidNotRunSva), findsOneWidget);
     expect(find.byKey(const ValueKey('formalPretraceMarker')), findsOneWidget);
-    final drain = tester.widget<Checkbox>(
+    final drain = tester.widget<CruxCheckbox>(
       find.byWidgetPredicate(
-        (w) => w is Checkbox && (w.semanticLabel ?? '').contains('drain'),
+        (w) => w is CruxCheckbox && (w.semanticLabel ?? '').contains('drain'),
       ),
     );
     expect(
@@ -236,9 +238,10 @@ void main() {
         '${l10n.formalVerdictWithPretrace(l10n.formalVerdictReached)}:',
       ),
     );
-    final temporal = tester.widget<Checkbox>(
+    final temporal = tester.widget<CruxCheckbox>(
       find.byWidgetPredicate(
-        (w) => w is Checkbox && (w.semanticLabel ?? '').contains('temporal'),
+        (w) =>
+            w is CruxCheckbox && (w.semanticLabel ?? '').contains('temporal'),
       ),
     );
     expect(
@@ -346,10 +349,10 @@ void main() {
       expect(find.text(l10n.formalVerdictNoPartitionsChecked), findsOneWidget);
       expect(find.text(l10n.formalVerdictProved), findsNothing);
       expect(find.text(l10n.formalVerdictCounterexample), findsNothing);
-      final partial = tester.widget<Checkbox>(
+      final partial = tester.widget<CruxCheckbox>(
         find.byWidgetPredicate(
           (w) =>
-              w is Checkbox &&
+              w is CruxCheckbox &&
               (w.semanticLabel ?? '').contains('alu_pass') &&
               !(w.semanticLabel ?? '').contains('alu_pass2'),
         ),

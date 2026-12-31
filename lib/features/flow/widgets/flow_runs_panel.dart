@@ -28,6 +28,7 @@ import 'package:simcrux/services/flow/flow_run_index.dart';
 import 'package:simcrux/services/flow/flow_run_reading.dart';
 import 'package:simcrux/services/flow/flow_worst_paths.dart';
 import 'package:simcrux/shared/widgets/simcrux_feature_tier_badge.dart';
+import 'package:simcrux/shared/widgets/simcrux_tier_button.dart';
 
 /// The Flow Runs panel: the project's implementation-flow runs, newest
 /// first, and the selected run's verdict, steps, metrics and worst paths.
@@ -64,9 +65,9 @@ class FlowRunsPanel extends ConsumerWidget {
       return CruxPanelEmptyState(
         message: l10n.flowRunsEmpty,
         icon: Icons.route_outlined,
-        action: OutlinedButton(
+        action: CruxButton(
           onPressed: () => _dispatch(context, SimcruxAction.ingestRunDirectory),
-          child: Text(SimcruxAction.ingestRunDirectory.label(l10n)),
+          label: SimcruxAction.ingestRunDirectory.label(l10n),
         ),
       );
     }
@@ -515,33 +516,32 @@ class _Summary extends ConsumerWidget {
         ),
         if (delta != null) FlowDeltaChip(delta: delta),
         for (final action in handoff)
-          OutlinedButton(
+          CruxButton(
             key: ValueKey<String>('flowPanel.${action.name}'),
+            dense: true,
             onPressed: () {
               ref
                   .read(flowSelectedRunProvider.notifier)
                   .select(flowSelectionOf(ref0, entry.design));
               _dispatch(context, action);
             },
-            child: Text(action.label(l10n)),
+            label: action.label(l10n),
           ),
         if (delays != null && ref0.kind == FlowKind.librelane)
-          OutlinedButton(
-            key: const ValueKey<String>('flowPanel.runGateLevelWithDelays'),
+          SimCruxTierButton(
+            buttonKey: const ValueKey<String>(
+              'flowPanel.runGateLevelWithDelays',
+            ),
+            variant: CruxButtonVariant.normal,
+            dense: true,
+            requiredTier: LicenseTier.pro,
             onPressed: () {
               ref
                   .read(flowSelectedRunProvider.notifier)
                   .select(flowSelectionOf(ref0, entry.design));
               _runWithDelays(context, ref);
             },
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(delays.label(context)),
-                const SizedBox(width: 6),
-                const SimCruxFeatureTierBadge(requiredTier: LicenseTier.pro),
-              ],
-            ),
+            label: delays.label(context),
           ),
       ],
     );
@@ -647,11 +647,12 @@ class _StepsTable extends ConsumerWidget {
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              OutlinedButton(
+              CruxButton(
+                dense: true,
                 onPressed: () => unawaited(
                   FlowStepDetailDialog.show(context, run: reading.run),
                 ),
-                child: Text(l10n.flowOpenRunLog),
+                label: l10n.flowOpenRunLog,
               ),
             ],
           ),
@@ -1096,11 +1097,13 @@ class _RegisterFilterNote extends ConsumerWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          TextButton(
+          CruxButton(
             key: const ValueKey('flowPathsShowAll'),
+            variant: CruxButtonVariant.tertiary,
+            dense: true,
             onPressed: () =>
                 ref.read(flowPathRegisterFilterProvider.notifier).clear(),
-            child: Text(l10n.flowPathsShowAll),
+            label: l10n.flowPathsShowAll,
           ),
         ],
       ),

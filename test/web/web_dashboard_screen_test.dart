@@ -11,6 +11,7 @@ import 'package:simcrux/web/web_dashboard_screen.dart';
 import 'package:simcrux/web/web_results_document.dart';
 import 'package:simcrux/web/web_results_loader.dart';
 import 'package:simcrux/web/web_results_provider.dart';
+import '../support/crux_control_finders.dart';
 
 /// In-memory loader returning a fixed document.
 class _StaticWebResultsLoader extends WebResultsLoader {
@@ -129,7 +130,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.upload_file), findsOneWidget);
       final l10n = await L10N.delegate.load(const Locale('en'));
-      expect(find.text(l10n.webDashboardOpenFileButton), findsOneWidget);
+      expect(findCruxButton(l10n.webDashboardOpenFileButton), findsOneWidget);
     });
 
     testWidgets(

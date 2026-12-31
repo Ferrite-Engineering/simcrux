@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_async/crux_async.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
@@ -113,14 +114,10 @@ class _DashboardFilterBarState extends ConsumerState<DashboardFilterBar> {
           Row(
             children: [
               Expanded(
-                child: TextField(
+                child: CruxTextField(
                   controller: _nameController,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search, size: 18),
-                    hintText: l10n.dashboardFilterTestNameHint,
-                    border: const OutlineInputBorder(),
-                  ),
+                  leading: const Icon(Icons.search, size: 18),
+                  placeholder: l10n.dashboardFilterTestNameHint,
                   onChanged: (value) => _nameDebouncer.run(
                     () => ref
                         .read(dashboardFilterProvider.notifier)
@@ -135,7 +132,7 @@ class _DashboardFilterBarState extends ConsumerState<DashboardFilterBar> {
               // nothing when clicked in that window.
               ValueListenableBuilder<TextEditingValue>(
                 valueListenable: _nameController,
-                builder: (context, field, _) => TextButton.icon(
+                builder: (context, field, _) => CruxButton(
                   onPressed: filter.isUnset && field.text.isEmpty
                       ? null
                       : () {
@@ -143,8 +140,8 @@ class _DashboardFilterBarState extends ConsumerState<DashboardFilterBar> {
                           ref.read(dashboardFilterProvider.notifier).reset();
                           _syncNameField('');
                         },
-                  icon: const Icon(Icons.clear, size: 18),
-                  label: Text(l10n.dashboardFilterClear),
+                  icon: Icons.clear,
+                  label: l10n.dashboardFilterClear,
                 ),
               ),
             ],
@@ -248,8 +245,8 @@ class _FilterChipGroup<T> extends StatelessWidget {
             runSpacing: 4,
             children: [
               for (final opt in options)
-                FilterChip(
-                  label: Text(opt.label),
+                CruxChip.selectable(
+                  label: opt.label,
                   selected: selected.contains(opt.value),
                   onSelected: (_) => onToggle(opt.value),
                 ),

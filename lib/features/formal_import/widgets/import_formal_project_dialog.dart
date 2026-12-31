@@ -388,10 +388,10 @@ class _PathChooser extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        OutlinedButton(
+        CruxButton(
           key: buttonKey,
           onPressed: onPressed,
-          child: Text(buttonLabel),
+          label: buttonLabel,
         ),
       ],
     );

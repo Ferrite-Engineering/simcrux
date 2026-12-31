@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:crux_cxp/crux_cxp.dart';
 import 'package:crux_cxp_ui/crux_cxp_ui.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_io/crux_io.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
@@ -33,6 +34,7 @@ import 'package:simcrux/features/remote/services/debug_in_wavecrux_dispatcher.da
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 
 import '../../../support/answered_telemetry.dart';
+import '../../../support/crux_control_finders.dart';
 import '../../../support/cxp_fake_dispatcher.dart';
 import '../../../support/cxp_test_overrides.dart';
 
@@ -127,12 +129,9 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-OutlinedButton _buttonWithLabel(WidgetTester tester, String label) {
-  return tester.widget<OutlinedButton>(
-    find.ancestor(
-      of: find.text(label),
-      matching: find.byType(OutlinedButton),
-    ),
+CruxButton _buttonWithLabel(WidgetTester tester, String label) {
+  return tester.widget<CruxButton>(
+    findCruxButton(label),
   );
 }
 
@@ -180,18 +179,18 @@ void main() {
       );
       final l10n = L10N.of(tester.element(find.byType(Scaffold)));
       expect(
-        find.text(l10n.inspectorActionDebugPartitionInWavecrux('alu.r')),
+        findCruxButton(l10n.inspectorActionDebugPartitionInWavecrux('alu.r')),
         findsOneWidget,
       );
       expect(
-        find.text(l10n.inspectorActionDebugPartitionInWavecrux('alu.z')),
+        findCruxButton(l10n.inspectorActionDebugPartitionInWavecrux('alu.z')),
         findsOneWidget,
       );
       expect(
-        find.text(l10n.inspectorActionDebugPartitionInWavecrux('alu.y')),
+        findCruxButton(l10n.inspectorActionDebugPartitionInWavecrux('alu.y')),
         findsNothing,
       );
-      expect(find.text(l10n.inspectorActionShowInNetcrux), findsNothing);
+      expect(findCruxButton(l10n.inspectorActionShowInNetcrux), findsNothing);
     });
 
     testWidgets('an sby row with a failing property offers Show in NetCrux, '
@@ -208,7 +207,7 @@ void main() {
         }),
       );
       final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-      expect(find.text(l10n.inspectorActionShowInNetcrux), findsOneWidget);
+      expect(findCruxButton(l10n.inspectorActionShowInNetcrux), findsOneWidget);
       expect(find.text('Pro'), findsNothing);
     });
 
@@ -256,7 +255,7 @@ void main() {
           ],
         );
         final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-        await tester.tap(find.text(l10n.inspectorActionShowInNetcrux));
+        await tester.tap(findCruxButton(l10n.inspectorActionShowInNetcrux));
         await tester.pumpAndSettle();
 
         expect(sentPaths(fake), <String>[
@@ -291,7 +290,7 @@ void main() {
           ],
         );
         final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-        await tester.tap(find.text(l10n.inspectorActionShowInNetcrux));
+        await tester.tap(findCruxButton(l10n.inspectorActionShowInNetcrux));
         await tester.pumpAndSettle();
 
         expect(sentPaths(fake), <String>[
@@ -336,7 +335,7 @@ void main() {
           ],
         );
         final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-        await tester.tap(find.text(l10n.inspectorActionShowInNetcrux));
+        await tester.tap(findCruxButton(l10n.inspectorActionShowInNetcrux));
         await tester.pumpAndSettle();
 
         expect(sentPaths(fake), <String>['property:handshake_imm.sv:45']);
@@ -352,9 +351,9 @@ void main() {
     testWidgets('a simulation row offers neither', (tester) async {
       await _pump(tester, _selection(spec: _spec()));
       final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-      expect(find.text(l10n.inspectorActionShowInNetcrux), findsNothing);
+      expect(findCruxButton(l10n.inspectorActionShowInNetcrux), findsNothing);
       expect(
-        find.textContaining(l10n.inspectorActionDebugInWavecrux),
+        findCruxButton(l10n.inspectorActionDebugInWavecrux),
         findsOneWidget,
       );
     });
@@ -365,15 +364,15 @@ void main() {
       await _pump(tester, _selection(spec: _spec()));
       expect(tester.takeException(), isNull);
       final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-      expect(find.text(l10n.inspectorActionOpenFullLog), findsOneWidget);
-      expect(find.text(l10n.inspectorActionRerun), findsOneWidget);
+      expect(findCruxButton(l10n.inspectorActionOpenFullLog), findsOneWidget);
+      expect(findCruxButton(l10n.inspectorActionRerun), findsOneWidget);
       expect(
-        find.text(l10n.inspectorActionRerunWithWaveform),
+        findCruxButton(l10n.inspectorActionRerunWithWaveform),
         findsOneWidget,
       );
-      expect(find.text(l10n.inspectorActionOpenSource), findsOneWidget);
+      expect(findCruxButton(l10n.inspectorActionOpenSource), findsOneWidget);
       expect(
-        find.text(l10n.inspectorActionDebugInWavecrux),
+        findCruxButton(l10n.inspectorActionDebugInWavecrux),
         findsOneWidget,
       );
     });
@@ -392,7 +391,7 @@ void main() {
       ];
       final oneLine = <String, double>{
         for (final label in labels)
-          label: tester.getSize(find.text(label)).height,
+          label: tester.getSize(findCruxButton(label)).height,
       };
       final tooltipsWhenWide = find.byType(Tooltip).evaluate().length;
 
@@ -400,7 +399,7 @@ void main() {
       expect(tester.takeException(), isNull);
       for (final label in labels) {
         expect(
-          tester.getSize(find.text(label)).height,
+          tester.getSize(findCruxButton(label)).height,
           oneLine[label],
           reason: '$label wrapped',
         );
@@ -457,7 +456,7 @@ void main() {
         ],
       );
       final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-      await tester.tap(find.text(l10n.inspectorActionOpenSource));
+      await tester.tap(findCruxButton(l10n.inspectorActionOpenSource));
       await tester.pump();
       expect(
         find.text(l10n.inspectorOpenSourceFailed('emacsclient')),
@@ -468,7 +467,7 @@ void main() {
     testWidgets('Open full log opens the log viewer dialog', (tester) async {
       await _pump(tester, _selection(spec: _spec()));
       final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-      await tester.tap(find.text(l10n.inspectorActionOpenFullLog));
+      await tester.tap(findCruxButton(l10n.inspectorActionOpenFullLog));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byType(LogViewerDialog), findsOneWidget);
@@ -483,7 +482,7 @@ void main() {
       (tester) async {
         await _pump(tester, _selection(spec: _spec()));
         final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-        await tester.tap(find.text(l10n.inspectorActionDebugInWavecrux));
+        await tester.tap(findCruxButton(l10n.inspectorActionDebugInWavecrux));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.byType(SnackBar), findsOneWidget);
@@ -546,7 +545,7 @@ void main() {
       final l10n = L10N.of(tester.element(find.byType(Scaffold)));
       // The trace header is read from disk, which fake async never completes.
       await tester.runAsync(() async {
-        await tester.tap(find.text(l10n.inspectorActionDebugInWavecrux));
+        await tester.tap(findCruxButton(l10n.inspectorActionDebugInWavecrux));
         await Future<void>.delayed(const Duration(milliseconds: 300));
       });
       await tester.pump();
@@ -572,7 +571,7 @@ void main() {
         ],
       );
       final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-      await tester.tap(find.text(l10n.inspectorActionRerun));
+      await tester.tap(findCruxButton(l10n.inspectorActionRerun));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(
@@ -609,7 +608,7 @@ void main() {
           ],
         );
         final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-        await tester.tap(find.text(l10n.inspectorActionRerunWithWaveform));
+        await tester.tap(findCruxButton(l10n.inspectorActionRerunWithWaveform));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(runner.started, isEmpty);

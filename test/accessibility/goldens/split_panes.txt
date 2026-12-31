@@ -64,9 +64,9 @@
 63. Statistics button collapsed
 64. [Browser dock Tests grouping] Hide Panel button
 65. uart button expanded
-66. tx_basic, not run button
+66. [uart button] tx_basic, not run button
 67. rx_parity, not run button
 68. spi button expanded
-69. loopback, not run button
+69. [spi button] loopback, not run button
 70. Failures button
 71. Passing button

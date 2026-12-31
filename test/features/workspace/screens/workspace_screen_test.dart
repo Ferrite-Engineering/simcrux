@@ -25,6 +25,7 @@ import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/settings/simcrux_settings_codec.dart';
 
 import '../../../support/answered_telemetry.dart';
+import '../../../support/crux_control_finders.dart';
 
 /// Test harness mirroring the two-phase container wiring from
 /// `bootstrap()` in `lib/app.dart`: a root container carrying the
@@ -153,7 +154,7 @@ void main() {
       expect(find.byType(EmptyCanvasContent), findsOneWidget);
       final l10n = L10N.of(tester.element(find.byType(Scaffold)));
       expect(find.text(l10n.emptyCanvasTitle), findsOneWidget);
-      expect(find.text(l10n.emptyCanvasOpenConfig), findsOneWidget);
+      expect(findCruxButton(l10n.emptyCanvasOpenConfig), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

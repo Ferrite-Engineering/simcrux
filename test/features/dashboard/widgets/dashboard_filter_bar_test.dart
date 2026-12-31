@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_async/crux_async.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +14,7 @@ import 'package:simcrux/domain/models/test_spec.dart';
 import 'package:simcrux/features/dashboard/providers/dashboard_providers.dart';
 import 'package:simcrux/features/dashboard/widgets/dashboard_filter_bar.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
+import '../../../support/crux_control_finders.dart';
 
 TestSpec _spec({
   required String id,
@@ -114,24 +116,19 @@ void main() {
 
         expect(find.text(l10n.dashboardFilterByStatus), findsOneWidget);
         expect(
-          find.widgetWithText(FilterChip, l10n.testStatusPass),
+          findCruxChip(l10n.testStatusPass),
           findsOneWidget,
         );
         expect(
-          find.widgetWithText(FilterChip, l10n.testStatusFail),
+          findCruxChip(l10n.testStatusFail),
           findsOneWidget,
         );
         // No active config → no suite / simulator chip groups.
         expect(find.text(l10n.dashboardFilterBySuite), findsNothing);
         expect(find.text(l10n.dashboardFilterBySimulator), findsNothing);
         // Unset filter → the clear button is disabled.
-        final clear = tester.widget<TextButton>(
-          find
-              .ancestor(
-                of: find.text(l10n.dashboardFilterClear),
-                matching: find.byType(TextButton),
-              )
-              .first,
+        final clear = tester.widget<CruxButton>(
+          findCruxButton(l10n.dashboardFilterClear),
         );
         expect(clear.onPressed, isNull);
       },
@@ -145,11 +142,11 @@ void main() {
       final l10n = _l10n(tester);
 
       expect(find.text(l10n.dashboardFilterBySuite), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'unit'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'integration'), findsOneWidget);
+      expect(findCruxChip('unit'), findsOneWidget);
+      expect(findCruxChip('integration'), findsOneWidget);
       expect(find.text(l10n.dashboardFilterBySimulator), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'icarus'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'verilator'), findsOneWidget);
+      expect(findCruxChip('icarus'), findsOneWidget);
+      expect(findCruxChip('verilator'), findsOneWidget);
     });
 
     testWidgets(
@@ -161,7 +158,7 @@ void main() {
         await _pump(tester, container);
         final l10n = _l10n(tester);
 
-        final passChip = find.widgetWithText(FilterChip, l10n.testStatusPass);
+        final passChip = findCruxChip(l10n.testStatusPass);
         await tester.tap(passChip);
         await tester.pumpAndSettle();
 
@@ -169,21 +166,16 @@ void main() {
           container.read(dashboardFilterProvider).statuses,
           contains(TestStatus.pass),
         );
-        expect(tester.widget<FilterChip>(passChip).selected, isTrue);
+        expect(tester.widget<CruxChip>(passChip).selected, isTrue);
 
         // The filter is no longer unset, so clear is enabled; tapping it
         // resets the filter and deselects the chip.
         await tester.tap(
-          find
-              .ancestor(
-                of: find.text(l10n.dashboardFilterClear),
-                matching: find.byType(TextButton),
-              )
-              .first,
+          findCruxButton(l10n.dashboardFilterClear),
         );
         await tester.pumpAndSettle();
         expect(container.read(dashboardFilterProvider).isUnset, isTrue);
-        expect(tester.widget<FilterChip>(passChip).selected, isFalse);
+        expect(tester.widget<CruxChip>(passChip).selected, isFalse);
       },
     );
 
@@ -193,7 +185,7 @@ void main() {
       final container = _container(config: _config());
       await _pump(tester, container);
 
-      await tester.tap(find.widgetWithText(FilterChip, 'unit'));
+      await tester.tap(findCruxChip('unit'));
       await tester.pumpAndSettle();
       expect(
         container.read(dashboardFilterProvider).suites,
@@ -201,7 +193,7 @@ void main() {
       );
 
       // Tapping again removes it.
-      await tester.tap(find.widgetWithText(FilterChip, 'unit'));
+      await tester.tap(findCruxChip('unit'));
       await tester.pumpAndSettle();
       expect(
         container.read(dashboardFilterProvider).suites,
@@ -270,17 +262,12 @@ void main() {
       final l10n = _l10n(tester);
 
       // A status chip, so Clear is enabled before the text applies.
-      await tester.tap(find.widgetWithText(FilterChip, l10n.testStatusFail));
+      await tester.tap(findCruxChip(l10n.testStatusFail));
       await tester.pump();
       await tester.enterText(find.byType(TextField), 'soc');
       await tester.pump();
       await tester.tap(
-        find
-            .ancestor(
-              of: find.text(l10n.dashboardFilterClear),
-              matching: find.byType(TextButton),
-            )
-            .first,
+        findCruxButton(l10n.dashboardFilterClear),
       );
       await tester.pump(_window * 2);
       expect(container.read(dashboardFilterProvider).isUnset, isTrue);
@@ -307,12 +294,7 @@ void main() {
         expect(fieldText(tester), 'soc');
 
         await tester.tap(
-          find
-              .ancestor(
-                of: find.text(l10n.dashboardFilterClear),
-                matching: find.byType(TextButton),
-              )
-              .first,
+          findCruxButton(l10n.dashboardFilterClear),
         );
         await tester.pump();
         expect(container.read(dashboardFilterProvider).isUnset, isTrue);

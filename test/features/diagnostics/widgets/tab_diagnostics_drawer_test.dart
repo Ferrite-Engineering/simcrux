@@ -30,6 +30,7 @@ import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/settings/simcrux_settings_codec.dart';
 
 import '../../../support/answered_telemetry.dart';
+import '../../../support/crux_control_finders.dart';
 
 RegressionConfig _config() => RegressionConfig(
   projectFilePath: '/proj/simcrux.yaml',
@@ -91,7 +92,7 @@ void main() {
       expect(find.text(l10n.diagnosticsTabSimulatorBackend), findsOneWidget);
       expect(find.text(l10n.diagnosticsTabSchedulerState), findsOneWidget);
       expect(
-        find.text(l10n.diagnosticsActionCopyTabReport),
+        findCruxButton(l10n.diagnosticsActionCopyTabReport),
         findsOneWidget,
       );
       // The built-in driver registry rows.

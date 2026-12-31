@@ -9,6 +9,7 @@ import 'package:simcrux/domain/models/trend_store_corruption_notice.dart';
 import 'package:simcrux/features/diagnostics/widgets/trend_store_recovery_card.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/trend_store/trend_store_corruption_provider.dart';
+import '../../../support/crux_control_finders.dart';
 
 /// The card is the ONLY place a quarantine becomes visible. `renameAside`
 /// opens a fresh, empty database over the damaged one, so without this surface
@@ -91,7 +92,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text(l10n.diagnosticsTrendRecoveryRebuildAction),
+      findCruxButton(l10n.diagnosticsTrendRecoveryRebuildAction),
       findsOneWidget,
     );
   });

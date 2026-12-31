@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
 import 'package:crux_theme/crux_theme.dart';
@@ -68,13 +69,13 @@ class _SettingsEditorSectionState extends ConsumerState<SettingsEditorSection> {
           spacing: 8,
           children: [
             for (final preset in _presets)
-              ChoiceChip(
-                label: Text(preset.$1(l10n)),
+              CruxChip.selectable(
+                label: preset.$1(l10n),
                 selected: _controller.text == preset.$2,
                 onSelected: (_) => _applyTemplate(preset.$2),
               ),
-            ChoiceChip(
-              label: Text(l10n.settingsEditorPresetCustom),
+            CruxChip.selectable(
+              label: l10n.settingsEditorPresetCustom,
               selected: _presets.every((p) => _controller.text != p.$2),
               onSelected: (_) {},
             ),
@@ -87,9 +88,8 @@ class _SettingsEditorSectionState extends ConsumerState<SettingsEditorSection> {
         CruxFormRow(
           label: l10n.settingsEditorCommandLabel,
           help: l10n.settingsEditorCommandHelp,
-          child: TextField(
+          child: CruxTextField(
             controller: _controller,
-            decoration: const InputDecoration(isDense: true),
             onSubmitted: (value) {
               unawaited(
                 ref

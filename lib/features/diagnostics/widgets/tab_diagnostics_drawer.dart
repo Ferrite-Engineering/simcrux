@@ -173,10 +173,11 @@ class TabDiagnosticsDrawer extends ConsumerWidget {
               ],
             ],
             const SizedBox(height: 24),
-            FilledButton.icon(
+            CruxButton(
+              variant: CruxButtonVariant.primary,
               onPressed: () => _copyReport(context, ref),
-              icon: const Icon(Icons.content_copy_outlined),
-              label: Text(l10n.diagnosticsActionCopyTabReport),
+              icon: Icons.content_copy_outlined,
+              label: l10n.diagnosticsActionCopyTabReport,
             ),
           ],
         ),

@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
@@ -185,7 +186,7 @@ void main() {
     await pumpTable(tester);
     final l10n = l10nOf(tester);
     String? label(String test) => tester
-        .widgetList<Checkbox>(find.byType(Checkbox))
+        .widgetList<CruxCheckbox>(find.byType(CruxCheckbox))
         .map((c) => c.semanticLabel)
         .whereType<String>()
         .firstWhere((s) => s.contains(test));

@@ -27,6 +27,7 @@ import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/flow/flow_handoff_launcher.dart';
 import 'package:simcrux/services/flow/flow_handoff_provider.dart';
 import 'package:simcrux/services/flow/flow_metric_keys.dart';
+import '../../../support/crux_control_finders.dart';
 
 /// The inspector's flow hand-off: a LibreLane result offers KLayout and
 /// OpenROAD, a nextpnr result offers nextpnr, any other result offers
@@ -246,7 +247,7 @@ void main() {
     for (final locale in L10N.supportedLocales) {
       await pump(tester, selection('librelane'), locale: locale);
       final l10n = L10N.of(tester.element(find.byType(Scaffold)));
-      expect(find.text(l10n.inspectorActionOpenInKlayout), findsOneWidget);
+      expect(findCruxButton(l10n.inspectorActionOpenInKlayout), findsOneWidget);
       expect(tester.takeException(), isNull, reason: '$locale');
     }
   });

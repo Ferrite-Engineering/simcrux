@@ -111,10 +111,11 @@ class InspectorDartTestRow extends ConsumerWidget {
                 message: l10n.inspectorDartTestsGoToSourceTooltip(
                   '${_basename(target)}:$line',
                 ),
-                child: OutlinedButton(
+                child: CruxButton(
                   key: ValueKey<String>('dartTestGoToSource:${row.name}'),
+                  dense: true,
                   onPressed: () => _goToSource(context, ref),
-                  child: Text(l10n.inspectorDartTestsGoToSource),
+                  label: l10n.inspectorDartTestsGoToSource,
                 ),
               ),
             ),

@@ -131,11 +131,12 @@ class _ConfigLoadWarningsBannerState
                 ],
               ),
             ),
-            TextButton(
+            CruxButton(
+              variant: CruxButtonVariant.tertiary,
               // The config's own list, so a load that brings different
               // advisories (a new instance) brings the banner back.
               onPressed: () => setState(() => _dismissed = all),
-              child: Text(l10n.configLoadWarningsDismiss),
+              label: l10n.configLoadWarningsDismiss,
             ),
           ],
         ),

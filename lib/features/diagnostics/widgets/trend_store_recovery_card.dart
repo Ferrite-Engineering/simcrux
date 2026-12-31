@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_sqlite/crux_sqlite.dart' show CruxSqliteException;
 import 'package:file_picker/file_picker.dart';
@@ -124,29 +125,23 @@ class _TrendStoreRecoveryCardState
             const SizedBox(height: 8),
             Row(
               children: [
-                FilledButton.icon(
+                CruxButton(
+                  variant: CruxButtonVariant.primary,
                   onPressed: _rebuilding ? null : _pickAndRebuild,
-                  icon: _rebuilding
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.restore_page_outlined),
-                  label: Text(
-                    _rebuilding
-                        ? l10n.diagnosticsTrendRecoveryRebuilding
-                        : l10n.diagnosticsTrendRecoveryRebuildAction,
-                  ),
+                  icon: _rebuilding ? null : Icons.restore_page_outlined,
+                  label: _rebuilding
+                      ? l10n.diagnosticsTrendRecoveryRebuilding
+                      : l10n.diagnosticsTrendRecoveryRebuildAction,
                 ),
                 const SizedBox(width: 8),
-                TextButton(
+                CruxButton(
+                  variant: CruxButtonVariant.tertiary,
                   onPressed: _rebuilding
                       ? null
                       : () => ref
                             .read(trendStoreCorruptionProvider.notifier)
                             .dismiss(),
-                  child: Text(l10n.diagnosticsTrendRecoveryDismiss),
+                  label: l10n.diagnosticsTrendRecoveryDismiss,
                 ),
               ],
             ),

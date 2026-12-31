@@ -77,10 +77,11 @@ class WebDashboardScreen extends ConsumerWidget {
           // (loading, error, or an already-loaded document).
           Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: TextButton.icon(
+            child: CruxButton(
+              variant: CruxButtonVariant.tertiary,
               onPressed: () => unawaited(openWebResultsFile(context, ref)),
-              icon: const Icon(Icons.upload_file),
-              label: Text(l10n.webDashboardOpenFileButton),
+              icon: Icons.upload_file,
+              label: l10n.webDashboardOpenFileButton,
             ),
           ),
         ],
@@ -128,10 +129,11 @@ class _LoadFailed extends ConsumerWidget {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              FilledButton.icon(
+              CruxButton(
+                variant: CruxButtonVariant.primary,
                 onPressed: () => unawaited(openWebResultsFile(context, ref)),
-                icon: const Icon(Icons.upload_file),
-                label: Text(l10n.webDashboardOpenFileButton),
+                icon: Icons.upload_file,
+                label: l10n.webDashboardOpenFileButton,
               ),
             ],
           ),
@@ -245,27 +247,23 @@ class _FilterBarState extends ConsumerState<_FilterBar> {
           Row(
             children: [
               Expanded(
-                child: TextField(
+                child: CruxTextField(
                   controller: _controller,
-                  decoration: InputDecoration(
-                    hintText: l10n.webDashboardSearchHint,
-                    prefixIcon: const Icon(Icons.search),
-                    border: const OutlineInputBorder(),
-                    isDense: true,
-                  ),
+                  placeholder: l10n.webDashboardSearchHint,
+                  leading: const Icon(Icons.search, size: 18),
                   onChanged: (text) =>
                       ref.read(webFilterProvider.notifier).setQuery(text),
                 ),
               ),
               const SizedBox(width: 8),
-              TextButton(
+              CruxButton(
                 onPressed: widget.filter.isEmpty
                     ? null
                     : () {
                         _controller.clear();
                         ref.read(webFilterProvider.notifier).clear();
                       },
-                child: Text(l10n.webDashboardClearFilter),
+                label: l10n.webDashboardClearFilter,
               ),
             ],
           ),
@@ -280,8 +278,8 @@ class _FilterBarState extends ConsumerState<_FilterBar> {
                 TestStatus.skipped,
                 TestStatus.unknown,
               ])
-                FilterChip(
-                  label: Text(status.name),
+                CruxChip.selectable(
+                  label: status.name,
                   selected: widget.filter.statuses.contains(status),
                   onSelected: (_) =>
                       ref.read(webFilterProvider.notifier).toggleStatus(status),

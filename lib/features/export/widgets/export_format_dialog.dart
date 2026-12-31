@@ -5,6 +5,7 @@ import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/export/result_exporter.dart';
+import 'package:simcrux/shared/widgets/simcrux_radio_row.dart';
 
 /// Widget key of the dialog frame, so tests and the modal guard can find it.
 const Key kExportFormatDialogKey = Key('exportFormatDialog');
@@ -58,11 +59,10 @@ class _ExportFormatDialogState extends State<_ExportFormatDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final format in ExportFormat.values)
-              RadioListTile<ExportFormat>(
+              SimCruxRadioRow<ExportFormat>(
                 key: Key('exportFormat_${format.id}'),
                 value: format,
-                title: Text(_formatLabel(l10n, format)),
-                contentPadding: EdgeInsets.zero,
+                label: _formatLabel(l10n, format),
               ),
           ],
         ),
