@@ -220,7 +220,7 @@ exit `2` and a message naming the detector. Spell detectors out in
 |---|---|
 | `0` | All tests passed, or failures stayed below `--fail-threshold`. |
 | `1` | At least `--fail-threshold` tests failed, timed out or ended `unknown` (plus `vacuous` ones under `--fail-on-vacuous`), or `--fail-on-regression` found a new failure. |
-| `2` | SimCrux could not do what was asked: a usage error, a `simcrux.yaml` that fails to load, from 2.1 a project that only [lists runs to show](flow-ingest.md#project) and has no test, an import or export that could not be written, a `--fail-on-regression` baseline that could not be read, a license that does not include the regression gate, or a build without the regression comparison engine (the standalone binary), a test that was scheduled but never reported a result (stderr names it), or an unexpected error in the runner. |
+| `2` | SimCrux could not do what was asked: a usage error, a `simcrux.yaml` that fails to load, from 2.1 a project that only [lists runs to show](flow-ingest.md#project) and has no test, from 2.1 a run that selects no test (the project has none, or `--filter` matched none; stderr says `error: no test was selected`), an import or export that could not be written, a `--fail-on-regression` baseline that could not be read, a license that does not include the regression gate, or a build without the regression comparison engine (the standalone binary), a test that was scheduled but never reported a result (stderr names it), or an unexpected error in the runner. |
 | `3` | From 1.2, <span class="tier tier-enterprise">Enterprise</span>: an organization's threshold for implementation runs failed. See below. |
 
 From 1.2 a `3` is possible when an organization's signed policy sets thresholds
@@ -230,6 +230,10 @@ See [Organization thresholds](flow-ci.md#org). The `simcrux flow` subcommands
 have [their own table](flow-ci.md#exit-codes) and exit `64` for a bad command
 line, where everything above keeps `2`. The standalone `simcrux` binary never
 exits `3`.
+
+Before 2.1 a run that selected no test exited `0`. A pipeline that splits one
+project across jobs with `--filter` should give each job a filter that matches
+at least one test; a job whose filter can match nothing now fails with `2`.
 
 A test ends `unknown` when SimCrux could not decide its outcome (for example
 when its simulator binary could not be started, or no driver is registered for
