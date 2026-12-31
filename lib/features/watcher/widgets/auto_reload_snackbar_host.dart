@@ -43,14 +43,30 @@ class _AutoReloadSnackbarHostState
     return widget.child;
   }
 
+  bool get _hasPending =>
+      ref.read(autoReloadNotifierProvider).pendingPaths.isNotEmpty;
+
   /// The banner lives in the app-level messenger, so it outlives this host
   /// unless it is closed here: leaving the project screen settles the ask.
   /// Deactivation, not dispose, because the ancestor lookup is only legal
-  /// while the element is still active.
+  /// while the element is still active. Only a host with a change pending
+  /// closes it: the messenger is shared, so an unrelated tab closing must
+  /// not take another tab's question away.
   @override
   void deactivate() {
-    hideCruxReloadPrompt(context);
+    if (_hasPending) hideCruxReloadPrompt(context);
     super.deactivate();
+  }
+
+  /// A host reparented under a GlobalKey (a pane split, a tab moved) is
+  /// deactivated then activated; its change is still unanswered, so ask
+  /// again once the move has settled.
+  @override
+  void activate() {
+    super.activate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _hasPending) _showPrompt(context);
+    });
   }
 
   /// The suite's source-changed prompt, the same banner in every product. It
