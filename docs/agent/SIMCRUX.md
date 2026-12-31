@@ -73,7 +73,8 @@ simcrux trend alu/sub_fail runs/*.ndjson --json
 
 A tool's text is byte for byte what the command writes, so a script and an
 agent read the same document. `simcrux --ci <config> --json` is a different,
-older document (`{"totals": ...}`) and does not change.
+older document (`{"totals": ...}`) and does not change. A `--ci` run that
+selects no test exits 2, as `run` answers `input_error` (`run.no_tests`).
 
 ## When to call it
 

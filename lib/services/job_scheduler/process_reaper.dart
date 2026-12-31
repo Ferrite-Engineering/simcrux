@@ -462,12 +462,31 @@ class _OsReapable extends MutableReapableProcess {
   bool kill([ProcessSignal signal = ProcessSignal.sigterm]) =>
       _process.kill(signal);
 
+  /// The latest [writeStdin], which the next one waits for.
+  Future<void> _lastWrite = Future<void>.value();
+
   // Encoded here rather than by setting the sink's encoding, so a handle
   // whose stdin is never written never touches the sink.
+  //
+  // Serialised: an `add` while the previous write's `flush` is pending
+  // throws "StreamSink is bound to a stream", so two requests sent together
+  // (a plugin's `cancel` and `shutdown`) would lose the second. Each write
+  // waits for the one before it, so both arrive, in call order. A failed
+  // write reports to its own caller and does not stop the next being tried.
   @override
-  Future<void> writeStdin(String data) async {
-    _process.stdin.add(_encoding.encode(data));
-    await _process.stdin.flush();
+  Future<void> writeStdin(String data) {
+    final previous = _lastWrite;
+    final write = () async {
+      try {
+        await previous;
+      } on Object {
+        // The earlier caller has this error; this write is tried on its own.
+      }
+      _process.stdin.add(_encoding.encode(data));
+      await _process.stdin.flush();
+    }();
+    _lastWrite = write;
+    return write;
   }
 }
 

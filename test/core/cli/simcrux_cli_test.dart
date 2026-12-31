@@ -335,6 +335,44 @@ targets:
         );
       });
 
+      test('a --filter that selects no test exits 2, never 0, and says '
+          'so', () async {
+        // An empty run counts no failure; `run --json` answers input_error
+        // (run.no_tests) for the same arguments.
+        final config = writeConfig();
+        final code = await run(
+          <String>['--ci', config, '--filter', 'nomatch'],
+          cli: scriptedCli(),
+        );
+        expect(code, 2);
+        expect(
+          err,
+          contains(
+            'error: no test was selected: the project has none, or the '
+            'filter matched none.',
+          ),
+        );
+      });
+
+      test('run --json keeps answering input_error (run.no_tests) for the '
+          'same arguments', () async {
+        final config = writeConfig();
+        final code = await run(
+          <String>['run', config, '--filter', 'nomatch', '--json'],
+          cli: scriptedCli(),
+        );
+        expect(code, 65);
+        final document = jsonDecode(out.join('\n')) as Map<String, Object?>;
+        expect(document['outcome'], 'input_error');
+        expect(
+          [
+            for (final d in document['diagnostics']! as List<Object?>)
+              (d! as Map<String, Object?>)['code'],
+          ],
+          contains('run.no_tests'),
+        );
+      });
+
       test('a missing config exits 2', () async {
         final code = await run(
           <String>['--ci', p.join(tmp.path, 'missing.yaml')],

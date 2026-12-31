@@ -48,6 +48,58 @@ void main() {
       expect(process.stdinBytes, [0x63, 0x61, 0x66, 0xE9, 0x0A]);
     });
 
+    test(
+      'two writes not awaited in between both arrive, in call order',
+      () async {
+        // A plugin's run is cancelled while the scheduler shuts down: a
+        // `cancel` and a `shutdown` request go to one stdin together. A second
+        // add while the first flush is pending used to throw "StreamSink is
+        // bound to a stream", and the second request was lost.
+        final process = _ByteProcess();
+        final reaper = WindowsJobObjectReaper(
+          host: host,
+          start: (executable, args, {environment, workingDirectory}) async =>
+              process,
+        );
+        final handle = await reaper.spawnGrouped(
+          plugin,
+          const [],
+          encoding: utf8,
+        );
+
+        final first = handle.writeStdin('cancel\n');
+        final second = handle.writeStdin('shutdown\n');
+        await Future.wait([first, second]);
+
+        expect(utf8.decode(process.stdinBytes), 'cancel\nshutdown\n');
+      },
+    );
+
+    test('a failed write reports to its caller and the next one is still '
+        'delivered', () async {
+      final process = _ByteProcess();
+      final reaper = WindowsJobObjectReaper(
+        host: host,
+        start: (executable, args, {environment, workingDirectory}) async =>
+            process,
+      );
+      final handle = await reaper.spawnGrouped(
+        plugin,
+        const [],
+        encoding: latin1,
+      );
+
+      // U+2713 has no latin1 byte, so the first write fails in the encoder
+      // before anything reaches the pipe; the second is plain ASCII.
+      final first = handle.writeStdin('✓\n');
+      final second = handle.writeStdin('ok\n');
+      await Future.wait([
+        expectLater(first, throwsA(isA<ArgumentError>())),
+        expectLater(second, completes),
+      ]);
+      expect(process.stdinBytes, [0x6F, 0x6B, 0x0A]);
+    });
+
     test('stdout is decoded with the spawn encoding', () async {
       final process = _ByteProcess(stdoutBytes: utf8.encode('Größe ✓\nok\n'));
       final reaper = WindowsJobObjectReaper(

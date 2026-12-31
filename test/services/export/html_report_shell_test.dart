@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
 import 'package:simcrux/services/export/html_report_shell.dart';
@@ -50,6 +52,26 @@ void main() {
       HtmlReportShell.escape('a & b < c > d "e"'),
       'a &amp; b &lt; c &gt; d &quot;e&quot;',
     );
+  });
+
+  test('scriptSafeJson writes no angle bracket or ampersand', () {
+    const value = <String, Object?>{
+      'm': '</script><!-- & -->',
+      'n': 1,
+    };
+    final encoded = HtmlReportShell.scriptSafeJson(value);
+    // The JSON spec's \uXXXX escape (RFC 8259 §7), not the encoder's output,
+    // is the expectation: < is U+003C, > is U+003E, & is U+0026.
+    const bs = r'\';
+    expect(
+      encoded,
+      '{"m":"${bs}u003c/script${bs}u003e${bs}u003c!-- ${bs}u0026 '
+      '--${bs}u003e","n":1}',
+    );
+    expect(encoded, isNot(contains('<')));
+    expect(encoded, isNot(contains('>')));
+    expect(encoded, isNot(contains('&')));
+    expect(jsonDecode(encoded), value);
   });
 
   test('every TestStatus has a palette rule', () {

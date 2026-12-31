@@ -1,8 +1,6 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:convert';
-
 import 'package:simcrux/domain/enums/test_status.dart';
 import 'package:simcrux/domain/models/dashboard_row.dart';
 import 'package:simcrux/domain/models/test_run.dart';
@@ -48,7 +46,9 @@ class HtmlExporter implements ResultExporter {
     for (final row in rows) {
       totals.update(row.result.status, (n) => n + 1, ifAbsent: () => 1);
     }
-    final rowsJson = jsonEncode([
+    // Script-safe: a `</script>` in a failure message, a name or a path must
+    // not end the data block below.
+    final rowsJson = HtmlReportShell.scriptSafeJson([
       for (final row in rows)
         <String, Object?>{
           'id': row.testId,

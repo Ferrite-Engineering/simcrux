@@ -957,6 +957,87 @@ void main() {
       });
     });
 
+    group('a run that selects no test', () {
+      // An empty run counts no failure, so it exited 0 as though tests
+      // passed. `run --json` answers input_error (`run.no_tests`) for the
+      // same arguments; `--ci` exits 2, its code for a project it cannot run.
+      const noTestLine =
+          'error: no test was selected: the project has none, or the filter '
+          'matched none.';
+
+      Future<(CiRunResult, List<String>, List<String>)> runWith({
+        required RegressionConfig config,
+        String? filter,
+        bool cancelled = false,
+      }) async {
+        final stdoutLines = <String>[];
+        final stderrLines = <String>[];
+        final outcome =
+            await CiRunner(
+              configLoader: ConfigLoader(),
+              schedulerFactory: (_) => _FakeScheduler(
+                (_) => TestStatus.pass,
+                cancelled: cancelled,
+              ),
+              exporterRegistry: const ExporterRegistry(),
+              fileWriter: (_, _) async {},
+              stdoutWriter: stdoutLines.add,
+              stderrWriter: stderrLines.add,
+              streamingWriterFactory: _testStreamingFactory(),
+            ).run(
+              args: CliArgs(
+                projectPaths: const ['/p/simcrux.yaml'],
+                ciMode: true,
+                filter: filter,
+              ),
+              config: config,
+            );
+        return (outcome, stdoutLines, stderrLines);
+      }
+
+      test('a filter that matches nothing exits 2 and says so', () async {
+        final (outcome, stdoutLines, stderrLines) = await runWith(
+          config: _config([_spec('unit', 'one'), _spec('unit', 'two')]),
+          filter: 'nomatch',
+        );
+        expect(outcome.exitCode, 2);
+        expect(stderrLines, [noTestLine]);
+        expect(
+          stdoutLines,
+          contains(contains('0 tests')),
+          reason: 'the summary still says what ran',
+        );
+      });
+
+      test('suites with no test exit 2 and say so', () async {
+        final (outcome, _, stderrLines) = await runWith(config: _config([]));
+        expect(outcome.exitCode, 2);
+        expect(stderrLines, [noTestLine]);
+      });
+
+      test('a filter that matches a test is unaffected', () async {
+        final (outcome, _, stderrLines) = await runWith(
+          config: _config([_spec('unit', 'one'), _spec('unit', 'two')]),
+          filter: 'one',
+        );
+        expect(outcome.exitCode, 0);
+        expect(outcome.run.testIds, ['unit/one']);
+        expect(stderrLines, isEmpty);
+      });
+
+      test(
+        'a cancelled empty run is not reported as an empty selection',
+        () async {
+          final (outcome, _, stderrLines) = await runWith(
+            config: _config([]),
+            cancelled: true,
+          );
+          expect(outcome.cancelled, isTrue);
+          expect(stderrLines, isNot(contains(noTestLine)));
+        },
+      );
+    });
+
     test('--json prints a compact totals summary on stdout', () async {
       final lines = <String>[];
       final runner = CiRunner(

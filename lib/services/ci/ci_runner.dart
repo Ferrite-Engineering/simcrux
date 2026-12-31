@@ -523,6 +523,15 @@ class CiRunner {
     // reported: the totals only count what came back.
     if ((!exportsWritten || !allReported) && exitCode < 2) exitCode = 2;
 
+    // A run that selected no test counted no failure, and would pass. Asked
+    // to run nothing, `--ci` exits 2 as for a project it cannot run, and
+    // `run` answers input_error (`run.no_tests`) for the same arguments. A
+    // cancelled run says so on its own.
+    if (tests.isEmpty && !cancelled) {
+      stderrWriter(noTestSelectedError);
+      if (exitCode < 2) exitCode = 2;
+    }
+
     return CiRunResult(
       run: run,
       rows: rows,
@@ -533,6 +542,12 @@ class CiRunner {
       replacedResultsOf: replacedResultsOf,
     );
   }
+
+  /// The stderr line of a run that selected no test: the project has none,
+  /// or `--filter` matched none. The run exits 2.
+  static const String noTestSelectedError =
+      'error: no test was selected: the project has none, or the filter '
+      'matched none.';
 
   /// The most test ids [_checkEveryTestReported] names before it summarises
   /// the rest as a count.
