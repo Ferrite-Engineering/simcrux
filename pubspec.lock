@@ -231,6 +231,13 @@ packages:
       relative: true
     source: path
     version: "0.3.0"
+  crux_liberty:
+    dependency: "direct main"
+    description:
+      path: "crux-shared/packages/crux_liberty"
+      relative: true
+    source: path
+    version: "0.1.0"
   crux_license:
     dependency: "direct main"
     description:

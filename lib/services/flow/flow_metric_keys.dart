@@ -122,6 +122,18 @@ abstract final class GlsMetricKeys {
   /// `true` when the PDK version found here differs from the run's.
   static const String versionDiffers = 'flow.gls.version_differs';
 
+  /// Where the cell models came from: `pdk` (the run's own
+  /// `CELL_VERILOG_MODELS`) or `liberty` (generated from the run's Liberty).
+  static const String models = 'flow.gls.models';
+
+  /// The Liberty file generated models came from, as a base name (never a
+  /// path). Absent for `pdk` models.
+  static const String modelsLiberty = 'flow.gls.models_liberty';
+
+  /// The cells generated models could not simulate, `<cell> <reason>` joined
+  /// by `, `: up to ten, then `and <n> more`. Absent when there are none.
+  static const String unmodelledCells = 'flow.gls.unmodelled_cells';
+
   /// The clock the comparison sampled on.
   static const String clock = 'flow.gls.clock';
 

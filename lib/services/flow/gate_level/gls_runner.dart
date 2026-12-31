@@ -6,6 +6,8 @@ import 'dart:io';
 
 import 'package:crux_flow/crux_flow.dart'
     show FlowContainment, FlowContainmentException;
+import 'package:crux_liberty/crux_liberty.dart'
+    show LibertyParseException, LibertyParser;
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/domain/enums/test_status.dart';
@@ -21,6 +23,7 @@ import 'package:simcrux/services/flow/gate_level/gls_netlist.dart';
 import 'package:simcrux/services/flow/gate_level/gls_outcome.dart';
 import 'package:simcrux/services/flow/gate_level/gls_run_info.dart';
 import 'package:simcrux/services/flow/gate_level/gls_trace_comparator.dart';
+import 'package:simcrux/services/flow/gate_level/liberty_cell_models.dart';
 import 'package:simcrux/services/flow/gate_level/pdk_cell_models.dart';
 import 'package:simcrux/services/job_scheduler/gls_scratch.dart';
 
@@ -42,10 +45,17 @@ class GlsOptions {
     this.clock,
     this.tests = const <String>[],
     this.delayFile,
+    this.models = GlsModelSource.pdk,
   });
 
   /// `nl` (the default) or `pnl`.
   final String netlist;
+
+  /// Where the cell models come from: [GlsModelSource.pdk] (the default, the
+  /// run's own `CELL_VERILOG_MODELS`) or [GlsModelSource.liberty] (generated
+  /// from the run's Liberty for its default corner). Generated models have
+  /// no timing arcs, so they never meet a [delayFile].
+  final String models;
 
   /// Whether X-asymmetry alone fails a test.
   final bool strictX;
@@ -180,7 +190,13 @@ class GlsPlanSet {
     this.unmatched = const <String>[],
     this.info,
     this.runProblem,
+    this.unmodelled = const <LibertyUnmodelledCell>[],
   });
+
+  /// With generated models: every cell the netlist instantiates that they
+  /// cannot simulate. Non-empty only when every plan is
+  /// [GlsNotRunReason.cellsUnmodelled].
+  final List<LibertyUnmodelledCell> unmodelled;
 
   /// One plan per selected test, in the order the project lists them.
   final List<GlsPlan> plans;
@@ -273,26 +289,72 @@ abstract final class GlsPlanner {
     GlsBackgroundRunner background = glsRunDirect,
   }) async {
     final models = info.models;
-    if (!models.ok) {
-      return GlsPlanSet(
-        plans: <GlsPlan>[
-          for (final s in selected)
-            GlsPlan.skipped(
-              original: s,
-              gateId: gateIdFor(s),
-              reason: GlsNotRunReason.modelsMissing,
-              skipDetail: models.problemDetail,
-            ),
-        ],
-        info: info,
-      );
-    }
+    GlsPlanSet missing(String? detail) => GlsPlanSet(
+      plans: <GlsPlan>[
+        for (final s in selected)
+          GlsPlan.skipped(
+            original: s,
+            gateId: gateIdFor(s),
+            reason: GlsNotRunReason.modelsMissing,
+            skipDetail: detail,
+          ),
+      ],
+      info: info,
+    );
+    final generated = options.models == GlsModelSource.liberty;
     final delayFile = options.delayFile;
+    if (generated) {
+      // Generated models have no timing arcs for a delay file to annotate.
+      if (delayFile != null) return missing(kSdfNeedsPdkModels);
+      if (models.liberty == null) {
+        return missing(
+          models.libertyProblem == PdkModelsProblem.notRecorded ||
+                  models.libertyProblemDetail == null
+              ? kLibertyNotRecorded
+              : models.libertyProblemDetail,
+        );
+      }
+    } else if (!models.ok) {
+      return missing(models.problemDetail);
+    }
     if (delayFile != null && !_delayFileInRun(delayFile, info.runRoot)) {
       return _allSkipped(info, selected, GlsNotRunReason.runUnreadable);
     }
     final netlistPath = info.netlistPath;
     final design = info.design;
+    var modelFiles = models.models;
+    if (generated) {
+      final file = p.join(runDir, 'cell_models.v');
+      final made = await _generateModels(
+        background,
+        liberty: models.liberty!,
+        powerDefine: models.powerDefine,
+        physicalCells: info.physicalCells,
+        netlist: netlistPath,
+        out: file,
+      );
+      if (made.problem != null) return missing(made.problem);
+      if (made.unmodelled == null) {
+        return _allSkipped(info, selected, GlsNotRunReason.netlistMissing);
+      }
+      if (made.unmodelled!.isNotEmpty) {
+        final detail = formatUnmodelledCells(made.unmodelled!);
+        return GlsPlanSet(
+          plans: <GlsPlan>[
+            for (final s in selected)
+              GlsPlan.skipped(
+                original: s,
+                gateId: gateIdFor(s),
+                reason: GlsNotRunReason.cellsUnmodelled,
+                skipDetail: detail,
+              ),
+          ],
+          info: info,
+          unmodelled: made.unmodelled!,
+        );
+      }
+      modelFiles = <String>[file];
+    }
     final GlsNetlistPorts? netlistPorts;
     try {
       netlistPorts = await background(
@@ -320,11 +382,72 @@ abstract final class GlsPlanner {
           runDir: runDir,
           scratch: scratch,
           background: background,
+          modelFiles: modelFiles,
         ),
       );
     }
     return GlsPlanSet(plans: plans, info: info);
   }
+
+  /// The [GlsPlan.skipDetail] of [GlsNotRunReason.modelsMissing] when
+  /// generated models meet a delay file.
+  static const String kSdfNeedsPdkModels = 'sdf_needs_pdk_models';
+
+  /// The [GlsPlan.skipDetail] of [GlsNotRunReason.modelsMissing] when the run
+  /// records no Liberty for its default corner.
+  static const String kLibertyNotRecorded = 'liberty_not_recorded';
+
+  /// The [GlsPlan.skipDetail] of [GlsNotRunReason.modelsMissing] when the
+  /// run's Liberty does not parse.
+  static const String kLibertyUnreadable = 'liberty_unreadable';
+
+  /// [cells] as the result names them: `<cell> <reason>` for up to ten, then
+  /// `and <n> more`.
+  static String formatUnmodelledCells(List<LibertyUnmodelledCell> cells) {
+    final shown = cells.take(10).map((c) => c.label).join(', ');
+    final rest = cells.length - 10;
+    return rest > 0 ? '$shown, and $rest more' : shown;
+  }
+
+  /// Generates the models from [liberty] into [out] and checks the netlist's
+  /// cell types against them, on [background]. Static, so the closure handed
+  /// to the isolate captures these plain values only.
+  ///
+  /// `problem` is a fixed token when the Liberty cannot be read;
+  /// `unmodelled` is null when the netlist cannot be read, else the cells it
+  /// instantiates that the models cannot simulate (the file is written
+  /// either way, for the record).
+  static Future<({String? problem, List<LibertyUnmodelledCell>? unmodelled})>
+  _generateModels(
+    GlsBackgroundRunner background, {
+    required String liberty,
+    required String powerDefine,
+    required List<String> physicalCells,
+    required String netlist,
+    required String out,
+  }) => background(() async {
+    final LibertyCellModelSet set;
+    try {
+      set = LibertyCellModels.generate(
+        LibertyParser.parseFile(liberty),
+        powerDefine: powerDefine,
+        physicalCells: physicalCells,
+      );
+    } on LibertyParseException {
+      return (problem: kLibertyUnreadable, unmodelled: null);
+    } on FileSystemException {
+      return (problem: kLibertyUnreadable, unmodelled: null);
+    }
+    await File(out).writeAsString(set.text);
+    final GlsNetlistCells? cells;
+    try {
+      cells = await GlsNetlistCells.read(netlist);
+    } on FileSystemException {
+      return (problem: null, unmodelled: null);
+    }
+    if (cells == null) return (problem: null, unmodelled: null);
+    return (problem: null, unmodelled: set.check(cells));
+  });
 
   static GlsPlanSet _allSkipped(
     GlsRunInfo info,
@@ -393,6 +516,7 @@ abstract final class GlsPlanner {
     required String runDir,
     required GlsScratch scratch,
     required GlsBackgroundRunner background,
+    required List<String> modelFiles,
   }) async {
     GlsPlan skip(GlsNotRunReason reason, [String? detail]) => GlsPlan.skipped(
       original: spec,
@@ -469,6 +593,7 @@ abstract final class GlsPlanner {
       gateExtraTops: tops,
       info: info,
       annotated: options.delayFile != null,
+      models: modelFiles,
     );
     return GlsPlan.run(
       original: spec,
@@ -502,6 +627,7 @@ abstract final class GlsPlanner {
     required List<String> gateExtraTops,
     required GlsRunInfo info,
     bool annotated = false,
+    List<String>? models,
   }) {
     const quiet = WaveformPolicy(capture: WaveformCapturePolicy.never);
     final rtl = original.copyWith(
@@ -519,7 +645,7 @@ abstract final class GlsPlanner {
       sources: <String>[
         ...benchSources,
         ...gateExtraSources,
-        ...info.models.models,
+        ...(models ?? info.models.models),
         info.netlistPath,
       ],
       defines: <String, String>{
@@ -1199,7 +1325,12 @@ class GlsScheduler implements JobScheduler {
       GlsMetricKeys.target: info.target,
       if (info.pdk != null) GlsMetricKeys.pdk: info.pdk!,
       GlsMetricKeys.strictX: '${options.strictX}',
-      GlsMetricKeys.bannered: '${models.bannered}',
+      GlsMetricKeys.bannered: '${models.row.banneredFor(options.models)}',
+      GlsMetricKeys.models: options.models,
+      if (options.models == GlsModelSource.liberty && models.liberty != null)
+        GlsMetricKeys.modelsLiberty: p.basename(models.liberty!),
+      if (reason == GlsNotRunReason.cellsUnmodelled && plan.skipDetail != null)
+        GlsMetricKeys.unmodelledCells: plan.skipDetail!,
       GlsMetricKeys.versionDiffers:
           '${models.warnings.contains(PdkModelsWarning.versionDiffers)}',
       GlsMetricKeys.rtlTest: plan.original.id,

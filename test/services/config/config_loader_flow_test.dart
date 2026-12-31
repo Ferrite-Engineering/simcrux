@@ -528,6 +528,24 @@ flow:
       );
     });
 
+    test('gls.models is pdk or liberty, pdk by default', () async {
+      const base = '    - name: l\n      kind: librelane\n      config: c.yaml';
+      expect(
+        errorsOf('$base\n      gls: {models: yosys}'),
+        anyElement(contains('pdk or liberty')),
+      );
+      expect(errorsOf('$base\n      gls: {models: liberty}'), isEmpty);
+      expect(errorsOf('$base\n      gls: {models: pdk}'), isEmpty);
+      final config = await loader(files: {projectFile: flowOnly}).load(
+        projectFile,
+      );
+      expect(config.flow!.entries.first.gls!.models, 'pdk');
+      expect(
+        const FlowGlsConfig(models: 'liberty'),
+        isNot(const FlowGlsConfig()),
+      );
+    });
+
     test('a nextpnr synthesis key beside fusesoc is an error', () {
       expect(
         errorsOf('''

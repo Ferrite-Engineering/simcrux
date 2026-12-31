@@ -225,6 +225,96 @@ ones at RTL and gate level, with and without `XPROBE`. Committed port VCDs in
   the bus ports split into bits). The unchanged testbench does not bind it:
   `port "a" is not a port of uut` (Icarus exit 8). It is the port-shape case.
 
+## Models generated from the Liberty
+
+**Result: measured on sky130A.** `models: liberty` (`--models liberty`)
+simulates the netlist against functional models that
+`lib/services/flow/gate_level/liberty_cell_models.dart` writes from the run's
+own Liberty for its default corner, instead of the PDK's
+`CELL_VERILOG_MODELS`. The rule was fixed before the build and is applied as
+written: a family's generated models are **measured** when, with the same
+testbenches, port dumps and `gls_compare.py` as above, every case gives the
+testbench verdict the PDK's own models give, 0 real differences and the same
+x-asymmetry bit count, the power-aware netlist behaves as with the PDK
+models, and every per-cell check below passes for the family's library.
+gf180mcuD and ihp-sg13g2 stay bannered whatever their numbers: only the adder
+exists for them, and Icarus cannot judge it. Verilator is recorded, never
+gated.
+
+### Per cell, every cell of three libraries
+
+`test/static/liberty_cell_models_live_test.dart` (tag `oss-cad-live`), on
+sky130_fd_sc_hd (tt_025C_1v80, 428 cells), gf180mcu_fd_sc_mcu7t5v0
+(tt_025C_5v00, 229) and sg13g2_stdcell (typ_1p20V_25C, 84):
+
+| Check | sky130_fd_sc_hd | gf180mcu_fd_sc_mcu7t5v0 | sg13g2_stdcell |
+|---|---|---|---|
+| Cells that cannot be modelled | none | none | none |
+| Combinational cells proved equal to Yosys `read_liberty` (`equiv_make`, `equiv_simple`, `equiv_status -assert`; three-state cells excluded) | all | all | all |
+| Every cell with an output against the PDK model (`-DFUNCTIONAL`) under Icarus: every input combination (combinational, up to ten inputs), then 1,200 single-input changes, outputs equal with x and z after each | 0 differences | 0 differences | 0 differences |
+
+The clock gates Yosys skips (`dlclkp`, `sdlclkp`, `icgtn`, `icgtp`, `lgcp`,
+`slgcp`) are written from their level-sensitive state tables, each checked
+against its `clock_gating_integrated_cell` type for every input and state
+before it is written. The PDK-model oracle decides the sequential cells:
+Yosys proves over its own `$dffsr` and `$dlatch` semantics and cannot see an
+event-ordering error. It catches each deliberate fault tried on the
+generator (three-state polarity swapped, `clear_preset_var1` and `2` swapped,
+clear and preset made edge-only, a state table's hold read as low, AND written
+as OR) on all three libraries.
+
+### Gate-level cases, sky130A
+
+Measured 2026-12-30 on an Apple M4 with OSS CAD Suite 2026-10-13 (Icarus
+Verilog 14.0 (devel) s20260301-578), through `simcrux flow gls` and
+`gls_compare.py`, on the trimmed path_adder run and the PicoRV32 runs (plain
+and clock-gated, 41 `dlclkp_1`) of the `flow-live.yml` run of 2026-12-28
+(Linux x64 LibreLane 3.0.16, sky130A open_pdks `8afc8346`):
+
+| Case | PDK's own models | Generated models |
+|---|---|---|
+| path_adder | equal; 0 real, 0 x-asymmetry | equal; 0 real, 0 x-asymmetry |
+| PicoRV32 | passes; 0 real of 528 samples; 39,344 x-asymmetry bits | passes; 0 real of 528; **39,344** x-asymmetry bits |
+| PicoRV32 clock-gated | passes; 0 real of 528; 39,344 bits | passes; 0 real of 528; **39,344** bits |
+| PicoRV32 `pnl`, supply tied (`gls_power.v`) | passes, as `nl` | passes; 0 real; 39,344 bits, as `nl` |
+| PicoRV32 `pnl`, no power define | does not compile | does not compile (`port "VGND" is not a port of ANTENNA_1`, exit 80) |
+| PicoRV32 `pnl`, supplies floating | fails: timeout after 4,004 cycles, 16 errors | fails: timeout after 4,004 cycles, 16 errors |
+| MAC, text dump without `XPROBE` | as the RTL | byte-identical to the RTL's |
+| MAC, text dump with `XPROBE` | `parity` 0 where the RTL is x | byte-identical to the PDK models' dump |
+
+The MAC under `simcrux flow gls --models liberty` classifies as above with the
+PDK models: X-asymmetry only, 0 real, the probe X-asymmetric on 199 samples.
+That case found one fault before it passed: a level-sensitive clear held from
+time zero was missed until the first clock edge (the `always` block was not
+yet waiting when the reset value arrived), so the gate was x where the PDK
+model's UDP is already reset and the plain test came out `equal` instead of
+X-asymmetric. Every storage block now also evaluates once after time zero.
+
+gf180mcuD and ihp-sg13g2, path_adder under Icarus with generated models:
+equal, 0 real, 0 x-asymmetry (x for ever on both sides, as with the PDK
+models). Bannered.
+
+### Verilator, recorded
+
+On the OSS CAD Suite of 2026-11-12 (Verilator 5.055 devel rev
+v5.054-183-g9040f8666), `regen_gate_level.py --case path_adder` with the PDK's
+own sky130 models: the testbench passes at RTL and gate level, 0 real
+differences of 201 samples. The 2026-10-13 suite (Verilator 5.053 rev
+v5.052-385) fails the same netlist and models with 94 real samples, and the
+2026-10-21 suite above passed it, so the difference is the Verilator revision,
+not the models. The generated models have not been run under Verilator;
+gate-level simulation stays Icarus-only.
+
+### What generated models are not
+
+No timing arcs: `models: liberty` with a delay file is refused
+(`models_missing`, `sdf_needs_pdk_models`). A netlist that instantiates a cell
+the generator could not model, or a cell neither the Liberty nor the run's
+`FILL_CELLS`, `DECAP_CELLS`, `WELLTAP_CELL` and `ENDCAP_CELL` name, runs
+nothing: every test is `not_run` with `cells_unmodelled`, and the result names
+the cells. A cell is never simulated as an empty module in place of its
+logic.
+
 ## Hand-offs
 
 - Gate-level triage builds on these fixtures: the PicoRV32 x-asymmetry

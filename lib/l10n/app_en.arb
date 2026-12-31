@@ -4550,6 +4550,40 @@
   "@glsReasonModelsMissing": {
     "description": "Why a gate-level test did not run. PDK is process design kit. The menu path is spoken as written."
   },
+  "glsReasonCellsUnmodelled": "The netlist uses cells that the models generated from the Liberty cannot simulate, so nothing was run.",
+  "@glsReasonCellsUnmodelled": {
+    "description": "Why a gate-level test did not run, when its cell models were generated from the Liberty file. Liberty is a file format name, never translated."
+  },
+  "glsNoteUnmodelledCells": "Cells without a model: {cells}.",
+  "@glsNoteUnmodelledCells": {
+    "description": "Inspector line naming each cell the generated models cannot simulate, with its reason token. {cells} is a list of cell names and tokens, never translated.",
+    "placeholders": {
+      "cells": {
+        "type": "String",
+        "example": "sky130_fd_sc_hd__dlclkp_1 statetable_edge"
+      }
+    }
+  },
+  "glsNoteModelsLiberty": "Cell models: generated from {liberty}.",
+  "@glsNoteModelsLiberty": {
+    "description": "Inspector line: the cell models were generated from this Liberty file. {liberty} is a file name, never translated.",
+    "placeholders": {
+      "liberty": {
+        "type": "String",
+        "example": "sky130_fd_sc_hd__tt_025C_1v80.lib"
+      }
+    }
+  },
+  "glsGeneratedModelsBanner": "Gate-level simulation with models generated from the Liberty is not yet measured on {pdk}; read this result as unmeasured.",
+  "@glsGeneratedModelsBanner": {
+    "description": "Note on a gate-level result simulated with generated cell models on a PDK where that is not yet measured. {pdk} is the PDK's name, never translated. Liberty is a file format name, never translated.",
+    "placeholders": {
+      "pdk": {
+        "type": "String",
+        "example": "gf180mcuD"
+      }
+    }
+  },
   "glsReasonNetlistMissing": "The run holds no netlist of the kind asked for.",
   "@glsReasonNetlistMissing": {
     "description": "Why a gate-level test did not run."

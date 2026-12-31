@@ -82,10 +82,18 @@ class FlowGlsConfig {
     this.netlist = 'nl',
     this.strictX = false,
     this.clock,
+    this.models = 'pdk',
   });
 
   /// The netlists a run writes that gate-level simulation may read.
   static const List<String> kNetlists = <String>['nl', 'pnl'];
+
+  /// Where the cell models may come from: the PDK's own (`pdk`, the default)
+  /// or generated from the run's Liberty (`liberty`).
+  static const List<String> kModels = <String>['pdk', 'liberty'];
+
+  /// `pdk` (the default) or `liberty`.
+  final String models;
 
   /// SimCrux test names or `tag:<tag>` selectors.
   final List<String> tests;
@@ -106,11 +114,12 @@ class FlowGlsConfig {
       _listEq(other.tests, tests) &&
       other.netlist == netlist &&
       other.strictX == strictX &&
-      other.clock == clock;
+      other.clock == clock &&
+      other.models == models;
 
   @override
   int get hashCode =>
-      Object.hash(Object.hashAll(tests), netlist, strictX, clock);
+      Object.hash(Object.hashAll(tests), netlist, strictX, clock, models);
 }
 
 /// The `equiv:` sub-block of a LibreLane entry: the netlist-equivalence

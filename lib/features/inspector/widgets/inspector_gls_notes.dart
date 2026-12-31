@@ -86,8 +86,22 @@ List<GlsNote> glsNoteLines(
       (text: l10n.glsOutcomeXOnlyTooltip, title: false),
     if (notRun && view.reason != null)
       (text: GlsLabels.reason(l10n, view.reason!), title: false),
+    if (view.unmodelledCells != null)
+      (text: l10n.glsNoteUnmodelledCells(view.unmodelledCells!), title: false),
     if (view.bannered)
-      (text: l10n.glsPdkBanner(view.pdk ?? view.target), title: false),
+      (
+        text: view.generatedModels
+            ? l10n.glsGeneratedModelsBanner(view.pdk ?? view.target)
+            : l10n.glsPdkBanner(view.pdk ?? view.target),
+        title: false,
+      ),
+    // The PDK's own models are the default and say nothing, as before;
+    // generated models name the Liberty they came from.
+    if (view.generatedModels)
+      (
+        text: l10n.glsNoteModelsLiberty(view.modelsLiberty ?? '?'),
+        title: false,
+      ),
     if (view.versionDiffers) (text: l10n.glsVersionDiffers, title: false),
     if (view.rtlTest != null)
       (text: l10n.glsNoteRtlTest(view.rtlTest!), title: false),

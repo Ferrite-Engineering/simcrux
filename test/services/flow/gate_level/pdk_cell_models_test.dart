@@ -343,6 +343,96 @@ void main() {
         expect(row.provenance, contains('LibreLane'));
       }
     });
+
+    test('generated models are measured on sky130 only, by their own '
+        'acceptance rule; every other family and an unlisted PDK carry the '
+        'banner with them', () {
+      // GLS-GATE.md, "Models generated from the Liberty": the rule passed on
+      // sky130A; gf180mcuD and ihp-sg13g2 have only the adder, which Icarus
+      // cannot judge.
+      expect(PdkGlsTable.rowFor('sky130A').banneredFor('liberty'), isFalse);
+      expect(PdkGlsTable.rowFor('gf180mcuD').banneredFor('liberty'), isTrue);
+      expect(PdkGlsTable.rowFor('ihp-sg13g2').banneredFor('liberty'), isTrue);
+      expect(PdkGlsTable.rowFor('someother').banneredFor('liberty'), isTrue);
+      // The PDK's own models keep their own status.
+      expect(PdkGlsTable.rowFor('sky130A').banneredFor('pdk'), isFalse);
+      expect(PdkGlsTable.rowFor('gf180mcuD').banneredFor('pdk'), isTrue);
+      expect(
+        PdkGlsTable.sky130.generatedProvenance,
+        contains('GLS-GATE.md'),
+      );
+      // The two statuses are separate: a row measured for its own models
+      // and not for generated ones banners only the generated result.
+      const split = PdkGlsRow(
+        family: 'split',
+        prefixes: <String>[],
+        status: PdkGlsStatus.measured,
+        provenance: 'test row',
+      );
+      expect(split.banneredFor('pdk'), isFalse);
+      expect(split.banneredFor('liberty'), isTrue);
+      const reversed = PdkGlsRow(
+        family: 'reversed',
+        prefixes: <String>[],
+        status: PdkGlsStatus.bannered,
+        provenance: 'test row',
+        generated: PdkGlsStatus.measured,
+      );
+      expect(reversed.banneredFor('pdk'), isTrue);
+      expect(reversed.banneredFor('liberty'), isFalse);
+    });
+  });
+
+  group("the run's Liberty for its default corner", () {
+    test('the first file of the first LIB pattern matching DEFAULT_CORNER', () {
+      expect(
+        PdkCellModels.libertyFor(<String, Object?>{
+          'DEFAULT_CORNER': 'nom_tt_025C_1v80',
+          'LIB': <String, Object?>{
+            '*_ss_100C_1v60': <String>['/p/ss.lib'],
+            '*_tt_025C_1v80': <String>['/p/tt.lib', '/p/tt2.lib'],
+            'nom_*': <String>['/p/nom.lib'],
+          },
+        }),
+        '/p/tt.lib',
+      );
+    });
+
+    test('nothing when the corner, LIB or a match is missing', () {
+      expect(
+        PdkCellModels.libertyFor(<String, Object?>{
+          'LIB': <String, Object?>{
+            '*': <String>['/p/a.lib'],
+          },
+        }),
+        isNull,
+      );
+      expect(
+        PdkCellModels.libertyFor(<String, Object?>{
+          'DEFAULT_CORNER': 'nom_tt_025C_1v80',
+        }),
+        isNull,
+      );
+      expect(
+        PdkCellModels.libertyFor(<String, Object?>{
+          'DEFAULT_CORNER': 'nom_tt_025C_1v80',
+          'LIB': <String, Object?>{
+            '*_ff_*': <String>['/p/ff.lib'],
+          },
+        }),
+        isNull,
+      );
+      // A dot in a pattern is a dot, not any character.
+      expect(
+        PdkCellModels.libertyFor(<String, Object?>{
+          'DEFAULT_CORNER': 'nom_tt_025C_1v80',
+          'LIB': <String, Object?>{
+            'nom.tt*': <String>['/p/x.lib'],
+          },
+        }),
+        isNull,
+      );
+    });
   });
 
   group('defines', () {

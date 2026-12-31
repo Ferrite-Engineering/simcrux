@@ -77,6 +77,8 @@ dependencies:
   # SimCrux supplies its own SimcruxAction enum + defaultBindings + labels.
   crux_keybindings:
     path: ./crux-shared/packages/crux_keybindings
+  crux_liberty:
+    path: ./crux-shared/packages/crux_liberty
   crux_license:
     path: ./crux-shared/packages/crux_license
   # AppImage first-run desktop self-integration (Linux/Wayland): writes the

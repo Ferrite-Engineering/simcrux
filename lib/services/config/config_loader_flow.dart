@@ -82,6 +82,7 @@ const Set<String> _kFlowGlsKeys = <String>{
   'netlist',
   'strict_x',
   'clock',
+  'models',
 };
 
 const Set<String> _kFlowEquivKeys = <String>{
@@ -796,11 +797,24 @@ FlowGlsConfig? _readFlowGls(
     );
   }
   final clock = _readRiscvString(node, 'clock', sub, filePath, errors);
+  final models = node['models'] ?? 'pdk';
+  if (!FlowGlsConfig.kModels.contains(models)) {
+    errors.add(
+      _error(
+        path: filePath,
+        node: node.nodes['models'],
+        message: '`$sub.models` must be pdk or liberty (got "$models").',
+      ),
+    );
+  }
   return FlowGlsConfig(
     tests: tests,
     netlist: netlist is String ? netlist : 'nl',
     strictX: strictX == true,
     clock: clock,
+    models: models is String && FlowGlsConfig.kModels.contains(models)
+        ? models
+        : 'pdk',
   );
 }
 

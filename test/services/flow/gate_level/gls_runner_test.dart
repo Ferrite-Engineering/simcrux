@@ -17,6 +17,8 @@ import 'package:simcrux/services/flow/gate_level/gls_outcome.dart';
 import 'package:simcrux/services/flow/gate_level/gls_result.dart';
 import 'package:simcrux/services/flow/gate_level/gls_run_info.dart';
 import 'package:simcrux/services/flow/gate_level/gls_runner.dart';
+import 'package:simcrux/services/flow/gate_level/liberty_cell_models.dart';
+import 'package:simcrux/services/flow/gate_level/pdk_cell_models.dart';
 import 'package:simcrux/services/job_scheduler/gls_scratch.dart';
 
 import '../../../support/gls_support.dart';
@@ -926,6 +928,249 @@ endmodule
         glsRunCompletedProperties(const <TestResult>[], clamp: (n) => n),
         isNull,
       );
+    });
+  });
+
+  group('models generated from the Liberty', () {
+    /// The MAC's ports around [body]: what the planner reads of a netlist.
+    String netlist(String body) =>
+        '''
+module dut(clk, rst_n, en, a, b, acc, cnt, parity);
+  input clk; input rst_n; input en; input [7:0] a; input [7:0] b;
+  output [15:0] acc; output [3:0] cnt; output parity;
+$body
+endmodule
+''';
+
+    /// A MAC run whose `LIB` names the fixture library for its default
+    /// corner, under the fake PDK root, with [body] as the netlist's cells.
+    Future<GlsRunInfo> libertyRun(
+      String body, {
+      bool recordLib = true,
+      String libName = 'cells.lib',
+      bool copyLib = true,
+    }) async {
+      final root = p.join(
+        tmp.path,
+        '.ciel',
+        'ciel',
+        'sky130',
+        'versions',
+        kGlPdkVersion,
+      );
+      final libDir = p.join(root, 'sky130A', 'libs.ref', 'lcm', 'lib');
+      Directory(libDir).createSync(recursive: true);
+      if (copyLib) {
+        File(
+          'test/fixtures/liberty_models/cells.lib',
+        ).copySync(p.join(libDir, libName));
+      }
+      final info = await macRun(
+        extra: <String, Object?>{
+          if (recordLib) ...<String, Object?>{
+            'DEFAULT_CORNER': 'nom_tt_025C_1v80',
+            'LIB': <String, Object?>{
+              '*_ss_100C_1v60': <String>[p.join(libDir, 'ss.lib')],
+              '*_tt_025C_1v80': <String>[p.join(libDir, libName)],
+            },
+          },
+          'FILL_CELLS': <String>['FILL1', 'FILL*'],
+          'WELLTAP_CELL': 'TAP1',
+        },
+      );
+      File(
+        p.join(run, 'final', 'nl', 'dut.nl.v'),
+      ).writeAsStringSync(netlist(body));
+      return info;
+    }
+
+    const liberty = GlsOptions(models: GlsModelSource.liberty);
+
+    test('the run records its Liberty for the default corner and its '
+        'physical cells', () async {
+      final info = await libertyRun('');
+      expect(p.basename(info.models.liberty!), 'cells.lib');
+      expect(info.physicalCells, <String>['FILL1', 'TAP1']);
+    });
+
+    test('the gate run compiles the generated file in place of the PDK '
+        'models, generated once into the run scratch', () async {
+      final info = await libertyRun('''
+  INV u0 (.A(a[0]), .Y(n0), .VPWR(v), .VGND(g));
+  FILL1 f0 (.VPWR(v), .VGND(g));
+  ANTENNA d0 (.A(n0));
+''');
+      final set = await plan(info, <TestSpec>[macTest()], options: liberty);
+      final gate = set.plans.single.gateSpec!;
+      final generated = gate.sources.where(
+        (s) => p.basename(s) == 'cell_models.v',
+      );
+      expect(generated, hasLength(1));
+      expect(gate.sources, isNot(contains(info.models.models.last)));
+      expect(
+        File(generated.single).readAsStringSync(),
+        startsWith('// Functional cell models generated from cells.lib\n'),
+      );
+      expect(
+        File(generated.single).readAsStringSync(),
+        contains('module FILL1 (\n`ifdef USE_POWER_PINS\n  VPWR, VGND\n'),
+      );
+      expect(p.isWithin(scratch.root, generated.single), isTrue);
+    });
+
+    test('a netlist that instantiates an unmodellable cell runs nothing and '
+        'names it', () async {
+      final info = await libertyRun('''
+  NOFUNC u0 (.A(a[0]), .Y(n0));
+  MYSTERY u1 (.A(n0));
+  INV u2 (.A(n0), .Y(n1));
+''');
+      final set = await plan(
+        info,
+        <TestSpec>[macTest(), macTest(name: 'probe')],
+        options: liberty,
+      );
+      for (final one in set.plans) {
+        expect(one.runs, isFalse);
+        expect(one.skip, GlsNotRunReason.cellsUnmodelled);
+        expect(
+          one.skipDetail,
+          'MYSTERY cell_not_in_liberty, NOFUNC no_function',
+        );
+      }
+      expect(set.unmodelled.map((u) => u.name), <String>[
+        'MYSTERY',
+        'NOFUNC',
+      ]);
+    });
+
+    test('more than ten cells are named up to ten, then counted', () {
+      final cells = <LibertyUnmodelledCell>[
+        for (var i = 0; i < 12; i++)
+          LibertyUnmodelledCell('C$i', LibertyUnmodelledReason.noFunction),
+      ];
+      expect(
+        GlsPlanner.formatUnmodelledCells(cells),
+        '${[for (var i = 0; i < 10; i++) 'C$i no_function'].join(', ')}, '
+        'and 2 more',
+      );
+    });
+
+    test('generated models with a delay file are refused: no timing '
+        'arcs', () async {
+      final info = await libertyRun('  INV u0 (.A(a[0]), .Y(n0));');
+      final set = await plan(
+        info,
+        <TestSpec>[macTest()],
+        options: GlsOptions(
+          models: GlsModelSource.liberty,
+          delayFile: p.join(run, 'any.sdf'),
+        ),
+      );
+      expect(set.plans.single.skip, GlsNotRunReason.modelsMissing);
+      expect(set.plans.single.skipDetail, 'sdf_needs_pdk_models');
+    });
+
+    test('a run that records no Liberty for its corner, or names one that '
+        'is not here, has no models', () async {
+      final unrecorded = await libertyRun('', recordLib: false);
+      final a = await plan(unrecorded, <TestSpec>[macTest()], options: liberty);
+      expect(a.plans.single.skip, GlsNotRunReason.modelsMissing);
+      expect(a.plans.single.skipDetail, 'liberty_not_recorded');
+
+      tmp
+        ..deleteSync(recursive: true)
+        ..createSync();
+      Directory(run).createSync();
+      final absent = await libertyRun('', libName: 'gone.lib', copyLib: false);
+      final b = await plan(absent, <TestSpec>[macTest()], options: liberty);
+      expect(b.plans.single.skip, GlsNotRunReason.modelsMissing);
+      expect(b.plans.single.skipDetail, 'gone.lib');
+    });
+
+    test('the result records where its models came from, and the banner '
+        'follows the generated-model status of the PDK', () async {
+      final info = await libertyRun('  INV u0 (.A(a[0]), .Y(n0));');
+      final set = await plan(info, <TestSpec>[macTest()], options: liberty);
+      final inner = _FakeInner(
+        (_) => _ok(),
+        onRun: (spec) {
+          final one = set.plans.single;
+          if (spec.id == one.rtlSpec?.id) {
+            File('$_gl/mac/vcd/rtl.vcd').copySync(one.rtlVcd!);
+          } else if (spec.id == one.gateSpec?.id) {
+            File('$_gl/mac/vcd/gate.vcd').copySync(one.gateVcd!);
+          }
+        },
+      );
+      final scheduler = GlsScheduler(
+        inner: inner,
+        plans: set.plans,
+        info: info,
+        options: liberty,
+      );
+      final results = <TestResult>[];
+      await for (final e in scheduler.submit(
+        RegressionRequest(
+          runId: 'gls-run',
+          tests: <TestSpec>[for (final one in set.plans) one.submitSpec],
+        ),
+      )) {
+        if (e is TestFinished) results.add(e.result);
+      }
+      final result = results.single;
+      expect(result.metrics[GlsMetricKeys.models], 'liberty');
+      expect(result.metrics[GlsMetricKeys.modelsLiberty], 'cells.lib');
+      final view = GlsResultView.of(result)!;
+      expect(view.generatedModels, isTrue);
+      expect(view.modelsLiberty, 'cells.lib');
+      // sky130A: generated models are measured (GLS-GATE.md), so no banner.
+      expect(view.bannered, isFalse);
+      expect(view.unmodelledCells, isNull);
+    });
+
+    test('a test not run for unmodelled cells carries their names in its '
+        'result', () async {
+      final info = await libertyRun('  NOFUNC u0 (.A(a[0]), .Y(n0));');
+      final set = await plan(info, <TestSpec>[macTest()], options: liberty);
+      final scheduler = GlsScheduler(
+        inner: _FakeInner((_) => _ok()),
+        plans: set.plans,
+        info: info,
+        options: liberty,
+      );
+      final results = <TestResult>[];
+      await for (final e in scheduler.submit(
+        RegressionRequest(
+          runId: 'gls-run',
+          tests: <TestSpec>[for (final one in set.plans) one.submitSpec],
+        ),
+      )) {
+        if (e is TestFinished) results.add(e.result);
+      }
+      final view = GlsResultView.of(results.single)!;
+      expect(view.reason, GlsNotRunReason.cellsUnmodelled);
+      expect(view.unmodelledCells, 'NOFUNC no_function');
+      expect(
+        results.single.failureMessage,
+        'did not run: cells_unmodelled (NOFUNC no_function)',
+      );
+    });
+
+    test("the PDK's own models stay the default and say so", () async {
+      final info = await libertyRun('  INV u0 (.A(a[0]), .Y(n0));');
+      final set = await plan(info, <TestSpec>[macTest()]);
+      expect(
+        set.plans.single.gateSpec!.sources,
+        containsAll(info.models.models),
+      );
+      expect(
+        set.plans.single.gateSpec!.sources.any(
+          (s) => p.basename(s) == 'cell_models.v',
+        ),
+        isFalse,
+      );
+      expect(const GlsOptions().models, GlsModelSource.pdk);
     });
   });
 

@@ -39,7 +39,23 @@ class GlsResultView {
     this.scope,
     this.clock,
     this.failureMessage,
+    this.models = 'pdk',
+    this.modelsLiberty,
+    this.unmodelledCells,
   });
+
+  /// Where the cell models came from: `pdk` or `liberty`.
+  final String models;
+
+  /// The Liberty file generated models came from, as a base name.
+  final String? modelsLiberty;
+
+  /// The cells generated models could not simulate, as the result names
+  /// them (`<cell> <reason>, ...`), when the test did not run for that.
+  final String? unmodelledCells;
+
+  /// Whether the cell models were generated from the Liberty.
+  bool get generatedModels => models == 'liberty';
 
   /// The view of [result], or null when it is not a gate-level result.
   static GlsResultView? of(TestResult result) {
@@ -69,6 +85,9 @@ class GlsResultView {
       scope: m[GlsMetricKeys.scope],
       clock: m[GlsMetricKeys.clock],
       failureMessage: result.failureMessage,
+      models: m[GlsMetricKeys.models] ?? 'pdk',
+      modelsLiberty: m[GlsMetricKeys.modelsLiberty],
+      unmodelledCells: m[GlsMetricKeys.unmodelledCells],
     );
   }
 

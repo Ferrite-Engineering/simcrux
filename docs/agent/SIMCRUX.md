@@ -180,6 +180,22 @@ VCD and its log says `Recording this waveform as VCD instead`; one whose
 project set `format: fst` fails to compile with a message naming lz4. Report
 that message as the failure; it is the host, not the design.
 
+**Gate-level simulation** is a command, not a tool: `simcrux flow gls
+<run-dir> --test <name> --json` reruns tests against a LibreLane run's
+netlist. The cell models are the PDK's own unless the entry's `gls:` block
+says `models: liberty` or the command passes `--models liberty`; then they
+are generated from the run's Liberty, and each test's `models` and
+`models_liberty` (the Liberty file's name) say so. A test with `reason`
+`cells_unmodelled` did not run because the netlist uses cells the generated
+models cannot simulate; `unmodelled_cells` names them with a reason token
+each (`no_function`, `statetable_edge`, `statetable_disagrees`, `bank`,
+`function_unparseable`, `x_function`, `bus_pin`, `cell_not_in_liberty`).
+Report that as not run, never as a pass, and never substitute an empty module
+for a cell to get a result. `models_missing` with `sdf_needs_pdk_models` means
+generated models were asked for with a delay file, which they cannot take.
+`simcrux flow models <liberty> --out <file> --json` writes the models alone
+and lists the cells it could not model (exit 1 when there are some).
+
 **Citing a passing proof.** Under `capture: always`, a passing SymbiYosys row
 names its log in `stdout_path` and `location.file`, and that log holds the
 proof's own summary line (`summary: successful proof by k-induction.`, or

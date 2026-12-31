@@ -599,7 +599,7 @@ jobs:
           FLOW_LIVE_REQUIRED: '1'
         run: |
           set -euo pipefail
-          flutter test test/static/flow_gate_level_live_test.dart test/static/flow_gls_live_test.dart --reporter expanded 2>&1 | tee "${RUNNER_TEMP}/gate-level-live.log"
+          flutter test test/static/flow_gate_level_live_test.dart test/static/flow_gls_live_test.dart test/static/liberty_cell_models_live_test.dart --reporter expanded 2>&1 | tee "${RUNNER_TEMP}/gate-level-live.log"
 
   # Delay annotation in Icarus, re-measured: the PicoRV32 run's nominal SDF
   # (equal at 25 ns, different at 6 ns), the committed adder runs' SDFs on the

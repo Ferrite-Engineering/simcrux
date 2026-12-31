@@ -72,6 +72,11 @@ enum GlsNotRunReason {
   /// The cell models could not be found.
   modelsMissing('models_missing'),
 
+  /// Models generated from the Liberty: the netlist instantiates a cell that
+  /// could not be modelled, or one the Liberty does not declare. Nothing is
+  /// simulated with a black box in its place.
+  cellsUnmodelled('cells_unmodelled'),
+
   /// The run holds no netlist of the kind asked for.
   netlistMissing('netlist_missing'),
 

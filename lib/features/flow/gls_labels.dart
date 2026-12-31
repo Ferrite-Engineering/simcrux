@@ -31,6 +31,7 @@ abstract final class GlsLabels {
     GlsNotRunReason.portShape => l10n.glsReasonPortShape,
     GlsNotRunReason.gateBuildFailed => l10n.glsReasonGateBuildFailed,
     GlsNotRunReason.modelsMissing => l10n.glsReasonModelsMissing,
+    GlsNotRunReason.cellsUnmodelled => l10n.glsReasonCellsUnmodelled,
     GlsNotRunReason.netlistMissing => l10n.glsReasonNetlistMissing,
     GlsNotRunReason.runUnreadable => l10n.glsReasonRunUnreadable,
     GlsNotRunReason.noDesignSources => l10n.glsReasonNoDesignSources,

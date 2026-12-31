@@ -139,6 +139,149 @@ class GlsNetlistPorts {
   }
 }
 
+/// How a netlist uses one cell type: the port names its instances connect by
+/// name, and whether any instance connects by position.
+@immutable
+class GlsCellUse {
+  /// Creates the use.
+  const GlsCellUse({
+    required this.ports,
+    required this.positional,
+    required this.instances,
+  });
+
+  /// Every port name an instance connects by name (`.VPWR(...)`).
+  final Set<String> ports;
+
+  /// Whether an instance connects its ports by position.
+  final bool positional;
+
+  /// How many instances there are.
+  final int instances;
+}
+
+/// The cell types a gate-level netlist instantiates, read without
+/// elaborating anything.
+///
+/// Every module the file defines is a design module, never a cell; every
+/// other instantiated type is a cell. Comments and attributes are skipped.
+@immutable
+class GlsNetlistCells {
+  /// Creates the list.
+  const GlsNetlistCells(this.uses);
+
+  /// The cell types of the netlist [text].
+  factory GlsNetlistCells.parse(String text) {
+    final clean = text
+        .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), ' ')
+        .replaceAll(RegExp(r'//[^\n]*'), ' ')
+        .replaceAll(RegExp(r'\(\*[\s\S]*?\*\)'), ' ')
+        .replaceAll(RegExp(r'^\s*`[^\n]*', multiLine: true), ' ');
+    final defined = <String>{
+      for (final m in RegExp(
+        r'\bmodule\s+(\\\S+|[A-Za-z_][A-Za-z0-9_$]*)',
+      ).allMatches(clean))
+        _bare(m.group(1)!),
+    };
+    final ports = <String, Set<String>>{};
+    final positional = <String, bool>{};
+    final counts = <String, int>{};
+    final statement = RegExp(
+      r'^(\\\S+|[A-Za-z_][A-Za-z0-9_$]*)\s*(?:#\s*\([\s\S]*?\)\s*)?'
+      r'(\\\S+|[A-Za-z_][A-Za-z0-9_$]*)\s*(?:\[[^\]]*\]\s*)?\(([\s\S]*)\)\s*$',
+    );
+    final named = RegExp(r'\.\s*(\\\S+|[A-Za-z_][A-Za-z0-9_$]*)\s*\(');
+    for (final raw in clean.split(';')) {
+      var s = raw.trim();
+      while (s.startsWith('endmodule')) {
+        s = s.substring('endmodule'.length).trim();
+      }
+      if (s.isEmpty) continue;
+      final m = statement.firstMatch(s);
+      if (m == null) continue;
+      final type = _bare(m.group(1)!);
+      if (_declarationWords.contains(type) || defined.contains(type)) {
+        continue;
+      }
+      final body = m.group(3)!.trim();
+      final set = ports.putIfAbsent(type, () => <String>{});
+      counts[type] = (counts[type] ?? 0) + 1;
+      final names = named.allMatches(body).toList();
+      if (names.isEmpty) {
+        if (body.isNotEmpty) positional[type] = true;
+      } else {
+        for (final n in names) {
+          set.add(_bare(n.group(1)!));
+        }
+      }
+    }
+    return GlsNetlistCells(<String, GlsCellUse>{
+      for (final type in ports.keys)
+        type: GlsCellUse(
+          ports: ports[type]!,
+          positional: positional[type] ?? false,
+          instances: counts[type]!,
+        ),
+    });
+  }
+
+  /// Each cell type with how the netlist uses it.
+  final Map<String, GlsCellUse> uses;
+
+  /// Reads the netlist at [path]; null when it is over [maxBytes]. Throws
+  /// [FileSystemException] when the file cannot be read.
+  static Future<GlsNetlistCells?> read(
+    String path, {
+    int maxBytes = 512 * 1024 * 1024,
+  }) async {
+    final file = File(path);
+    if (await file.length() > maxBytes) return null;
+    return GlsNetlistCells.parse(await file.readAsString());
+  }
+
+  static String _bare(String name) =>
+      name.startsWith(r'\') ? name.substring(1) : name;
+
+  static const Set<String> _declarationWords = <String>{
+    'module',
+    'macromodule',
+    'input',
+    'output',
+    'inout',
+    'wire',
+    'reg',
+    'logic',
+    'tri',
+    'supply0',
+    'supply1',
+    'assign',
+    'parameter',
+    'localparam',
+    'defparam',
+    'integer',
+    'genvar',
+    'always',
+    'initial',
+    'specify',
+    'function',
+    'task',
+    'buf',
+    'not',
+    'and',
+    'or',
+    'nand',
+    'nor',
+    'xor',
+    'xnor',
+    'bufif0',
+    'bufif1',
+    'notif0',
+    'notif1',
+    'pullup',
+    'pulldown',
+  };
+}
+
 /// Where the testbench instantiates the design: a hierarchical path from the
 /// testbench top to the instance, found without elaborating anything.
 @immutable

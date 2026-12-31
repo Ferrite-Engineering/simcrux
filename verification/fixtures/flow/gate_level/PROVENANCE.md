@@ -100,3 +100,30 @@ without any tool.
   testbench's own `TEST PASSED` and exit status; difference counts are
   `gls_compare.py`'s classification of the simulators' VCDs, a measurement
   tool that shares no code with SimCrux.
+
+## Models generated from the Liberty
+
+- **The fixture library** `test/fixtures/liberty_models/cells.lib` is
+  hand-written (no vendor text): sixteen cells covering `function` with the
+  space-as-AND form, `three_state`, `ff` on either edge with clear, preset and
+  `clear_preset_var`s, `latch`, a clock gate's state table, a table that
+  contradicts its clock-gate type, an edge-sensitive table, an output without
+  a function, an `ff_bank`, cells with no signal output and
+  `power_down_function`. Its `README.md` gives every truth table, sequence and
+  the expected unmodellable list, derived by hand from the Liberty strings
+  before the generator existed; `test/fixtures/liberty_models/tb_cells.v`
+  holds the same values as checks.
+- **The per-cell oracles** (`test/static/liberty_cell_models_live_test.dart`)
+  read each library's Liberty and its PDK models from the PDK's own tree
+  (ciel layout under `PDK_ROOT` or `~/.ciel`), rename every generated module
+  to `lcm_gen_<cell>` and compile it beside the PDK model:
+  `iverilog -g2012 -s tb -DFUNCTIONAL -DUNIT_DELAY=#1 <PDK models> gen.v tb.v`.
+  The Yosys oracle reads the Liberty without `-lib`
+  (`read_liberty -ignore_miss_func -ignore_miss_dir -ignore_miss_data_latch`)
+  and runs `equiv_make <cell> lcm_gen_<cell>`, `equiv_simple` and
+  `equiv_status -assert` over the combinational cells.
+- **The gate-level cases** ran `simcrux flow gls <run> --models liberty` and
+  `--models pdk` on the same runs and testbenches, then `gls_compare.py` on
+  each pair of port dumps; the `pnl` compile and floating-supply cases and the
+  MAC text dumps were run with `iverilog` and `vvp` directly on the generated
+  file the planner wrote.
