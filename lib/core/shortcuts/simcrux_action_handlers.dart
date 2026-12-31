@@ -15,6 +15,8 @@ import 'package:crux_project/crux_project.dart' show kCruxProjectExtension;
 import 'package:crux_telemetry/crux_telemetry.dart';
 import 'package:crux_theme/crux_theme.dart';
 import 'package:crux_updates/crux_updates.dart';
+import 'package:crux_window_chrome/crux_window_chrome.dart'
+    show saveWindowGeometryBeforeQuit;
 import 'package:crux_workspace/crux_workspace.dart'
     show CruxRecentKind, CruxRecentListStrings, clearCruxRecentList;
 import 'package:file_picker/file_picker.dart';
@@ -1268,7 +1270,9 @@ class SimcruxActionHandlers {
   // `snackActionNotYetImplemented` above.
 
   /// Drains in-flight regressions through [appExitCoordinatorProvider]
-  /// and then terminates via [processExitProvider].
+  /// and saves the window geometry (Windows and Linux;
+  /// `saveWindowGeometryBeforeQuit` completes at once elsewhere), then
+  /// terminates via [processExitProvider].
   ///
   /// Exit code stays 0 even when the drain times out: the user asked to
   /// quit, and a wedged simulator is not a failure of the quit itself.
@@ -1279,7 +1283,13 @@ class SimcruxActionHandlers {
     // widget whose `ref` this is can be dead by then, which would throw here
     // and never exit.
     final exit = ref.read(processExitProvider);
-    await ref.read(appExitCoordinatorProvider).shutdown();
+    // The drain starts first: `shutdown` marks the session's exit clean
+    // before anything else waits. The geometry save runs alongside it,
+    // because ending the process here sends no exit request, so the window
+    // persister's close-time write would not run otherwise.
+    final drained = ref.read(appExitCoordinatorProvider).shutdown();
+    await saveWindowGeometryBeforeQuit();
+    await drained;
     exit(0);
   }
 

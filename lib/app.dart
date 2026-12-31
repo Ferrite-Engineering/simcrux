@@ -943,18 +943,14 @@ class SimcruxApp extends ConsumerWidget {
         if (!useCustomWindowChrome) return app;
         // And record the window geometry into the workspace document:
         // debounced on every resize, move or maximize, and once more on a
-        // window close (an exit request here), followed by a flush so it
-        // reaches the disk.
+        // window close (an exit request here) or a Quit
+        // (`saveWindowGeometryBeforeQuit`), followed by a flush so it
+        // reaches the disk. No catch here: the persister catches a failed
+        // write and writes the geometry again next time, which a catch here
+        // would hide.
         return buildWindowGeometryPersister(
-          onChanged: (bounds) async {
-            try {
-              await ref
-                  .read(workspaceProvider.notifier)
-                  .setWindowBounds(bounds);
-            } on Object {
-              // Best-effort: a resize must never surface an error.
-            }
-          },
+          onChanged: (bounds) =>
+              ref.read(workspaceProvider.notifier).setWindowBounds(bounds),
           onClose: () =>
               ref.read(workspaceProvider.notifier).flushPendingSave(),
           child: buildWindowFrame(app),
