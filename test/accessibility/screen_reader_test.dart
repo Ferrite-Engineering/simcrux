@@ -207,28 +207,6 @@ class _LoadedConfig extends ActiveConfigNotifier {
   RegressionConfig? build() => _config();
 }
 
-/// [_config] under a project path of its own on every build, so each tab that
-/// loads it is a distinct project to the auto-reload arming coordinator.
-///
-/// Two tabs on one config share a watcher election, and disposing both
-/// containers together makes the first one's release promote the second while
-/// it is itself being disposed (Riverpod's "Cannot use Ref ... inside
-/// life-cycles" assertion, in teardown only).
-class _NumberedConfig extends ActiveConfigNotifier {
-  static var _count = 0;
-
-  @override
-  RegressionConfig? build() {
-    final base = _config();
-    return RegressionConfig(
-      projectFilePath: '/kit/simcrux-${_count++}.yaml',
-      schemaVersion: base.schemaVersion,
-      suites: base.suites,
-      simulatorBinaries: base.simulatorBinaries,
-    );
-  }
-}
-
 /// [_config] plus a test the finished run never reached.
 class _ConfigWithUnrunTest extends ActiveConfigNotifier {
   @override
@@ -509,11 +487,8 @@ void main() {
     final harness = await _Harness.create(
       workspaceDir: workspaceDir,
       prefs: prefs,
-      // A config of its own per tab: two tabs on one config share a watcher
-      // election, which is not what this walk is about (see
-      // `_NumberedConfig`).
       extraTabOverrides: (_) => [
-        activeConfigProvider.overrideWith(_NumberedConfig.new),
+        activeConfigProvider.overrideWith(_LoadedConfig.new),
       ],
     );
     await tester.pumpWidget(harness.wrap());

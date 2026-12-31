@@ -146,6 +146,72 @@ void main() {
       expect(find.byKey(kCruxReloadPromptKey), findsOneWidget);
     });
 
+    testWidgets('hides when the pending paths clear without the banner', (
+      tester,
+    ) async {
+      // dismiss() from elsewhere (a rerun started from the menu) settles the
+      // change; the banner asking about it must not outlive it.
+      late _SeedableAutoReloadNotifier notifier;
+      await tester.pumpWidget(
+        _wrap(() => notifier = _SeedableAutoReloadNotifier()),
+      );
+      await tester.pump();
+      notifier.seedPending({'/proj/alu.sv'});
+      await tester.pumpAndSettle();
+      expect(find.byKey(kCruxReloadPromptKey), findsOneWidget);
+
+      notifier.dismiss();
+      await tester.pumpAndSettle();
+      expect(find.byKey(kCruxReloadPromptKey), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // The next change asks again.
+      notifier.seedPending({'/proj/tb.sv'});
+      await tester.pumpAndSettle();
+      expect(find.byKey(kCruxReloadPromptKey), findsOneWidget);
+    });
+
+    testWidgets('hides when the project screen closes', (tester) async {
+      late _SeedableAutoReloadNotifier notifier;
+      final showHost = ValueNotifier<bool>(true);
+      addTearDown(showHost.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            autoReloadNotifierProvider.overrideWith(
+              () => notifier = _SeedableAutoReloadNotifier(),
+            ),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: const [
+              L10N.delegate,
+              cruxMaterialLocalizationsDelegate,
+              GlobalWidgetsLocalizations.delegate,
+              cruxCupertinoLocalizationsDelegate,
+            ],
+            supportedLocales: L10N.supportedLocales,
+            home: Scaffold(
+              body: ValueListenableBuilder<bool>(
+                valueListenable: showHost,
+                builder: (_, show, _) => show
+                    ? const AutoReloadSnackbarHost(child: SizedBox.expand())
+                    : const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      notifier.seedPending({'/proj/alu.sv'});
+      await tester.pumpAndSettle();
+      expect(find.byKey(kCruxReloadPromptKey), findsOneWidget);
+
+      showHost.value = false;
+      await tester.pumpAndSettle();
+      expect(find.byKey(kCruxReloadPromptKey), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('locale sweep renders without exceptions', (tester) async {
       for (final locale in const [
         Locale('en'),

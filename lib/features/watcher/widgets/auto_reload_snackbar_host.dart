@@ -32,10 +32,25 @@ class _AutoReloadSnackbarHostState
   @override
   Widget build(BuildContext context) {
     ref.listen<AutoReloadState>(autoReloadNotifierProvider, (prev, next) {
-      if (next.pendingPaths.isEmpty) return;
+      if (next.pendingPaths.isEmpty) {
+        // The change was settled another way (the notifier's dismiss(), a
+        // rerun started elsewhere); the banner asking about it must go too.
+        hideCruxReloadPrompt(context);
+        return;
+      }
       _showPrompt(context);
     });
     return widget.child;
+  }
+
+  /// The banner lives in the app-level messenger, so it outlives this host
+  /// unless it is closed here: leaving the project screen settles the ask.
+  /// Deactivation, not dispose, because the ancestor lookup is only legal
+  /// while the element is still active.
+  @override
+  void deactivate() {
+    hideCruxReloadPrompt(context);
+    super.deactivate();
   }
 
   /// The suite's source-changed prompt, the same banner in every product. It

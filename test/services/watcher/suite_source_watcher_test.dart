@@ -95,9 +95,17 @@ void main() {
       final tempFile = File('${tempDir.path}/source.sv')
         ..writeAsStringSync('original');
       final watcher = SuiteSourceWatcher();
-      addTearDown(watcher.dispose);
       final received = <SuiteSourceChange>[];
-      watcher.events.listen(received.add);
+      final subscription = watcher.events.listen(received.add);
+      // Release the platform watch and the listener before the directory it
+      // watches is deleted (tear-downs run last-in first, so this runs before
+      // the delete registered above), and on every exit path: a watch left
+      // open on a directory that is being removed is the one part of this
+      // test the platform controls.
+      addTearDown(() async {
+        await subscription.cancel();
+        watcher.dispose();
+      });
       watcher.watch(_configWith([tempFile.path]));
       // Give the OS-level watcher time to settle before we mutate
       // the file. The 50 ms wait is empirical — on macOS the FSEvent
@@ -122,7 +130,12 @@ void main() {
       }
       expect(received.first.path, tempFile.path);
       expect(received.first.event, FileWatchEvent.modified);
-    });
+      // Setting up the platform watch is a synchronous call into the OS. On a
+      // loaded macOS host it was seen to stall the isolate for over 30 s (the
+      // 50 ms wait above then fired after the default test timeout, and the
+      // test failed on the clock rather than on an event). The budget is the
+      // platform's, not an assertion's: every expectation above is unchanged.
+    }, timeout: const Timeout(Duration(minutes: 3)));
 
     test(
       'a touch is still reported when the platform watch has gone deaf',
