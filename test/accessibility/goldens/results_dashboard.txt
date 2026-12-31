@@ -39,8 +39,8 @@
 38. [simcrux.yaml button — /kit/simcrux.yaml] Close simcrux.yaml button
 39. [Browser dock Tests grouping] Hide Panel button
 40. uart button expanded
-41. [uart button] tx_basic, Pass button
+41. tx_basic, Pass button
 42. rx_parity, Fail button
 43. spi button expanded
-44. [spi button] loopback, Pass button
+44. loopback, Pass button
 45. Failures button

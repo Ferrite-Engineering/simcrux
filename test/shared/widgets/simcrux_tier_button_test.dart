@@ -75,4 +75,50 @@ void main() {
     );
     expect(find.byType(SimCruxFeatureTierBadge), findsOneWidget);
   });
+
+  testWidgets('the button name carries the tier phrase the badge used to '
+      'give it', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _wrap(
+        const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SimCruxTierButton(
+              buttonKey: ValueKey('pro'),
+              label: 'Delays',
+              requiredTier: LicenseTier.pro,
+              onPressed: _noop,
+            ),
+            SimCruxTierButton(
+              buttonKey: ValueKey('ent'),
+              label: 'Rollup',
+              requiredTier: LicenseTier.enterprise,
+              onPressed: _noop,
+            ),
+            SimCruxTierButton(
+              buttonKey: ValueKey('core'),
+              label: 'Plain',
+              requiredTier: LicenseTier.openCore,
+              onPressed: _noop,
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('pro'))).label,
+      contains('Delays, Pro tier feature'),
+    );
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('ent'))).label,
+      contains('Rollup, Enterprise tier feature'),
+    );
+    final plain = tester.getSemantics(find.byKey(const ValueKey('core'))).label;
+    expect(plain, contains('Plain'));
+    expect(plain, isNot(contains('tier feature')));
+    handle.dispose();
+  });
 }
+
+void _noop() {}

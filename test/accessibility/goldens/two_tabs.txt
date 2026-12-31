@@ -39,8 +39,8 @@
 38. Split Pane Right (Ctrl+\) button
 39. [Browser dock Tests grouping] Hide Panel button
 40. uart button expanded
-41. [uart button] tx_basic, not run button
+41. tx_basic, not run button
 42. rx_parity, not run button
 43. spi button expanded
-44. [spi button] loopback, not run button
+44. loopback, not run button
 45. Failures button

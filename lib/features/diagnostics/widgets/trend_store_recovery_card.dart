@@ -133,6 +133,19 @@ class _TrendStoreRecoveryCardState
                       ? l10n.diagnosticsTrendRecoveryRebuilding
                       : l10n.diagnosticsTrendRecoveryRebuildAction,
                 ),
+                if (_rebuilding) ...[
+                  const SizedBox(width: 8),
+                  // A CruxButton has no busy slot; the indicator sits beside
+                  // it, as the old button showed it while rebuilding.
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: onError,
+                    ),
+                  ),
+                ],
                 const SizedBox(width: 8),
                 CruxButton(
                   variant: CruxButtonVariant.tertiary,

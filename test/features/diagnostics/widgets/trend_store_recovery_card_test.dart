@@ -1,14 +1,22 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
+import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:simcrux/domain/interfaces/trend_store.dart';
 import 'package:simcrux/domain/models/trend_store_corruption_notice.dart';
 import 'package:simcrux/features/diagnostics/widgets/trend_store_recovery_card.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/trend_store/trend_store_corruption_provider.dart';
+import 'package:simcrux/services/trend_store/trend_store_provider.dart';
 import '../../../support/crux_control_finders.dart';
 
 /// The card is the ONLY place a quarantine becomes visible. `renameAside`
@@ -35,8 +43,9 @@ void main() {
     WidgetTester tester, {
     TrendStoreCorruptionNotice? pending,
     Locale locale = const Locale('en'),
+    List<Override> overrides = const [],
   }) async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(overrides: overrides);
     addTearDown(container.dispose);
     if (pending != null) {
       container.read(trendStoreCorruptionProvider.notifier).report(pending);
@@ -152,6 +161,40 @@ void main() {
     expect(find.text(l10n.diagnosticsTrendRecoveryTitle), findsNothing);
   });
 
+  testWidgets('shows a busy indicator beside the button while rebuilding', (
+    tester,
+  ) async {
+    final previousPicker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _PickedArchive();
+    addTearDown(() => FilePickerPlatform.instance = previousPicker);
+    // The store never opens, so the rebuild stays in flight.
+    final storeOpen = Completer<TrendStore>();
+    await pump(
+      tester,
+      pending: notice(),
+      overrides: [trendStoreProvider.overrideWith((ref) => storeOpen.future)],
+    );
+    final l10n = L10N.of(tester.element(find.byType(TrendStoreRecoveryCard)));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    await tester.tap(
+      findCruxButton(l10n.diagnosticsTrendRecoveryRebuildAction),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(
+      tester
+          .widget<CruxButton>(
+            findCruxButton(l10n.diagnosticsTrendRecoveryRebuilding),
+          )
+          .onPressed,
+      isNull,
+      reason: 'the button is disabled while the rebuild runs',
+    );
+  });
+
   // Locale sweep — the card is a text-heavy error surface, so an overflow or
   // a missing translation here lands in front of a user already having a bad
   // day.
@@ -168,4 +211,27 @@ void main() {
       expect(find.byType(TrendStoreRecoveryCard), findsOneWidget);
     });
   }
+}
+
+/// The native open dialog, answered with one archive.
+class _PickedArchive extends FilePickerPlatform
+    with MockPlatformInterfaceMixin {
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    void Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+    bool cancelUploadOnWindowBlur = true,
+    AndroidSAFOptions? androidSafOptions,
+  }) async => FilePickerResult([
+    PlatformFile(name: 'run.ndjson', size: 0, path: '/archives/run.ndjson'),
+  ]);
 }

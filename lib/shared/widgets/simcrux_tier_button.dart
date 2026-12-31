@@ -4,6 +4,8 @@
 import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
+import 'package:simcrux/core/license/simcrux_license_badge_strings.dart';
+import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/shared/widgets/simcrux_feature_tier_badge.dart';
 
 /// A [CruxButton] for a feature that needs [requiredTier], with the tier
@@ -11,7 +13,10 @@ import 'package:simcrux/shared/widgets/simcrux_feature_tier_badge.dart';
 ///
 /// A [CruxButton] label is text only, so the badge that used to sit inside
 /// the label of a Material button sits beside the button here. The badge is
-/// not part of the button's hit area or its accessible name.
+/// not part of the button's hit area. Its screen-reader phrase ("Pro tier
+/// feature") is part of the button's accessible name, as it was when the badge
+/// sat inside the Material button, and the badge itself is excluded from the
+/// semantics tree so the phrase is announced once.
 class SimCruxTierButton extends StatelessWidget {
   /// Creates a button labelled [label] for a feature of [requiredTier].
   const SimCruxTierButton({
@@ -46,20 +51,37 @@ class SimCruxTierButton extends StatelessWidget {
   /// The key of the button itself, as a test or a caller finds it.
   final Key? buttonKey;
 
+  /// The badge's screen-reader phrase for [requiredTier], or null where the
+  /// badge renders nothing (open core, edu).
+  String? _tierPhrase(BuildContext context) {
+    final strings = SimCruxLicenseBadgeStrings(L10N.of(context));
+    return switch (requiredTier) {
+      LicenseTier.pro => strings.tierBadgeProSemantic,
+      LicenseTier.enterprise => strings.tierBadgeEnterpriseSemantic,
+      LicenseTier.openCore || LicenseTier.edu => null,
+    };
+  }
+
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      CruxButton(
-        key: buttonKey,
-        label: label,
-        icon: icon,
-        variant: variant,
-        dense: dense,
-        onPressed: onPressed,
-      ),
-      const SizedBox(width: 6),
-      SimCruxFeatureTierBadge(requiredTier: requiredTier),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final phrase = _tierPhrase(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CruxButton(
+          key: buttonKey,
+          label: label,
+          semanticLabel: phrase == null ? null : '$label, $phrase',
+          icon: icon,
+          variant: variant,
+          dense: dense,
+          onPressed: onPressed,
+        ),
+        const SizedBox(width: 6),
+        ExcludeSemantics(
+          child: SimCruxFeatureTierBadge(requiredTier: requiredTier),
+        ),
+      ],
+    );
+  }
 }

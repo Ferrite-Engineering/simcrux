@@ -463,13 +463,24 @@ void main() {
       walk.stops.map((s) => s.line),
       containsAllInOrder(<String>[
         'uart button expanded',
-        '[uart button] tx_basic, Pass button',
+        'tx_basic, Pass button',
         'rx_parity, Fail button',
         'spi button expanded',
-        '[spi button] loopback, Pass button',
+        'loopback, Pass button',
         'cs_glitch, not run button',
       ]),
     );
+    // A test row's parent node is not a button: the suite header stays its own
+    // node, so no row announces "[uart button]" as a container it sits in.
+    for (final stop in walk.stops.where(
+      (s) => s.name.contains(', Pass') || s.name.contains(', Fail'),
+    )) {
+      expect(
+        stop.entered.where((e) => e.contains('button')),
+        isEmpty,
+        reason: 'the row "${stop.name}" sits inside a button node',
+      );
+    }
     expectFocusWalkGolden(walk, '$goldens/tests_dock.txt');
 
     // The walk cycled back to the first stop, the uart header. Collapsing it
