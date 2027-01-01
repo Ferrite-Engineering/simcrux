@@ -149,6 +149,8 @@
 - [ ] `simcrux export-dashboard ./out --web-bundle ./build/web` writes `simcrux-results.json` and copies the bundle alongside — `[Coverage: AUTOMATED — flutter test (DashboardBundleWriter)]`
 - [ ] `simcrux export-dashboard ./out --results path/to/results.ndjson` synthesizes the consolidated JSON from the streaming NDJSON — `[Coverage: AUTOMATED — flutter test]`
 - [ ] Served bundle renders the results table, filter chips, inspector dialog, and status-bar summary — `[Coverage: MANUAL]`
+- [ ] Results table columns sort, resize and restore on double-click — `[Coverage: AUTOMATED — flutter test (web_results_table_columns_test.dart)]`
+- [ ] A dragged column width survives a browser reload — `[Coverage: MANUAL]`
 - [ ] Locale sweep (en/zh_CN/ja/ko) renders without exceptions — `[Coverage: AUTOMATED — flutter test (WebDashboardScreen locale sweep)]`
 - [ ] `?results=<url>` query parameter overrides the same-origin fetch — `[Coverage: MANUAL]`
 

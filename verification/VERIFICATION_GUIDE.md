@@ -457,6 +457,13 @@ nginx, any HTTP server. The desktop build never opens; the web app
 fetches the JSON next to the served `index.html` (or from a
 `?results=<url>` query parameter for deep-linkable runs).
 
+The results table is on `crux_table` (`lib/web/web_dashboard_screen.dart`,
+`lib/web/web_table_layout.dart`): columns Status, Test, Suite, Simulator and
+Duration, in the document's order until a header is clicked; a second click
+reverses. Dragging a divider resizes a column, a double-click restores the
+defaults, and the widths are kept in the browser. A screen reader hears each
+row as one button. Covered by `test/web/web_results_table_columns_test.dart`.
+
 **Components.**
 
 - `lib/main_web.dart` — entry point; `flutter build web --target

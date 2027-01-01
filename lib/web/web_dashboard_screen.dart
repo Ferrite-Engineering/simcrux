@@ -6,16 +6,19 @@ import 'dart:convert';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_material/crux_material.dart';
+import 'package:crux_table/crux_table.dart';
 import 'package:crux_theme/crux_theme.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
+import 'package:simcrux/features/dashboard/widgets/dashboard_status_icon.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/web/web_filter.dart';
 import 'package:simcrux/web/web_inspector_dialog.dart';
 import 'package:simcrux/web/web_results_document.dart';
 import 'package:simcrux/web/web_results_provider.dart';
 import 'package:simcrux/web/web_status_chip.dart';
+import 'package:simcrux/web/web_table_layout.dart';
 
 /// Picks a local results file and publishes it to
 /// [webOpenedDocumentProvider].
@@ -192,10 +195,13 @@ class _ReadOnlyBanner extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: 8),
-          Text(
-            text,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          // Flexible: the sentence wraps in a narrow window.
+          Flexible(
+            child: Text(
+              text,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -292,6 +298,14 @@ class _FilterBarState extends ConsumerState<_FilterBar> {
   }
 }
 
+/// The id under which crux_table keys the header cells and dividers:
+/// `webResultsHeader-<column>` and `webResultsResize-<column>`.
+const String _kTableId = 'webResults';
+
+/// Narrowest width the table lays its columns out at; below this it scrolls
+/// horizontally, header and rows together.
+const double _kMinTableWidth = 560;
+
 class _ResultsTable extends ConsumerWidget {
   const _ResultsTable({required this.rows});
 
@@ -299,74 +313,146 @@ class _ResultsTable extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sort = ref.watch(webSortProvider);
+    final sorted = sort == null ? rows : sort.apply(rows);
+    final table = Column(
+      children: [
+        const _ResultsHeader(),
+        Expanded(
+          child: ListView.builder(
+            itemCount: sorted.length,
+            itemExtent: kCruxTableRowHeight,
+            itemBuilder: (context, i) => _ResultRow(row: sorted[i]),
+          ),
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= _kMinTableWidth) return table;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(width: _kMinTableWidth, child: table),
+        );
+      },
+    );
+  }
+}
+
+class _ResultsHeader extends ConsumerWidget {
+  const _ResultsHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = L10N.of(context);
+    final layout = ref.watch(webResultColumnLayout.layout);
+    final sort = ref.watch(webSortProvider);
+    final labels = <WebResultColumn, String>{
+      WebResultColumn.status: l10n.dashboardColumnStatus,
+      WebResultColumn.test: l10n.dashboardColumnTest,
+      WebResultColumn.suite: l10n.dashboardColumnSuite,
+      WebResultColumn.simulator: l10n.dashboardColumnSimulator,
+      WebResultColumn.duration: l10n.dashboardColumnDuration,
+    };
+    return CruxTableHeader<WebResultColumn>(
+      tableId: _kTableId,
+      layout: layout,
+      controller: ref.read(webResultColumnLayout.layout.notifier),
+      cellBuilder: (context, column) => CruxSortableHeaderCell(
+        key: cruxTableHeaderKey(_kTableId, column),
+        label: labels[column]!,
+        sorted: sort?.column == column,
+        ascending: sort?.ascending ?? true,
+        onTap: () => ref.read(webSortProvider.notifier).toggle(column),
+      ),
+    );
+  }
+}
+
+class _ResultRow extends ConsumerWidget {
+  const _ResultRow({required this.row});
+
+  final WebResultRow row;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = L10N.of(context);
     final theme = Theme.of(context);
-    return ListView.builder(
-      itemCount: rows.length,
-      itemBuilder: (context, i) {
-        final row = rows[i];
-        return InkWell(
-          onTap: () {
-            ref.read(webSelectedTestProvider.notifier).select(row.testId);
-            unawaited(
-              showCruxDialog<void>(
-                context: context,
-                builder: (_) => WebInspectorDialog(row: row),
-              ),
-            );
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: theme.dividerColor, width: 0.5),
-              ),
+    final layout = ref.watch(webResultColumnLayout.layout);
+    final mono = theme.textTheme.bodySmall?.copyWith(
+      fontFamily: kCruxMonoFontFamily,
+      fontFamilyFallback: kCruxMonoFontFamilyFallback,
+    );
+    final runtime = _formatDuration(row.runtime);
+    // One sentence for the row; the cells are fragments with no column
+    // context.
+    return Semantics(
+      container: true,
+      button: true,
+      label: l10n.accessibilityResultRow(
+        testStatusLabel(l10n, row.status),
+        row.suiteName,
+        row.testName,
+        row.simulatorId,
+        runtime,
+      ),
+      child: InkWell(
+        onTap: () {
+          ref.read(webSelectedTestProvider.notifier).select(row.testId);
+          unawaited(
+            showCruxDialog<void>(
+              context: context,
+              builder: (_) => WebInspectorDialog(row: row),
             ),
+          );
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: theme.dividerColor, width: 0.5),
+            ),
+          ),
+          child: ExcludeSemantics(
             child: Row(
               children: [
-                SizedBox(width: 76, child: WebStatusChip(row.status)),
                 Expanded(
-                  flex: 3,
-                  child: Text(
-                    row.testId,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFamily: kCruxMonoFontFamily,
-                      fontFamilyFallback: kCruxMonoFontFamilyFallback,
+                  flex: layout.flexOf(WebResultColumn.status),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: kCruxTableCellPadding,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: WebStatusChip(row.status),
+                      ),
                     ),
                   ),
                 ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    row.suiteName,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
-                  ),
+                CruxTableCell(
+                  text: row.testId,
+                  flex: layout.flexOf(WebResultColumn.test),
+                  style: mono,
                 ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    row.simulatorId,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
-                  ),
+                CruxTableCell(
+                  text: row.suiteName,
+                  flex: layout.flexOf(WebResultColumn.suite),
                 ),
-                SizedBox(
-                  width: 90,
-                  child: Text(
-                    _formatDuration(row.runtime),
-                    textAlign: TextAlign.right,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: kCruxMonoFontFamily,
-                      fontFamilyFallback: kCruxMonoFontFamilyFallback,
-                    ),
-                  ),
+                CruxTableCell(
+                  text: row.simulatorId,
+                  flex: layout.flexOf(WebResultColumn.simulator),
+                ),
+                CruxTableCell(
+                  text: runtime,
+                  flex: layout.flexOf(WebResultColumn.duration),
+                  style: mono,
                 ),
               ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 

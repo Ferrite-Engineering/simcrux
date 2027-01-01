@@ -61,6 +61,30 @@ abstract final class SimcruxTheme {
         visualDensity: VisualDensity.adaptivePlatformDensity,
       ),
     );
-    return base.copyWith(scaffoldBackgroundColor: canvas);
+    return base.copyWith(
+      scaffoldBackgroundColor: canvas,
+      dataTableTheme: _dataTableTheme(base),
+    );
+  }
+
+  /// The suite's table header look for a `DataTable`: the small tables in
+  /// reports and dialogs, which need no virtualizing and stay off
+  /// `crux_table`. Background `surfaceContainerHighest`, labels in
+  /// `labelMedium`, w600, `onSurfaceVariant`.
+  static DataTableThemeData _dataTableTheme(ThemeData base) {
+    // The size comes from the typography: `ThemeData.textTheme` may carry
+    // colours and families only until it is localized.
+    final label = base.typography.englishLike.labelMedium!.merge(
+      base.textTheme.labelMedium,
+    );
+    return base.dataTableTheme.copyWith(
+      headingRowColor: WidgetStatePropertyAll<Color>(
+        base.colorScheme.surfaceContainerHighest,
+      ),
+      headingTextStyle: label.copyWith(
+        fontWeight: FontWeight.w600,
+        color: base.colorScheme.onSurfaceVariant,
+      ),
+    );
   }
 }

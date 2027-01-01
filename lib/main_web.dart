@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:simcrux/web/web_app.dart';
 import 'package:simcrux/web/web_results_loader_web.dart';
 import 'package:simcrux/web/web_results_provider.dart';
+import 'package:simcrux/web/web_table_layout.dart';
 
 /// Entry point for the read-only web **dashboard viewer** ([SimcruxWebApp]
 /// → `WebDashboardScreen`).
@@ -26,15 +27,18 @@ import 'package:simcrux/web/web_results_provider.dart';
 /// `simcrux-results.json` (or `results.ndjson`) for the run. Results load
 /// from `?results=<url>`, an auto-fetched same-origin document, or the
 /// viewer's own "Open results file…" picker (see `openWebResultsFile`).
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final resultsUrl = _readResultsUrl();
+  // The results table's saved column widths, for the first frame.
+  final columnLayout = await webResultColumnLayout.load();
   runApp(
     ProviderScope(
       overrides: <Override>[
         webResultsLoaderProvider.overrideWithValue(
           const WebFetchResultsLoader(),
         ),
+        webResultColumnLayout.launchOverride(columnLayout),
         if (resultsUrl != null)
           webResultsUrlProvider.overrideWithValue(resultsUrl),
       ],
