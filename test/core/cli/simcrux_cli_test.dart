@@ -313,6 +313,66 @@ targets:
         );
       });
 
+      test('a project that only lists runs to show exits 2, never 0, and '
+          'names the flow commands (simcrux#110)', () async {
+        // It loads (the app opens it), but has no test: an empty run would
+        // print "no results" and exit 0 as though tests passed.
+        final config = p.join(tmp.path, 'simcrux.yaml');
+        File(config).writeAsStringSync(
+          "version: '1'\nflow:\n  ingest:\n    - runs/\n",
+        );
+        final code = await run(<String>['--ci', config], cli: scriptedCli());
+        expect(code, 2);
+        final text = err.join('\n');
+        expect(text, contains('only lists flow runs to show'));
+        expect(text, contains('simcrux flow ingest'));
+        expect(text, contains('simcrux flow gate'));
+        expect(out, isEmpty, reason: 'no summary for a run that did not run');
+        expect(
+          File(p.join(tmp.path, 'results.ndjson')).existsSync(),
+          isFalse,
+          reason: 'nothing is written',
+        );
+      });
+
+      test('a --filter that selects no test exits 2, never 0, and says '
+          'so', () async {
+        // An empty run counts no failure; `run --json` answers input_error
+        // (run.no_tests) for the same arguments.
+        final config = writeConfig();
+        final code = await run(
+          <String>['--ci', config, '--filter', 'nomatch'],
+          cli: scriptedCli(),
+        );
+        expect(code, 2);
+        expect(
+          err,
+          contains(
+            'error: no test was selected: the project has none, or the '
+            'filter matched none.',
+          ),
+        );
+      });
+
+      test('run --json keeps answering input_error (run.no_tests) for the '
+          'same arguments', () async {
+        final config = writeConfig();
+        final code = await run(
+          <String>['run', config, '--filter', 'nomatch', '--json'],
+          cli: scriptedCli(),
+        );
+        expect(code, 65);
+        final document = jsonDecode(out.join('\n')) as Map<String, Object?>;
+        expect(document['outcome'], 'input_error');
+        expect(
+          [
+            for (final d in document['diagnostics']! as List<Object?>)
+              (d! as Map<String, Object?>)['code'],
+          ],
+          contains('run.no_tests'),
+        );
+      });
+
       test('a missing config exits 2', () async {
         final code = await run(
           <String>['--ci', p.join(tmp.path, 'missing.yaml')],

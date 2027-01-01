@@ -4,8 +4,8 @@
 import 'dart:math' as math;
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/inspector/providers/inspector_log_provider.dart';
@@ -194,14 +194,11 @@ class _LogViewerDialogState extends ConsumerState<LogViewerDialog> {
         children: [
           SizedBox(
             width: 220,
-            child: TextField(
+            child: CruxTextField(
               controller: _searchController,
               focusNode: _searchFocus,
-              decoration: InputDecoration(
-                hintText: l10n.logViewerSearchHint,
-                isDense: true,
-                prefixIcon: const Icon(Icons.search, size: 16),
-              ),
+              placeholder: l10n.logViewerSearchHint,
+              leading: const Icon(Icons.search, size: 16),
               onChanged: (q) {
                 setState(() => _recomputeMatches(lines, q));
               },
@@ -220,12 +217,12 @@ class _LogViewerDialogState extends ConsumerState<LogViewerDialog> {
                 style: theme.textTheme.labelSmall,
               ),
             ),
-          IconButton(
+          CruxIconButton(
             tooltip: l10n.logViewerSearchPrev,
             onPressed: _matchIndices.isEmpty ? null : () => _stepMatch(-1),
             icon: const Icon(Icons.keyboard_arrow_up),
           ),
-          IconButton(
+          CruxIconButton(
             tooltip: l10n.logViewerSearchNext,
             onPressed: _matchIndices.isEmpty ? null : () => _stepMatch(1),
             icon: const Icon(Icons.keyboard_arrow_down),
@@ -233,23 +230,20 @@ class _LogViewerDialogState extends ConsumerState<LogViewerDialog> {
           const SizedBox(width: 8),
           SizedBox(
             width: 80,
-            child: TextField(
+            child: CruxTextField(
               controller: _jumpController,
-              decoration: InputDecoration(
-                hintText: l10n.logViewerJumpToLineHint,
-                isDense: true,
-              ),
+              placeholder: l10n.logViewerJumpToLineHint,
               keyboardType: TextInputType.number,
               onSubmitted: (_) => _jumpToLineFromInput(),
             ),
           ),
           const SizedBox(width: 4),
-          TextButton(
+          CruxButton(
             onPressed: _jumpToLineFromInput,
-            child: Text(l10n.logViewerJumpToLineGo),
+            label: l10n.logViewerJumpToLineGo,
           ),
           const SizedBox(width: 8),
-          IconButton(
+          CruxIconButton(
             tooltip: l10n.logViewerCopy,
             onPressed: lines.isEmpty
                 ? null
@@ -262,6 +256,32 @@ class _LogViewerDialogState extends ConsumerState<LogViewerDialog> {
       ),
     );
   }
+}
+
+/// What a log line's row draws: [fill] behind its text and [ring] round it
+/// (2 px), each null for none.
+///
+/// Odd rows take the lowest surface container as a stripe. The search's
+/// current match is tinted with the primary container at 50 % under the
+/// standard theme. A high-contrast theme turns that container the other way
+/// (light on dark, dark on light), so at part alpha it lands mid-tone under
+/// the line's text; there the match keeps the row's own stripe and is ringed
+/// in the body text colour (`onSurface`) instead.
+@visibleForTesting
+({Color? fill, Color? ring}) logLineRowPaint(
+  ColorScheme scheme, {
+  required bool highContrast,
+  required bool isCurrentMatch,
+  required bool isOdd,
+}) {
+  final stripe = isOdd ? scheme.surfaceContainerLowest : null;
+  if (!isCurrentMatch) return (fill: stripe, ring: null);
+  if (highContrast) return (fill: stripe, ring: scheme.onSurface);
+  return (
+    // crux-hc: guarded, the high-contrast branch above rings the match instead
+    fill: scheme.primaryContainer.withValues(alpha: 0.5),
+    ring: null,
+  );
 }
 
 class _LogLineRow extends StatelessWidget {
@@ -282,12 +302,19 @@ class _LogLineRow extends StatelessWidget {
     final theme = Theme.of(context);
     final color =
         _severityColor(entry.line, theme) ?? theme.textTheme.bodySmall?.color;
-    final bg = isCurrentMatch
-        ? theme.colorScheme.primaryContainer.withValues(alpha: 0.5)
-        : (index.isOdd ? theme.colorScheme.surfaceContainerLowest : null);
+    final paint = logLineRowPaint(
+      theme.colorScheme,
+      highContrast: MediaQuery.highContrastOf(context),
+      isCurrentMatch: isCurrentMatch,
+      isOdd: index.isOdd,
+    );
+    final ring = paint.ring;
     return Container(
       height: 18,
-      color: bg,
+      color: paint.fill,
+      foregroundDecoration: ring == null
+          ? null
+          : BoxDecoration(border: Border.all(color: ring, width: 2)),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [

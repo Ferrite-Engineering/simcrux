@@ -49,7 +49,11 @@ class TestSpec {
     this.flow,
     List<String>? extraTops,
     List<String>? extraCompileArgs,
+    List<String>? signalsOfInterest,
   }) : sources = List<String>.unmodifiable(sources ?? const []),
+       signalsOfInterest = List<String>.unmodifiable(
+         signalsOfInterest ?? const [],
+       ),
        includeDirs = List<String>.unmodifiable(includeDirs ?? const []),
        extraTops = List<String>.unmodifiable(extraTops ?? const []),
        extraCompileArgs = List<String>.unmodifiable(
@@ -114,6 +118,17 @@ class TestSpec {
 
   /// Waveform-capture policy.
   final WaveformPolicy waveform;
+
+  /// The `signals_of_interest:` list: signal paths or globs, in the order
+  /// written, that "Open in WaveCrux" suggests for this test's waveform, the
+  /// first one selected. Empty when the project sets none, and the hand-off
+  /// then suggests the whole testbench scope.
+  ///
+  /// Inherited like [waveform] (include file, `defaults:`, suite, test; the
+  /// nearest list wins whole) and carried through [copyWith], [operator ==]
+  /// and [hashCode]. Presentation only: no driver reads it, and it is not
+  /// part of the driver-plugin `spec` object.
+  final List<String> signalsOfInterest;
 
   /// Resource locks the scheduler must hold for the duration of this
   /// test (e.g. `[fpga_board_0]` to serialize hardware-in-the-loop).
@@ -325,6 +340,7 @@ class TestSpec {
     FlowEntry? flow,
     List<String>? extraTops,
     List<String>? extraCompileArgs,
+    List<String>? signalsOfInterest,
     bool clearSeeds = false,
     bool clearParameterSweeps = false,
   }) {
@@ -357,6 +373,7 @@ class TestSpec {
       flow: flow ?? this.flow,
       extraTops: extraTops ?? this.extraTops,
       extraCompileArgs: extraCompileArgs ?? this.extraCompileArgs,
+      signalsOfInterest: signalsOfInterest ?? this.signalsOfInterest,
     );
   }
 
@@ -386,7 +403,8 @@ class TestSpec {
         other.formal == formal &&
         other.flow == flow &&
         _listEq(other.extraTops, extraTops) &&
-        _listEq(other.extraCompileArgs, extraCompileArgs);
+        _listEq(other.extraCompileArgs, extraCompileArgs) &&
+        _listEq(other.signalsOfInterest, signalsOfInterest);
   }
 
   // `Object.hashAll` over a list: with [flow] the field count is past
@@ -429,6 +447,7 @@ class TestSpec {
     flow,
     Object.hashAll(extraTops),
     Object.hashAll(extraCompileArgs),
+    Object.hashAll(signalsOfInterest),
   ]);
 }
 

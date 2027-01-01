@@ -6,9 +6,9 @@ library;
 
 import 'package:crux_cxp_ui/crux_cxp_ui.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxHelpLink;
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart' show CruxFormRow;
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -30,9 +30,9 @@ Widget _wrap({
       locale: locale,
       localizationsDelegates: const [
         L10N.delegate,
-        GlobalMaterialLocalizations.delegate,
+        cruxMaterialLocalizationsDelegate,
         GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        cruxCupertinoLocalizationsDelegate,
       ],
       supportedLocales: L10N.supportedLocales,
       home: const Scaffold(body: SettingsRemoteControlSection()),

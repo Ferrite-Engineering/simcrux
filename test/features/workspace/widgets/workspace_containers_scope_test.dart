@@ -17,7 +17,7 @@
 /// bumped the trend-store tick (root) and rebuilt the rows (tab scope).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/features/workspace/providers/workspace_containers.dart';

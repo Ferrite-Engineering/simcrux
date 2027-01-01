@@ -3,8 +3,9 @@
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
 import 'package:crux_flow/crux_flow.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_table/crux_table.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action.dart';
@@ -17,6 +18,7 @@ import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/flow/flow_run_index.dart';
 import 'package:simcrux/services/flow/flow_run_reading.dart';
 import 'package:simcrux/shared/widgets/simcrux_feature_tier_badge.dart';
+import 'package:simcrux/shared/widgets/simcrux_tier_button.dart';
 
 import 'flow_panel_harness.dart';
 
@@ -209,13 +211,11 @@ void main() {
       extra: [flowSdfGlsRunnerProvider.overrideWithValue(runner)],
     );
     expect(button, findsOneWidget);
-    expect(
-      find.descendant(of: button, matching: find.text('Delays (fake)')),
-      findsOneWidget,
-    );
+    expect(tester.widget<CruxButton>(button).label, 'Delays (fake)');
+    // The tier badge sits beside the button, in the one tier button.
     expect(
       find.descendant(
-        of: button,
+        of: find.ancestor(of: button, matching: find.byType(SimCruxTierButton)),
         matching: find.byType(SimCruxFeatureTierBadge),
       ),
       findsOneWidget,

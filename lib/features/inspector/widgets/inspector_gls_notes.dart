@@ -1,7 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/flow/gls_labels.dart';
 import 'package:simcrux/features/inspector/providers/selected_test_provider.dart';
@@ -85,9 +85,29 @@ List<GlsNote> glsNoteLines(
     if (view.outcome == GlsOutcome.xOnly)
       (text: l10n.glsOutcomeXOnlyTooltip, title: false),
     if (notRun && view.reason != null)
-      (text: GlsLabels.reason(l10n, view.reason!), title: false),
+      (text: GlsLabels.reasonOf(l10n, view), title: false),
+    if (view.unmodelledCells != null)
+      (
+        text: view.unmodelledMore > 0
+            ? l10n.glsNoteUnmodelledCellsMore(
+                view.unmodelledCells!,
+                view.unmodelledMore,
+              )
+            : l10n.glsNoteUnmodelledCells(view.unmodelledCells!),
+        title: false,
+      ),
     if (view.bannered)
-      (text: l10n.glsPdkBanner(view.pdk ?? view.target), title: false),
+      (
+        text: view.generatedModels
+            ? l10n.glsGeneratedModelsBanner(view.pdk ?? view.target)
+            : l10n.glsPdkBanner(view.pdk ?? view.target),
+        title: false,
+      ),
+    // The PDK's own models are the default and say nothing, as before;
+    // generated models name the Liberty they came from, when the result
+    // records one (a run with no Liberty for its corner has none to name).
+    if (view.generatedModels && view.modelsLiberty != null)
+      (text: l10n.glsNoteModelsLiberty(view.modelsLiberty!), title: false),
     if (view.versionDiffers) (text: l10n.glsVersionDiffers, title: false),
     if (view.rtlTest != null)
       (text: l10n.glsNoteRtlTest(view.rtlTest!), title: false),

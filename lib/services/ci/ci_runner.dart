@@ -106,6 +106,45 @@ class CiRunResult {
       (failOnVacuous ? (totals[TestStatus.vacuous] ?? 0) : 0);
 }
 
+/// Thrown by [CiRunner.run] for a project that has no test to run and only
+/// lists flow runs to show (`flow.ingest`, simcrux#110).
+///
+/// Such a project loads, so the app opens it and Flow Runs lists its runs.
+/// A run of it would select nothing and exit 0 as though tests passed, so
+/// `--ci` refuses it (exit 2, as for any project it cannot run) and `run`
+/// answers `input_error` (`run.ingest_only`), naming the commands that read
+/// and gate ingested runs in CI.
+class IngestOnlyProjectException implements Exception {
+  /// The refusal for the project at [configPath].
+  const IngestOnlyProjectException(this.configPath);
+
+  /// The project file.
+  final String configPath;
+
+  /// The diagnostic code `run` gives.
+  static const String code = 'run.ingest_only';
+
+  /// What is wrong.
+  String get message =>
+      'The project $configPath only lists flow runs to show (flow.ingest) '
+      'and has no test to run.';
+
+  /// What to do instead.
+  static const String fix =
+      'Open it in SimCrux to see the runs in Flow Runs. In CI, read them '
+      'with simcrux flow ingest <run-dir|report.json> and gate one with '
+      'simcrux flow gate <run-dir|report.json>.';
+
+  /// True when [config] has no test and lists at least one `flow.ingest`
+  /// path. A project with neither does not load at all.
+  static bool appliesTo(RegressionConfig config) =>
+      config.suites.every((s) => s.tests.isEmpty) &&
+      (config.flow?.ingest.isNotEmpty ?? false);
+
+  @override
+  String toString() => 'error: $message $fix';
+}
+
 /// Writes rendered export bytes to a file. Injectable so tests can
 /// capture into memory without touching the disk.
 typedef CiFileWriter = Future<void> Function(String path, String contents);
@@ -148,6 +187,7 @@ class CiRunner {
     this.telemetry = const NoopTelemetryService(),
     this.orgFlowGate,
     this.readFlowRun,
+    this.binaryName = 'simcrux',
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
        fileWriter = fileWriter ?? _defaultWriter,
@@ -157,6 +197,9 @@ class CiRunner {
            streamingWriterFactory ?? _defaultStreamingWriterFactory,
        failOnRegressionPolicy =
            failOnRegressionPolicy ?? const UnavailableFailOnRegressionPolicy();
+
+  /// The name the running binary goes by: the prefix of the summary line.
+  final String binaryName;
 
   /// Where this run's counters go.
   ///
@@ -260,6 +303,11 @@ class CiRunner {
     void Function(int finished, int submitted)? onProgress,
   }) async {
     config ??= await configLoader.load(args.projectPath!);
+    // Before anything is written: a project that only lists runs to show
+    // has nothing to run, and an empty run would pass.
+    if (IngestOnlyProjectException.appliesTo(config)) {
+      throw IngestOnlyProjectException(config.projectFilePath);
+    }
     // Load advisories — for example a `seeds:` sweep a tier did not unlock
     // and ran once — are not errors, so the load succeeds; printed here so a
     // CI log says why a sweep did not expand instead of saying nothing.
@@ -475,6 +523,15 @@ class CiRunner {
     // reported: the totals only count what came back.
     if ((!exportsWritten || !allReported) && exitCode < 2) exitCode = 2;
 
+    // A run that selected no test counted no failure, and would pass. Asked
+    // to run nothing, `--ci` exits 2 as for a project it cannot run, and
+    // `run` answers input_error (`run.no_tests`) for the same arguments. A
+    // cancelled run says so on its own.
+    if (tests.isEmpty && !cancelled) {
+      stderrWriter(noTestSelectedError);
+      if (exitCode < 2) exitCode = 2;
+    }
+
     return CiRunResult(
       run: run,
       rows: rows,
@@ -485,6 +542,12 @@ class CiRunner {
       replacedResultsOf: replacedResultsOf,
     );
   }
+
+  /// The stderr line of a run that selected no test: the project has none,
+  /// or `--filter` matched none. The run exits 2.
+  static const String noTestSelectedError =
+      'error: no test was selected: the project has none, or the filter '
+      'matched none.';
 
   /// The most test ids [_checkEveryTestReported] names before it summarises
   /// the rest as a count.
@@ -725,7 +788,7 @@ class CiRunner {
           '${totals[status]} ${_summaryLabel(status)}',
     ];
     final body = parts.isEmpty ? 'no results' : parts.join(' · ');
-    stdoutWriter('simcrux: $total tests · $body');
+    stdoutWriter('$binaryName: $total tests · $body');
   }
 
   /// Past-tense label used in the human-readable summary line.

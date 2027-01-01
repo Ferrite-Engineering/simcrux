@@ -1,9 +1,10 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_sqlite/crux_sqlite.dart' show CruxSqliteException;
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/domain/interfaces/trend_store.dart';
 import 'package:simcrux/domain/models/trend_store_rebuild_report.dart';
@@ -124,29 +125,29 @@ class _TrendStoreRecoveryCardState
             const SizedBox(height: 8),
             Row(
               children: [
-                FilledButton.icon(
-                  onPressed: _rebuilding ? null : _pickAndRebuild,
-                  icon: _rebuilding
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.restore_page_outlined),
-                  label: Text(
-                    _rebuilding
-                        ? l10n.diagnosticsTrendRecoveryRebuilding
-                        : l10n.diagnosticsTrendRecoveryRebuildAction,
-                  ),
+                CruxButton(
+                  variant: CruxButtonVariant.primary,
+                  onPressed: _pickAndRebuild,
+                  icon: Icons.restore_page_outlined,
+                  busy: _rebuilding,
+                  busyLabel: l10n.diagnosticsTrendRecoveryRebuilding,
+                  label: l10n.diagnosticsTrendRecoveryRebuildAction,
                 ),
                 const SizedBox(width: 8),
-                TextButton(
+                CruxButton(
+                  variant: CruxButtonVariant.tertiary,
+                  // A tertiary label is the primary colour, which a
+                  // high-contrast theme makes as light (or as dark) as this
+                  // container: there it takes the card's own text colour.
+                  foregroundColor: MediaQuery.highContrastOf(context)
+                      ? onError
+                      : null,
                   onPressed: _rebuilding
                       ? null
                       : () => ref
                             .read(trendStoreCorruptionProvider.notifier)
                             .dismiss(),
-                  child: Text(l10n.diagnosticsTrendRecoveryDismiss),
+                  label: l10n.diagnosticsTrendRecoveryDismiss,
                 ),
               ],
             ),

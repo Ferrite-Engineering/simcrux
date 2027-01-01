@@ -2,9 +2,6 @@ import Cocoa
 import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
-  private var windowAttentionPlugin: WindowAttentionPlugin?
-  private var windowForegroundPlugin: WindowForegroundPlugin?
-
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
@@ -22,14 +19,9 @@ class MainFlutterWindow: NSWindow {
       self.setFrame(saved, display: true)
     }
 
+    // Registers every plugin package, crux_window_chrome's foreground
+    // hand-off (`crux_window_chrome/foreground`) among them.
     RegisterGeneratedPlugins(registry: flutterViewController)
-    // The native side of the portable CXP request-attention primitive (dock
-    // bounce, never a focus steal).
-    windowAttentionPlugin = WindowAttentionPlugin(
-      messenger: flutterViewController.engine.binaryMessenger)
-    // A directed cross-probe's foreground hand-off: yield to the target, or
-    // come forward when a peer hands over.
-    windowForegroundPlugin = WindowForegroundPlugin(messenger: flutterViewController.engine.binaryMessenger, window: self)
     // Registers the channels a Finder double-click delivers on. The singleton
     // buffers anything that arrived before now, which on a cold launch is the
     // document that caused the launch in the first place.

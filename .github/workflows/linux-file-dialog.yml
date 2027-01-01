@@ -61,16 +61,19 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
+      # The pub cache only. With `.dart_tool/` cached as well, every run that
+      # restored the exact key failed at CMake's install step (`file INSTALL
+      # cannot find build/native_assets/linux`); only the first run after a
+      # pubspec.lock change, which restores an older key, passed. `build/` is
+      # never cached, so what the restored `.dart_tool/` carries is what that
+      # build trips on.
       - name: Cache pub dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ${{ steps.flutter.outputs.pub-cache-path }}
-            .dart_tool/
-            !.dart_tool/build
+          path: ${{ steps.flutter.outputs.pub-cache-path }}
           key: pub-file-dialog-${{ hashFiles('pubspec.lock') }}
           restore-keys: pub-file-dialog-
 

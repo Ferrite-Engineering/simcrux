@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
-import 'package:flutter/material.dart';
 import 'package:simcrux/domain/enums/golden_compare_profile.dart';
 import 'package:simcrux/domain/models/pass_fail_config_codec.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
@@ -55,8 +55,8 @@ class DetectorSpecEditor extends StatelessWidget {
           spacing: 6,
           children: [
             for (final kind in _kinds)
-              ChoiceChip(
-                label: Text(_labelFor(kind, l10n)),
+              CruxChip.selectable(
+                label: _labelFor(kind, l10n),
                 selected: kind == activeKind,
                 onSelected: (_) => onChanged(_defaultSpecFor(kind)),
               ),
@@ -194,7 +194,7 @@ class _StringMatchFields extends StatelessWidget {
       children: [
         CruxFormRow(
           label: l10n.settingsDetectorFieldPassString,
-          child: TextFormField(
+          child: CruxTextFormField(
             initialValue: spec.passString,
             onChanged: (value) => onChanged(
               StringMatchSpec(
@@ -206,7 +206,7 @@ class _StringMatchFields extends StatelessWidget {
         ),
         CruxFormRow(
           label: l10n.settingsDetectorFieldFailString,
-          child: TextFormField(
+          child: CruxTextFormField(
             initialValue: spec.failString,
             onChanged: (value) => onChanged(
               StringMatchSpec(
@@ -234,7 +234,7 @@ class _RegexFields extends StatelessWidget {
       children: [
         CruxFormRow(
           label: l10n.settingsDetectorFieldPassPattern,
-          child: TextFormField(
+          child: CruxTextFormField(
             initialValue: spec.passPattern,
             onChanged: (value) => onChanged(
               RegexSpec(
@@ -246,7 +246,7 @@ class _RegexFields extends StatelessWidget {
         ),
         CruxFormRow(
           label: l10n.settingsDetectorFieldFailPattern,
-          child: TextFormField(
+          child: CruxTextFormField(
             initialValue: spec.failPattern,
             onChanged: (value) => onChanged(
               RegexSpec(
@@ -370,14 +370,14 @@ class _GoldenCompareFields extends StatelessWidget {
         ),
         CruxFormRow(
           label: l10n.settingsDetectorFieldGoldenDut,
-          child: TextFormField(
+          child: CruxTextFormField(
             initialValue: spec.dutPath,
             onChanged: (value) => onChanged(spec.copyWith(dutPath: value)),
           ),
         ),
         CruxFormRow(
           label: l10n.settingsDetectorFieldGoldenReference,
-          child: TextFormField(
+          child: CruxTextFormField(
             initialValue: spec.referencePath,
             onChanged: (value) =>
                 onChanged(spec.copyWith(referencePath: value)),
@@ -405,7 +405,7 @@ class _IntField extends StatelessWidget {
   Widget build(BuildContext context) {
     return CruxFormRow(
       label: label,
-      child: TextFormField(
+      child: CruxTextFormField(
         initialValue: value?.toString() ?? '',
         keyboardType: TextInputType.number,
         onChanged: (text) {
@@ -499,7 +499,7 @@ class _CompositeGroup extends StatelessWidget {
                     },
                   ),
                 ),
-                IconButton(
+                CruxIconButton(
                   icon: const Icon(Icons.remove_circle_outline),
                   tooltip: l10n.settingsDetectorRemoveChild,
                   onPressed: () {
@@ -511,9 +511,10 @@ class _CompositeGroup extends StatelessWidget {
             ),
             const Divider(),
           ],
-          TextButton.icon(
-            icon: const Icon(Icons.add),
-            label: Text(l10n.settingsDetectorAddChild),
+          CruxButton(
+            variant: CruxButtonVariant.tertiary,
+            icon: Icons.add,
+            label: l10n.settingsDetectorAddChild,
             onPressed: () {
               onChanged([...children, const ExitCodeSpec()]);
             },
@@ -544,11 +545,9 @@ class _UseFields extends StatelessWidget {
         children: [
           CruxFormRow(
             label: l10n.settingsDetectorFieldUseName,
-            child: TextFormField(
+            child: CruxTextFormField(
               initialValue: spec.name,
-              decoration: InputDecoration(
-                hintText: l10n.settingsDetectorNameHint,
-              ),
+              placeholder: l10n.settingsDetectorNameHint,
               onChanged: (v) => onChanged(UseSpec(v)),
             ),
           ),

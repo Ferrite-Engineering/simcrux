@@ -4,9 +4,9 @@
 @TestOn('vm')
 library;
 
+import 'package:crux_material/crux_material.dart' show Brightness, Color;
 import 'package:crux_settings/crux_settings.dart';
 import 'package:crux_theme/crux_theme.dart';
-import 'package:flutter/material.dart' show Brightness, Color;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

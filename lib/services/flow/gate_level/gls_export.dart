@@ -30,6 +30,7 @@ Map<String, Object?> glsJson(
         'rtl_test': ?v.rtlTest,
         'outcome': v.outcome.wireName,
         'reason': ?v.reason?.wireName,
+        'reason_detail': ?v.reasonDetail?.wireName,
         'real_diffs': v.realDiffs,
         'x_diffs': v.xDiffs,
         'first_diff_ps': v.firstDiffPs,
@@ -38,6 +39,10 @@ Map<String, Object?> glsJson(
         'simulator': v.simulator,
         'strict_x': v.strictX,
         'passes': v.passes,
+        'models': v.models,
+        'models_liberty': ?v.modelsLiberty,
+        'unmodelled_cells': ?v.unmodelledCells,
+        if (v.unmodelledMore > 0) 'unmodelled_more': v.unmodelledMore,
         if (v.bannered) 'pdk_not_measured': true,
       },
   ],
@@ -66,6 +71,12 @@ String glsJunit(List<GlsResultView> views) {
       ..write(_property('netlist', v.netlist))
       ..write(_property('delays', v.delays))
       ..write(_property('simulator', v.simulator))
+      ..write(_property('models', v.models))
+      ..write(
+        v.modelsLiberty == null
+            ? ''
+            : _property('models_liberty', v.modelsLiberty!),
+      )
       ..write('      </properties>\n');
     if (v.outcome == GlsOutcome.notRun) {
       skipped++;

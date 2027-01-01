@@ -38,7 +38,9 @@ class SimcruxSettingsCodec implements SettingsCodec<AppSettings> {
       'simcrux.simulatorBinaryOverrides';
   static const String _kAllowProjectDefinedTooling =
       'simcrux.allowProjectDefinedTooling';
-  static const String _kSimulatorDefaultOptions =
+  // Retired key: the field was stored but never read. A value left by an
+  // older build is ignored on load and removed on the next save.
+  static const String _kRetiredSimulatorDefaultOptions =
       'simcrux.simulatorDefaultOptions';
   static const String _kReusableDetectors = 'simcrux.reusableDetectors';
   static const String _kAutoCheckForUpdates = 'simcrux.autoCheckForUpdates';
@@ -106,10 +108,6 @@ class SimcruxSettingsCodec implements SettingsCodec<AppSettings> {
       // see `AppSettings.allowProjectDefinedTooling`.
       allowProjectDefinedTooling:
           prefs.getBool(_kAllowProjectDefinedTooling) ?? false,
-      simulatorDefaultOptions: _readStringListMap(
-        prefs,
-        _kSimulatorDefaultOptions,
-      ),
       reusableDetectors: _readReusableDetectors(prefs),
       retentionPolicy: _readRetentionPolicy(prefs),
       autoCheckForUpdates: prefs.getBool(_kAutoCheckForUpdates) ?? true,
@@ -195,10 +193,7 @@ class SimcruxSettingsCodec implements SettingsCodec<AppSettings> {
       _kAllowProjectDefinedTooling,
       settings.allowProjectDefinedTooling,
     );
-    await prefs.setString(
-      _kSimulatorDefaultOptions,
-      jsonEncode(settings.simulatorDefaultOptions),
-    );
+    await prefs.remove(_kRetiredSimulatorDefaultOptions);
     await prefs.setString(
       _kReusableDetectors,
       jsonEncode(<String, Object?>{
@@ -252,27 +247,6 @@ class SimcruxSettingsCodec implements SettingsCodec<AppSettings> {
       return Map<String, String>.unmodifiable(out);
     } on FormatException {
       return const <String, String>{};
-    }
-  }
-
-  Map<String, List<String>> _readStringListMap(
-    SharedPreferences prefs,
-    String key,
-  ) {
-    final raw = prefs.getString(key);
-    if (raw == null || raw.isEmpty) return const <String, List<String>>{};
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) return const <String, List<String>>{};
-      final out = <String, List<String>>{};
-      decoded.forEach((k, v) {
-        if (k is String && v is List) {
-          out[k] = v.whereType<String>().toList(growable: false);
-        }
-      });
-      return Map<String, List<String>>.unmodifiable(out);
-    } on FormatException {
-      return const <String, List<String>>{};
     }
   }
 

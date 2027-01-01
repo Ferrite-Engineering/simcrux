@@ -176,6 +176,7 @@ lib/
 - **Features depend on domain interfaces**, not service implementations.
 - **The Pro overlay consumes this repo as a Git submodule.** It registers Pro/Enterprise concrete implementations via Riverpod overrides spread into the `bootstrap()` `ProviderScope`. Do not fork open-core code in the Pro overlay; if a Pro feature needs a new hook, define the extension-point interface here first, push, bump the submodule pin, then add the Pro implementation. See `wavecrux/CLAUDE.md` for the binding rule.
 - **Open-core conflict semantics:** open-core overrides come first; Pro overrides spread last; later overrides win. Mirrors WaveCrux.
+- **One running instance on Windows and Linux.** `bootstrap()` claims it after every headless branch, so a launch that names only project files hands them to the running SimCrux (`lib/core/platform/single_instance_handoff.dart`) and they open by the Finder route (`CliRegressionBootstrapper`). Never add a second open path for handed-over files, never claim from a headless branch or `bin/`, and pass a `SingleInstance` to `bootstrap(singleInstance:)` in tests (under `flutter test` the platform's claim is skipped).
 
 ### IMPORTANT: Verification Documentation Required
 

@@ -1,0 +1,23 @@
+version: '1'
+
+# No `waveform:` section on purpose: this fixture runs the default policy
+# (capture on_failure, format fst), which every other fixture opts out of.
+defaults:
+  simulator: verilator
+  pass_fail:
+    type: string_match
+    pass_string: TEST PASSED
+    fail_string: TEST FAILED
+
+suites:
+  waves:
+    description: A testbench that opens its own dump, under the default waveform policy.
+    sources:
+      - wave_bench.v
+    tests:
+      - name: dump_pass
+        top: tb_wave
+      - name: dump_fail
+        top: tb_wave
+        defines:
+          MAKE_IT_FAIL: '1'

@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:simcrux/core/cli/cli_args.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
 import 'package:simcrux/domain/interfaces/job_scheduler.dart';
+import 'package:simcrux/domain/models/flow_config.dart';
 import 'package:simcrux/domain/models/output_config.dart';
 import 'package:simcrux/domain/models/pass_fail_config.dart';
 import 'package:simcrux/domain/models/regression_config.dart';
@@ -250,6 +251,61 @@ void main() {
   });
 
   group('CiRunner', () {
+    test('a project with no test that only lists flow runs is refused before '
+        'anything runs or is written (simcrux#110)', () async {
+      var schedulers = 0;
+      var writers = 0;
+      final stdoutLines = <String>[];
+      final runner = CiRunner(
+        configLoader: ConfigLoader(),
+        schedulerFactory: (_) {
+          schedulers++;
+          return _FakeScheduler((_) => TestStatus.pass);
+        },
+        exporterRegistry: const ExporterRegistry(),
+        fileWriter: (_, _) async {},
+        stdoutWriter: stdoutLines.add,
+        streamingWriterFactory:
+            ({
+              required resultsPath,
+              required summaryPath,
+              required containWithin,
+            }) {
+              writers++;
+              return _testStreamingFactory()(
+                resultsPath: resultsPath,
+                summaryPath: summaryPath,
+                containWithin: containWithin,
+              );
+            },
+      );
+      final config = RegressionConfig(
+        projectFilePath: '/p/simcrux.yaml',
+        schemaVersion: '1',
+        suites: const <Suite>[],
+        simulatorBinaries: const {},
+        defaultPassFail: const ExitCodePassFailConfig(),
+        flow: FlowConfig(ingest: const <String>['/p/runs']),
+      );
+      await expectLater(
+        runner.run(
+          args: const CliArgs(
+            projectPaths: ['/p/simcrux.yaml'],
+            ciMode: true,
+          ),
+          config: config,
+        ),
+        throwsA(
+          isA<IngestOnlyProjectException>()
+              .having((e) => e.configPath, 'configPath', '/p/simcrux.yaml')
+              .having((e) => '$e', 'text', contains('simcrux flow gate')),
+        ),
+      );
+      expect(schedulers, 0);
+      expect(writers, 0);
+      expect(stdoutLines, isEmpty);
+    });
+
     test(
       'completes the run, writes exports, and reports exit code 0 on pass',
       () async {
@@ -899,6 +955,87 @@ void main() {
         expect(outcome.exitCode, 0);
         expect(stderrLines, isEmpty);
       });
+    });
+
+    group('a run that selects no test', () {
+      // An empty run counts no failure, so it exited 0 as though tests
+      // passed. `run --json` answers input_error (`run.no_tests`) for the
+      // same arguments; `--ci` exits 2, its code for a project it cannot run.
+      const noTestLine =
+          'error: no test was selected: the project has none, or the filter '
+          'matched none.';
+
+      Future<(CiRunResult, List<String>, List<String>)> runWith({
+        required RegressionConfig config,
+        String? filter,
+        bool cancelled = false,
+      }) async {
+        final stdoutLines = <String>[];
+        final stderrLines = <String>[];
+        final outcome =
+            await CiRunner(
+              configLoader: ConfigLoader(),
+              schedulerFactory: (_) => _FakeScheduler(
+                (_) => TestStatus.pass,
+                cancelled: cancelled,
+              ),
+              exporterRegistry: const ExporterRegistry(),
+              fileWriter: (_, _) async {},
+              stdoutWriter: stdoutLines.add,
+              stderrWriter: stderrLines.add,
+              streamingWriterFactory: _testStreamingFactory(),
+            ).run(
+              args: CliArgs(
+                projectPaths: const ['/p/simcrux.yaml'],
+                ciMode: true,
+                filter: filter,
+              ),
+              config: config,
+            );
+        return (outcome, stdoutLines, stderrLines);
+      }
+
+      test('a filter that matches nothing exits 2 and says so', () async {
+        final (outcome, stdoutLines, stderrLines) = await runWith(
+          config: _config([_spec('unit', 'one'), _spec('unit', 'two')]),
+          filter: 'nomatch',
+        );
+        expect(outcome.exitCode, 2);
+        expect(stderrLines, [noTestLine]);
+        expect(
+          stdoutLines,
+          contains(contains('0 tests')),
+          reason: 'the summary still says what ran',
+        );
+      });
+
+      test('suites with no test exit 2 and say so', () async {
+        final (outcome, _, stderrLines) = await runWith(config: _config([]));
+        expect(outcome.exitCode, 2);
+        expect(stderrLines, [noTestLine]);
+      });
+
+      test('a filter that matches a test is unaffected', () async {
+        final (outcome, _, stderrLines) = await runWith(
+          config: _config([_spec('unit', 'one'), _spec('unit', 'two')]),
+          filter: 'one',
+        );
+        expect(outcome.exitCode, 0);
+        expect(outcome.run.testIds, ['unit/one']);
+        expect(stderrLines, isEmpty);
+      });
+
+      test(
+        'a cancelled empty run is not reported as an empty selection',
+        () async {
+          final (outcome, _, stderrLines) = await runWith(
+            config: _config([]),
+            cancelled: true,
+          );
+          expect(outcome.cancelled, isTrue);
+          expect(stderrLines, isNot(contains(noTestLine)));
+        },
+      );
     });
 
     test('--json prints a compact totals summary on stdout', () async {

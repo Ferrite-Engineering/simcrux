@@ -4,7 +4,7 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/core/help_urls.dart';
 import 'package:simcrux/domain/enums/riscv_host_platform.dart';
@@ -141,10 +141,10 @@ class _FormalToolchainCheckState extends ConsumerState<FormalToolchainCheck> {
         children: [
           Row(
             children: [
-              OutlinedButton(
+              CruxButton(
                 key: const ValueKey('formalToolsCheck'),
                 onPressed: _running ? null : () => unawaited(_check()),
-                child: Text(l10n.settingsFormalToolsCheck),
+                label: l10n.settingsFormalToolsCheck,
               ),
               const SizedBox(width: 4),
               CruxHelpLink(
@@ -222,6 +222,9 @@ class _FormalToolchainCheckState extends ConsumerState<FormalToolchainCheck> {
 String formalToolLine(L10N l10n, FormalToolReport row) {
   final name = row.tool.binaryName;
   if (!row.found) return l10n.settingsFormalToolsMissing(name);
+  if (row.slangSource == SlangSource.builtIn) {
+    return l10n.settingsFormalToolsSlangBuiltIn(name);
+  }
   final version = row.version;
   if (row.tool == FormalTool.yosys && version != null) {
     final licenseError = row.verificLicenseError;

@@ -43,7 +43,8 @@ class FakeFlowProcess implements TestProcess {
   Stream<String> get stderr => Stream<String>.fromIterable(stderrLines);
 
   @override
-  Future<int> get exitCode => hang ? _killed.future : Future<int>.value(exit);
+  Future<int> get exitCode =>
+      hang ? _killed.future : Future<int>.syncValue(exit);
 
   @override
   bool kill([ProcessSignal signal = ProcessSignal.sigterm]) {

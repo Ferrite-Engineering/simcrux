@@ -40,9 +40,21 @@ enum FlowExportFormat {
 const String kFlowFindingsNote = 'Findings, not signoff.';
 // vocabulary-guard: disclaimer end
 
+/// How many worst paths `flow ingest --json` and `flow export --format json`
+/// carry when `--paths` is not given.
+const int kFlowWorstPathsDefault = 10;
+
 /// The JSON summary of one run: what `--json` prints and `export --format
 /// json` writes, the derivation of a nextpnr WNS named.
-Map<String, Object?> flowRunJson(FlowReading reading) => <String, Object?>{
+///
+/// With [worstPaths], the document also carries them as `worst_paths`
+/// ([flowPathJson] each, in the order given) after the `timing_paths` count;
+/// without, it has no `worst_paths` member. [flowRunJsonWithPaths] reads
+/// and maps them first.
+Map<String, Object?> flowRunJson(
+  FlowReading reading, {
+  List<FlowPathRow>? worstPaths,
+}) => <String, Object?>{
   'schema': 'simcrux-flow/1',
   'kind': reading.run.ref.kind.wireName,
   'verdict': reading.verdict.wireName,
@@ -61,8 +73,78 @@ Map<String, Object?> flowRunJson(FlowReading reading) => <String, Object?>{
   'steps': <Object?>[for (final s in reading.run.steps) s.toJson()],
   'metrics': reading.run.metrics,
   'timing_paths': reading.run.timing.length,
+  'worst_paths': ?worstPaths?.map(flowPathJson).toList(growable: false),
   'note': kFlowFindingsNote,
 };
+
+/// [flowRunJson] for [reading] with its [paths] worst timing paths mapped
+/// to the RTL as the Flow Runs panel maps them
+/// ([mapFlowReadingWorstPaths]): the paths [reading] already holds, never a
+/// second read of the run, the first [paths] rows in the tool's own order,
+/// worst first. [paths] 0 carries an empty list and reads nothing. Reads
+/// the run's netlists; off the UI isolate.
+///
+/// The command line knows no project, so the flow entry's `netlist:` is
+/// never read: the synthesised netlist is the run's `synth.json`, else its
+/// one top-level Yosys netlist.
+Future<Map<String, Object?>> flowRunJsonWithPaths(
+  FlowReading reading, {
+  int paths = kFlowWorstPathsDefault,
+}) async {
+  RangeError.checkNotNegative(paths, 'paths');
+  if (paths == 0 || reading.run.timing.isEmpty) {
+    return flowRunJson(reading, worstPaths: const <FlowPathRow>[]);
+  }
+  final read = await mapFlowReadingWorstPaths(reading);
+  return flowRunJson(
+    reading,
+    worstPaths: read.rows.take(paths).toList(growable: false),
+  );
+}
+
+/// One worst path as `worst_paths` carries it, members in this order:
+///
+/// - `rank`: the path's place in the tool's report, from 1.
+/// - `clock`: the capturing clock, else the launching one; absent for a
+///   path with neither.
+/// - `startpoint`, `endpoint`: the cells as the tool names them.
+/// - `delay_ns`: the path delay as the tool reported it.
+/// - `slack_ns`: the slack, only when the tool states one (OpenSTA does;
+///   nextpnr's report does not, and none is derived for it).
+/// - `fidelity`: the path's mapping fidelity, the less precise of its two
+///   ends, as the panel's Mapping column shows it.
+/// - `startpoint_mapping`, `endpoint_mapping`: where each end lands in the
+///   RTL (`fidelity`, `register` when named, `spans` when known: `file` as
+///   synthesis recorded it, `start_line`, and `start_col`, `end_line`,
+///   `end_col` when recorded).
+/// - `segments`: each segment's `type` (the tool's own word), `from` and
+///   `to` cells, `net` for a routing segment, `delay_ns` and its `mapping`.
+Map<String, Object?> flowPathJson(FlowPathRow row) {
+  final path = row.path;
+  final slackPs = path.slackPs;
+  return <String, Object?>{
+    'rank': path.rank,
+    'clock': ?(path.clockTo ?? path.clockFrom),
+    'startpoint': path.startpoint,
+    'endpoint': path.endpoint,
+    'delay_ns': path.delayNs,
+    'slack_ns': ?(slackPs == null ? null : slackPs / 1000),
+    'fidelity': row.fidelity.wireName,
+    'startpoint_mapping': row.startpoint.toJson(),
+    'endpoint_mapping': row.endpoint.toJson(),
+    'segments': <Object?>[
+      for (final (i, s) in path.segments.indexed)
+        <String, Object?>{
+          'type': s.rawType,
+          'from': s.fromCell,
+          'to': s.toCell,
+          'net': ?s.net,
+          'delay_ns': s.delayNs,
+          'mapping': row.segmentMapping(i).toJson(),
+        },
+    ],
+  };
+}
 
 /// The JSON document of a gate evaluation.
 Map<String, Object?> flowGateJson(
@@ -172,9 +254,10 @@ String flowJunit(
 }
 
 /// A SARIF 2.1.0 log for [reading]: the nextpnr writer's timing findings
-/// for a nextpnr run; for a LibreLane run, one finding per check the run
-/// fails, with [worstSetup] (its worst setup path, mapped) anchoring the
-/// setup finding at the endpoint's source; an empty run log otherwise.
+/// for a nextpnr run, mapped through [resolver] when one is given; for a
+/// LibreLane run, one finding per check the run fails, with [worstSetup]
+/// (its worst setup path, mapped) anchoring the setup finding at the
+/// endpoint's source; an empty run log otherwise.
 ///
 /// A LibreLane run's source root defaults to the design directory, the one
 /// above `runs/`. Findings, not signoff.
@@ -182,12 +265,20 @@ String flowSarif(
   FlowReading reading, {
   String? sourceRoot,
   FlowPathRow? worstSetup,
+  RtlRegisterResolver? resolver,
 }) {
   final report = reading.nextpnrReport;
   if (report != null) {
-    return FlowSarifWriter.encode(
-      FlowSarifWriter(sourceRoot: sourceRoot).nextpnr(report),
-    );
+    final writer = FlowSarifWriter(sourceRoot: sourceRoot);
+    Map<String, Object?> log;
+    try {
+      log = writer.nextpnr(report, resolver: resolver);
+    } on FlowReadException {
+      // A netlist that fails part-way through mapping leaves the findings
+      // unmapped, as the panel does, never unwritten.
+      log = writer.nextpnr(report);
+    }
+    return FlowSarifWriter.encode(log);
   }
   final librelane = reading.librelane;
   if (librelane != null) {
@@ -220,19 +311,29 @@ String flowSarif(
   });
 }
 
-/// [flowSarif] for [reading] with a LibreLane run's worst setup path read
-/// and mapped first ([readFlowWorstPaths]), so its setup finding names the
-/// registers and points at the source. Reads files; off the UI isolate.
+/// [flowSarif] for [reading] with its paths mapped first, as the Flow Runs
+/// panel maps them: a LibreLane run's worst setup path mapped
+/// ([mapFlowReadingWorstPaths]), a nextpnr run's paths through its netlist
+/// ([flowRunResolver]), so each timing finding names the registers and
+/// points at the source. Reads the run's netlists; off the UI isolate.
 Future<String> flowSarifWithPaths(
   FlowReading reading, {
   String? sourceRoot,
 }) async {
   FlowPathRow? worst;
+  RtlRegisterResolver? resolver;
   if (reading.librelane != null && reading.run.timing.isNotEmpty) {
-    final paths = await readFlowWorstPaths(reading.run.ref);
+    final paths = await mapFlowReadingWorstPaths(reading);
     worst = paths.rows.isEmpty ? null : paths.rows.first;
+  } else if (reading.nextpnrReport != null && reading.run.timing.isNotEmpty) {
+    resolver = await flowRunResolver(reading.run.ref.root);
   }
-  return flowSarif(reading, sourceRoot: sourceRoot, worstSetup: worst);
+  return flowSarif(
+    reading,
+    sourceRoot: sourceRoot,
+    worstSetup: worst,
+    resolver: resolver,
+  );
 }
 
 /// A standalone HTML page for [reading]: verdict, run facts and the metric

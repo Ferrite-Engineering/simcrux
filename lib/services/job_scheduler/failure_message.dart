@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:simcrux/domain/models/pass_fail_config.dart';
+import 'package:simcrux/services/simulator/python_traceback_reducer.dart';
 
 /// The longest failure message the scheduler derives from a log line.
 ///
@@ -22,6 +23,12 @@ const int kDerivedFailureMessageMaxChars = 240;
 /// `FAIL` and a Python `Traceback`. Searched in [stderr] first, where
 /// simulators put their diagnostics, then [stdout].
 ///
+/// A Python traceback header is never the reason when an exception line ends
+/// that traceback: the line returned is then that `ExcType: message` line
+/// (what cocotb prints for a failed assertion), found by
+/// [PythonTracebackReducer]. The header stays only when no exception line
+/// follows it.
+///
 /// Bounded to [kDerivedFailureMessageMaxChars]. Never invented: a test that
 /// failed with nothing that looks like a reason keeps a null message, and the
 /// row says so by saying nothing, rather than quoting its last line as though
@@ -38,8 +45,9 @@ String? firstFailingLine({
   if (lines.isEmpty) return null;
 
   String? pick(bool Function(String line) matches) {
-    for (final line in lines) {
-      if (matches(line)) return _bounded(line);
+    for (var i = 0; i < lines.length; i++) {
+      if (!matches(lines[i])) continue;
+      return _bounded(_reason(lines, i));
     }
     return null;
   }
@@ -76,6 +84,15 @@ final RegExp _looksLikeAnError = RegExp(
   r'Error:|Fatal:|Assertion\b|assert(?:ion)? failed|FAIL(?:ED|URE)?\b|'
   r'Traceback \(most recent call last\))',
 );
+
+/// `lines[index]`, or the exception line that ends the Python traceback it
+/// opens.
+String _reason(List<String> lines, int index) {
+  if (lines[index].trim() != PythonTracebackReducer.kTracebackHeader) {
+    return lines[index];
+  }
+  return PythonTracebackReducer.reduceFrom(lines, index) ?? lines[index];
+}
 
 Iterable<String> _nonBlankLines(String text) => text
     .split('\n')

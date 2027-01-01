@@ -77,6 +77,8 @@ dependencies:
   # SimCrux supplies its own SimcruxAction enum + defaultBindings + labels.
   crux_keybindings:
     path: ./crux-shared/packages/crux_keybindings
+  crux_liberty:
+    path: ./crux-shared/packages/crux_liberty
   crux_license:
     path: ./crux-shared/packages/crux_license
   # AppImage first-run desktop self-integration (Linux/Wayland): writes the
@@ -85,6 +87,12 @@ dependencies:
   # bootstrap(); it is inert off Linux and off AppImage.
   crux_linux_integration:
     path: ./crux-shared/packages/crux_linux_integration
+  # The in-SDK Material library through one import. Flutter 3.50 deprecates
+  # `package:flutter/material.dart` in favour of the package:material_ui fork;
+  # crux_material re-exports the SDK library so pixels and goldens stay put
+  # until the suite moves to the fork in one deliberate step.
+  crux_material:
+    path: ./crux-shared/packages/crux_material
   # The suite's MCP server core, pure Dart: `simcrux mcp`'s stdio transport,
   # its tool table, the `--json` document run, results, test and trend
   # write, and path confinement (lib/headless/).
@@ -119,6 +127,12 @@ dependencies:
     path: ./crux-shared/packages/crux_settings_ui
   crux_shortcut_action:
     path: ./crux-shared/packages/crux_shortcut_action
+  # One running instance per desktop session on Windows and Linux: a launch
+  # that names only files hands them to the running app and exits
+  # (lib/core/platform/single_instance_handoff.dart). The desktop app only;
+  # the headless binary never takes the claim.
+  crux_single_instance:
+    path: ./crux-shared/packages/crux_single_instance
   # The one SQLite open path in the suite (migration runner, open policy,
   # PRECIOUS/DERIVABLE recovery, typed failure vocabulary) — see
   # `sql_trend_store_io.dart`. Pure Dart; the headless `dart build cli`
@@ -220,10 +234,16 @@ dependencies:
   # this resolves no new major either way.
   sqflite_common: ^2.5.4
   sqflite_common_ffi: ^2.3.3
+  # package:sqlite3 is not named here: it arrives through sqflite_common_ffi
+  # and crux_sqlite, and crux-shared resolves one version. The Linux release
+  # builds this CLI's libsqlite3.so from the SQLite amalgamation that
+  # version's prebuilt binaries carry, and the release build fails when the
+  # downloaded library carries any other.
   url_launcher: ^6.3.0
   # Frameless custom title bar on Windows/Linux (VS Code-style chrome via
   # crux_window_chrome); TitleBarStyle.hidden removes the OS decorations.
-  window_manager: ^0.5.0
+  # Runs on nativeapi's C++ core (cnativeapi), built by a hook: see `hooks`.
+  window_manager: ^0.7.2
   # Reading Cocotb's results.xml. Already present transitively (6.6.1 via the
   # existing graph), so this declares what is in the build rather than pulling
   # in new third-party code — and `depend_on_referenced_packages` requires the
@@ -236,10 +256,10 @@ dependencies:
 
 dev_dependencies:
   # Resolved-AST source analysis for the static guards under `test/static/`
-  # (the per-tab provider scope-leak scanner). Pinned below 13.0.0: analyzer 13+
-  # requires Dart 3.13 and this package targets the 3.12 SDK. 12.1.0 is already
-  # the transitively resolved version, so the lockfile does not move.
-  analyzer: '>=12.1.0 <13.0.0'
+  # (the per-tab provider scope-leak scanner). Held to the window `test`
+  # accepts alongside the `test_api` that the pinned Flutter's flutter_test
+  # locks, the same window crux-shared holds, so one analyzer major resolves.
+  analyzer: '>=13.0.0 <15.0.0'
   # Deterministic control of `Timer` for the tests whose subject IS a timing
   # window (the trend-tick coalescing debounce). Polling cannot shorten a real
   # debounce window, and asserting after a wall-clock sleep loses the race
@@ -279,9 +299,24 @@ dev_dependencies:
   plugin_platform_interface: ^2.1.8
   very_good_analysis: ^11.0.0
 
+# cnativeapi: window_manager's native core, compiled from source by its build
+# hook for every target a build, `flutter test` or `dart build cli` runs. Only
+# the Windows and Linux window chrome calls it, so it is not built for macOS
+# (no extra framework to sign), Android or iOS. On Linux the hook needs the
+# GTK, X11 and Xi development packages (libgtk-3-dev libx11-dev libxi-dev).
+hooks:
+  user_defines:
+    cnativeapi:
+      skip_platforms: [android, ios, macos]
+
 flutter:
   generate: true
   uses-material-design: true
+  # The macOS runner takes its plugins from Swift packages and has no Podfile.
+  # Opted in here, per project, so a machine whose global flutter config says
+  # otherwise still builds the same way.
+  config:
+    enable-swift-package-manager: true
   assets:
     # The SimCrux app icon (the VS Code-style title-bar logo via
     # SimcruxIconImage). The master lives under macos/.../AppIcon; this is the

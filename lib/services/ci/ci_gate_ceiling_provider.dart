@@ -38,12 +38,13 @@ CliArgs applyCiGateCeiling(
   CliArgs args, {
   required int? ceiling,
   required void Function(String line) note,
+  String binaryName = 'simcrux',
 }) {
   if (ceiling == null || ceiling < 0 || args.failThresholdExplicit) {
     return args;
   }
   note(
-    'simcrux: the organization policy sets the failure ceiling to $ceiling '
+    '$binaryName: the organization policy sets the failure ceiling to $ceiling '
     '(ciGateThreshold); this run fails when more than $ceiling '
     '${ceiling == 1 ? 'test fails' : 'tests fail'}. '
     'Pass --fail-threshold to set it for this job.',

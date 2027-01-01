@@ -1,0 +1,29 @@
+rm -f results.xml
+make -f Makefile results.xml
+make[1]: Entering directory '/work/cnt/tb'
+mkdir -p sim_build
+/usr/local/bin/iverilog -o sim_build/sim.vvp -D COCOTB_SIM=1 -s cnt -f sim_build/cmds.f -g2012 ../rtl/cnt.v
+rm -f results.xml
+MODULE=test_cnt TESTCASE= TOPLEVEL=cnt TOPLEVEL_LANG=verilog /usr/local/bin/vvp -M /venv/lib/python3.12/site-packages/cocotb/libs -m libcocotbvpi_icarus sim_build/sim.vvp
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:94   in _embed_init_python              Using Python 3.12.4 interpreter at /venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 13.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1767052800
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  Found test test_cnt.counts
+     0.00ns INFO     cocotb.regression                  running counts (1/1)
+FST info: dumpfile sim_build/cnt.fst opened for output.
+    50.00ns INFO     cocotb.regression                  counts failed
+                                                        Traceback (most recent call last):
+                                                          File "/work/cnt/tb/test_cnt.py", line 17, in counts
+                                                            assert int(dut.q.value) == 99, f"q is {int(dut.q.value)}, expected 99"
+                                                        AssertionError: q is 2, expected 99
+    50.00ns INFO     cocotb.regression                  **************************************************************************************
+                                                        ** TEST                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        **************************************************************************************
+                                                        ** test_cnt.counts                FAIL           50.00           0.00      18212.55  **
+                                                        **************************************************************************************
+                                                        ** TESTS=1 PASS=0 FAIL=1 SKIP=0                  50.00           0.01       3866.04  **
+                                                        **************************************************************************************
+make[1]: *** [/venv/lib/python3.12/site-packages/cocotb_tools/makefiles/simulators/Makefile.icarus:76: results.xml] Error 1
+make[1]: Leaving directory '/work/cnt/tb'

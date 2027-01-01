@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/inspector/services/editor_launcher_provider.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
@@ -111,10 +111,11 @@ class InspectorDartTestRow extends ConsumerWidget {
                 message: l10n.inspectorDartTestsGoToSourceTooltip(
                   '${_basename(target)}:$line',
                 ),
-                child: OutlinedButton(
+                child: CruxButton(
                   key: ValueKey<String>('dartTestGoToSource:${row.name}'),
+                  dense: true,
                   onPressed: () => _goToSource(context, ref),
-                  child: Text(l10n.inspectorDartTestsGoToSource),
+                  label: l10n.inspectorDartTestsGoToSource,
                 ),
               ),
             ),

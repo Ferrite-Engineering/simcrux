@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_async/crux_async.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -125,9 +127,9 @@ Future<void> _pump(
         locale: locale,
         localizationsDelegates: const [
           L10N.delegate,
-          GlobalMaterialLocalizations.delegate,
+          cruxMaterialLocalizationsDelegate,
           GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          cruxCupertinoLocalizationsDelegate,
         ],
         supportedLocales: L10N.supportedLocales,
         home: Scaffold(
@@ -167,13 +169,13 @@ Finder _row(String label) => find.descendant(
 /// The filter bar's own Clear filters button.
 Finder _barClear(WidgetTester tester) => find.descendant(
   of: find.byType(DashboardFilterBar),
-  matching: find.widgetWithText(TextButton, _l10n(tester).dashboardFilterClear),
+  matching: findCruxButton(_l10n(tester).dashboardFilterClear),
 );
 
 /// The Clear filters button the empty table offers.
 Finder _tableClear(WidgetTester tester) => find.descendant(
   of: find.byType(DashboardResultsTable),
-  matching: find.widgetWithText(TextButton, _l10n(tester).dashboardFilterClear),
+  matching: findCruxButton(_l10n(tester).dashboardFilterClear),
 );
 
 void main() {
@@ -267,7 +269,7 @@ void main() {
     ) async {
       await _pump(tester);
       final l10n = _l10n(tester);
-      await tester.tap(find.widgetWithText(FilterChip, l10n.testStatusFail));
+      await tester.tap(findCruxChip(l10n.testStatusFail));
       await tester.pumpAndSettle();
 
       expect(find.text(l10n.dashboardEmpty), findsNothing);
@@ -385,7 +387,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'seed 21');
       await tester.pump();
 
-      final clear = tester.widget<TextButton>(_barClear(tester));
+      final clear = tester.widget<CruxButton>(_barClear(tester));
       expect(clear.onPressed, isNotNull, reason: 'text typed, filter pending');
 
       await tester.tap(_barClear(tester));
@@ -408,7 +410,7 @@ void main() {
       await tester.pump(_window);
       await tester.pumpAndSettle();
 
-      expect(tester.widget<TextButton>(_barClear(tester)).onPressed, isNull);
+      expect(tester.widget<CruxButton>(_barClear(tester)).onPressed, isNull);
     });
   });
 }

@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/domain/enums/golden_compare_profile.dart';
 import 'package:simcrux/domain/models/pass_fail_config_codec.dart';
@@ -50,7 +51,7 @@ class _EditorHarnessState extends State<_EditorHarness> {
 /// field on desktop, not inside it).
 Finder _field(String label) => find.descendant(
   of: find.widgetWithText(CruxFormRow, label),
-  matching: find.byType(TextFormField),
+  matching: find.byType(CruxTextFormField),
 );
 
 Widget _wrap(Widget child, {Locale? locale}) {
@@ -58,9 +59,9 @@ Widget _wrap(Widget child, {Locale? locale}) {
     locale: locale,
     localizationsDelegates: const [
       L10N.delegate,
-      GlobalMaterialLocalizations.delegate,
+      cruxMaterialLocalizationsDelegate,
       GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
+      cruxCupertinoLocalizationsDelegate,
     ],
     supportedLocales: L10N.supportedLocales,
     home: Scaffold(
@@ -84,13 +85,13 @@ void main() {
 
       // Eight kinds: exit_code, string_match, regex, uvm_report, cocotb,
       // golden_compare, composite, use.
-      expect(find.byType(ChoiceChip), findsNWidgets(8));
-      final exitChip = tester.widget<ChoiceChip>(
-        find.widgetWithText(ChoiceChip, 'Exit code'),
+      expect(find.byType(CruxChip), findsNWidgets(8));
+      final exitChip = tester.widget<CruxChip>(
+        findCruxChip('Exit code'),
       );
       expect(exitChip.selected, isTrue);
-      final regexChip = tester.widget<ChoiceChip>(
-        find.widgetWithText(ChoiceChip, 'Regex'),
+      final regexChip = tester.widget<CruxChip>(
+        findCruxChip('Regex'),
       );
       expect(regexChip.selected, isFalse);
     });
@@ -108,7 +109,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'String match'));
+      await tester.tap(findCruxChip('String match'));
       await tester.pumpAndSettle();
 
       expect(
@@ -135,7 +136,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Golden compare'));
+      await tester.tap(findCruxChip('Golden compare'));
       await tester.pumpAndSettle();
 
       // Seeded with the one profile that has conventional filenames, so
@@ -212,7 +213,7 @@ void main() {
         _wrap(_EditorHarness(initial: const ExitCodeSpec(), onSpec: (_) {})),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(TextFormField), findsNothing);
+      expect(find.byType(CruxTextFormField), findsNothing);
     });
   });
 
@@ -319,9 +320,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(TextFormField, '2'), findsOneWidget);
-      expect(find.widgetWithText(TextFormField, '3'), findsOneWidget);
-      expect(find.widgetWithText(TextFormField, '4'), findsOneWidget);
+      expect(find.widgetWithText(CruxTextFormField, '2'), findsOneWidget);
+      expect(find.widgetWithText(CruxTextFormField, '3'), findsOneWidget);
+      expect(find.widgetWithText(CruxTextFormField, '4'), findsOneWidget);
     });
 
     testWidgets('entering a valid integer updates the threshold', (
@@ -456,7 +457,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(TextButton, 'Add child').first);
+      await tester.tap(findCruxButton('Add child').first);
       await tester.pumpAndSettle();
 
       final composite = latest! as CompositeSpec;

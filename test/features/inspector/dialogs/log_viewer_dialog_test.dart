@@ -1,10 +1,12 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_workspace/crux_workspace.dart' as crux;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -56,9 +58,9 @@ Future<void> _pumpDialog(
         locale: locale,
         localizationsDelegates: const [
           L10N.delegate,
-          GlobalMaterialLocalizations.delegate,
+          cruxMaterialLocalizationsDelegate,
           GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          cruxCupertinoLocalizationsDelegate,
         ],
         supportedLocales: L10N.supportedLocales,
         home: Scaffold(body: LogViewerDialog(selection: _selection())),
@@ -88,16 +90,16 @@ void main() {
       expect(find.text(l10n.logViewerEmpty), findsOneWidget);
       expect(find.text(l10n.logViewerTitle(_kTestId)), findsOneWidget);
       // Copy is disabled with nothing to copy.
-      final copyButton = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.copy_outlined),
+      final copyButton = tester.widget<CruxIconButton>(
+        findCruxIconButtonWithIcon(Icons.copy_outlined),
       );
       expect(copyButton.onPressed, isNull);
       // No matches yet, so both search-step buttons are disabled.
-      final prev = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.keyboard_arrow_up),
+      final prev = tester.widget<CruxIconButton>(
+        findCruxIconButtonWithIcon(Icons.keyboard_arrow_up),
       );
-      final next = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.keyboard_arrow_down),
+      final next = tester.widget<CruxIconButton>(
+        findCruxIconButtonWithIcon(Icons.keyboard_arrow_down),
       );
       expect(prev.onPressed, isNull);
       expect(next.onPressed, isNull);
@@ -163,20 +165,20 @@ void main() {
       expect(find.text(l10n.logViewerMatchPosition(1, 2)), findsOneWidget);
 
       await tester.tap(
-        find.widgetWithIcon(IconButton, Icons.keyboard_arrow_down),
+        findCruxIconButtonWithIcon(Icons.keyboard_arrow_down),
       );
       await tester.pumpAndSettle();
       expect(find.text(l10n.logViewerMatchPosition(2, 2)), findsOneWidget);
 
       // Stepping past the last match wraps around to the first.
       await tester.tap(
-        find.widgetWithIcon(IconButton, Icons.keyboard_arrow_down),
+        findCruxIconButtonWithIcon(Icons.keyboard_arrow_down),
       );
       await tester.pumpAndSettle();
       expect(find.text(l10n.logViewerMatchPosition(1, 2)), findsOneWidget);
 
       await tester.tap(
-        find.widgetWithIcon(IconButton, Icons.keyboard_arrow_up),
+        findCruxIconButtonWithIcon(Icons.keyboard_arrow_up),
       );
       await tester.pumpAndSettle();
       expect(find.text(l10n.logViewerMatchPosition(2, 2)), findsOneWidget);
@@ -247,7 +249,7 @@ void main() {
           ),
         ],
       );
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.copy_outlined));
+      await tester.tap(findCruxIconButtonWithIcon(Icons.copy_outlined));
       await tester.pumpAndSettle();
 
       final setData = calls.where((c) => c.method == 'Clipboard.setData');
@@ -299,9 +301,9 @@ void main() {
           child: MaterialApp(
             localizationsDelegates: const [
               L10N.delegate,
-              GlobalMaterialLocalizations.delegate,
+              cruxMaterialLocalizationsDelegate,
               GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+              cruxCupertinoLocalizationsDelegate,
             ],
             supportedLocales: L10N.supportedLocales,
             home: Scaffold(
@@ -404,9 +406,9 @@ void main() {
           child: MaterialApp(
             localizationsDelegates: const [
               L10N.delegate,
-              GlobalMaterialLocalizations.delegate,
+              cruxMaterialLocalizationsDelegate,
               GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+              cruxCupertinoLocalizationsDelegate,
             ],
             supportedLocales: L10N.supportedLocales,
             home: Scaffold(

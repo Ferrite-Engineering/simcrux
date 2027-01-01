@@ -25,12 +25,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/domain/interfaces/simulator_driver.dart';
 import 'package:simcrux/domain/models/formal_config.dart';
+import 'package:simcrux/domain/models/formal_toolchain_report.dart';
 import 'package:simcrux/domain/models/simulator_binary_config.dart';
 import 'package:simcrux/domain/models/test_spec.dart';
 import 'package:simcrux/services/simulator/sby_driver.dart';
 
 import '../support/formal_fixture_checks.dart';
 import '../support/formal_reader_checks.dart';
+import '../support/yosys_slang_staging.dart';
 
 bool get _required => Platform.environment['FORMAL_LIVE_REQUIRED'] == '1';
 
@@ -48,16 +50,11 @@ final String? _sby = () {
   return first.isEmpty ? null : first;
 }();
 
-bool _hasSlang(String sby) {
+/// How the yosys beside [sby] provides slang, or null when it does not.
+Future<SlangSource?> _slangSource(String sby) {
   final yosys = p.join(p.dirname(sby), 'yosys');
-  if (!File(yosys).existsSync()) return false;
-  return Process.runSync(yosys, [
-        '-Q',
-        '-q',
-        '-p',
-        'plugin -i slang',
-      ]).exitCode ==
-      0;
+  if (!File(yosys).existsSync()) return Future.value();
+  return slangSourceOf(yosys);
 }
 
 /// The SVA diagnostic and the pre-trace marker against the hand
@@ -159,9 +156,10 @@ void main() {
         }
         final caseDir = p.absolute(kFormalFixtureRoot, 'sby', name);
         final expected = readJsonObject(p.join(caseDir, '$name.expected.json'));
-        if (expected['frontend'] == 'slang' && !_hasSlang(sby)) {
+        final slang = await _slangSource(sby);
+        if (expected['frontend'] == 'slang' && slang == null) {
           if (_required) fail('FORMAL_LIVE_REQUIRED=1 and no yosys-slang');
-          markTestSkipped('this build has no yosys-slang plugin');
+          markTestSkipped('this build has no yosys-slang frontend');
           return;
         }
         final project = Directory(p.join(root.path, name))..createSync();
@@ -172,6 +170,8 @@ void main() {
             f.copySync(p.join(project.path, p.basename(f.path)));
           }
         }
+        // Built in, `plugin -i slang` errors: run a scratch copy without it.
+        stageSbyFilesIn(project, slang);
         final sbyFile = p.join(project.path, '$name.sby');
         final problems = <String>[];
         final tasks = expected['tasks']! as Map<String, Object?>;

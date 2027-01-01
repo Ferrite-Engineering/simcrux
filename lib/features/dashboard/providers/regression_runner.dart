@@ -313,7 +313,10 @@ class RegressionRunner extends AsyncNotifier<RegressionRunState?> {
       for (final suite in config.suites) ...suite.tests,
     ];
     if (tests.isEmpty) {
-      state = const AsyncData(null);
+      // Nothing to run, but the config is still published: a project that
+      // only lists flow runs to show (`flow.ingest`) is read by Flow Runs
+      // from the active config, with autoRunOnOpen on as well as off.
+      arm(config);
       return;
     }
 
@@ -1003,7 +1006,7 @@ class RegressionRunner extends AsyncNotifier<RegressionRunState?> {
       // throw on a disposed notifier.
       if (!ref.mounted) return;
       // Record the load failure so [regression_tab_content.dart] can
-      // render a specific "Couldn't load <path>: <reason>" message
+      // render a specific "Could not load <path>: <reason>" message
       // instead of falling through to the generic empty-state copy.
       ref
           .read(configLoadErrorProvider.notifier)

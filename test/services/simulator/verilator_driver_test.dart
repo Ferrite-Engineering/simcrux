@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/domain/enums/test_status.dart';
 import 'package:simcrux/domain/enums/waveform_capture_policy.dart';
+import 'package:simcrux/domain/enums/waveform_format.dart';
 import 'package:simcrux/domain/interfaces/simulator_driver.dart';
 import 'package:simcrux/domain/models/simulator_binary_config.dart';
 import 'package:simcrux/domain/models/test_spec.dart';
@@ -314,6 +315,253 @@ void main() {
         expect(main, contains('return 1;'));
         // Verilator 4 keeps the fixed-step loop.
         expect(main, contains('ctx->timeInc(1)'));
+      });
+    });
+
+    group('waveforms under the default policy', () {
+      // No Verilator needed: the launcher is scripted, pkg-config is a fake
+      // and the lz4 header search sees only the directories each test names.
+      // The include-path variables are blanked so the host's own CPATH never
+      // decides a result.
+      const noIncludeEnv = <String, String>{
+        'CPATH': '',
+        'CPLUS_INCLUDE_PATH': '',
+        'C_INCLUDE_PATH': '',
+      };
+
+      Future<
+        ({
+          CompileResult result,
+          List<String>? args,
+          List<List<String>> pkgConfigCalls,
+          String wd,
+        })
+      >
+      compileWith({
+        required String banner,
+        WaveformPolicy waveform = const WaveformPolicy(),
+        Map<String, String> pkgConfig = const <String, String>{},
+        Map<String, String> extraEnv = noIncludeEnv,
+        List<String> headerDirs = const <String>[],
+      }) async {
+        final wd = Directory.systemTemp.createTempSync('simcrux_vl_wave_').path;
+        addTearDown(() => Directory(wd).deleteSync(recursive: true));
+        Directory(p.join(wd, 'obj_dir')).createSync(recursive: true);
+        File(p.join(wd, 'obj_dir', 'Vtb_alu')).writeAsStringSync('fake');
+        final recorder = _Recorder({
+          'verilator': () => _FakeProcess(stdoutLines: <String>[banner]),
+        });
+        final pkgConfigCalls = <List<String>>[];
+        final driver = VerilatorDriver(
+          launcher: recorder.launch,
+          pkgConfig: (args, {environment}) async {
+            pkgConfigCalls.add(List<String>.unmodifiable(args));
+            return pkgConfig[args.join(' ')];
+          },
+          lz4HeaderDirs: headerDirs,
+        );
+        final result = await driver.compile(
+          CompileRequest(
+            test: _spec(waveform: waveform),
+            workingDirectory: wd,
+            binaryConfig: SimulatorBinaryConfig(
+              simulatorId: 'verilator',
+              extraEnv: extraEnv,
+            ),
+          ),
+        );
+        final compile = recorder.calls
+            .where((c) => c.args.contains('--cc'))
+            .toList();
+        return (
+          result: result,
+          args: compile.isEmpty ? null : compile.single.args,
+          pkgConfigCalls: pkgConfigCalls,
+          wd: wd,
+        );
+      }
+
+      const homebrewLz4 = <String, String>{
+        '--cflags liblz4': '-I/opt/homebrew/opt/lz4/include\n',
+        '--libs liblz4': '-L/opt/homebrew/opt/lz4/lib -llz4\n',
+      };
+
+      test('sim_main enables tracing before the model is constructed, so a '
+          r"testbench's own $dumpvars runs (simcrux#99)", () async {
+        final run = await compileWith(banner: 'Verilator 5.052 2026-09-05');
+        final main = File(p.join(run.wd, 'sim_main.cpp')).readAsStringSync();
+        final enable = RegExp(
+          r'#if VM_TRACE\n\s*ctx->traceEverOn\(true\);\n#endif',
+        ).firstMatch(main);
+        expect(enable, isNotNull, reason: main);
+        final context = main.indexOf('new VerilatedContext');
+        final model = main.indexOf('new Vtb_alu');
+        expect(context, greaterThan(0));
+        expect(model, greaterThan(0));
+        expect(enable!.start, greaterThan(context));
+        expect(enable.start, lessThan(model));
+      });
+
+      test("a project's own sim_main.cpp is left exactly as written", () async {
+        final wd = Directory.systemTemp.createTempSync('simcrux_vl_own_').path;
+        addTearDown(() => Directory(wd).deleteSync(recursive: true));
+        const own = '// the project main\nint main() { return 0; }\n';
+        File(p.join(wd, 'sim_main.cpp')).writeAsStringSync(own);
+        final driver = VerilatorDriver(
+          launcher: _Recorder({
+            'verilator': () => _FakeProcess(exit: 1),
+          }).launch,
+          pkgConfig: (args, {environment}) async => null,
+          lz4HeaderDirs: const <String>[],
+        );
+        await driver.compile(
+          CompileRequest(
+            test: _spec(),
+            workingDirectory: wd,
+            binaryConfig: const SimulatorBinaryConfig(simulatorId: 'verilator'),
+          ),
+        );
+        expect(File(p.join(wd, 'sim_main.cpp')).readAsStringSync(), own);
+      });
+
+      test('FST on Verilator 5.050 or newer passes the lz4 flags pkg-config '
+          'reports (simcrux#96)', () async {
+        final run = await compileWith(
+          banner: 'Verilator 5.052 2026-09-05',
+          pkgConfig: homebrewLz4,
+        );
+        expect(run.result.success, isTrue);
+        expect(
+          run.args,
+          containsAllInOrder(<String>[
+            '--cc',
+            '--trace-fst',
+            '-CFLAGS',
+            '-I/opt/homebrew/opt/lz4/include',
+            '-LDFLAGS',
+            '-L/opt/homebrew/opt/lz4/lib -llz4',
+            'sim_main.cpp',
+          ]),
+        );
+        expect(run.pkgConfigCalls, <List<String>>[
+          <String>['--cflags', 'liblz4'],
+          <String>['--libs', 'liblz4'],
+        ]);
+      });
+
+      test('default FST without lz4 falls back to VCD before compiling and '
+          'says why', () async {
+        final run = await compileWith(banner: 'Verilator 5.052 2026-09-05');
+        expect(run.result.success, isTrue);
+        expect(run.args, contains('--trace'));
+        expect(run.args, isNot(contains('--trace-fst')));
+        expect(run.args, isNot(contains('-CFLAGS')));
+        expect(run.result.stdout, contains('lz4'));
+        expect(run.result.stdout, contains('VCD'));
+      });
+
+      test(
+        'an FST format the project chose fails without lz4, naming lz4 '
+        'and the CPATH / LIBRARY_PATH workaround, and never compiles',
+        () async {
+          final run = await compileWith(
+            banner: 'Verilator 5.052 2026-09-05',
+            waveform: const WaveformPolicy(formatIsExplicit: true),
+          );
+          expect(run.result.success, isFalse);
+          expect(run.result.artifactPath, isNull);
+          expect(run.args, isNull, reason: 'verilator must not be launched');
+          expect(run.result.stderr, contains('lz4'));
+          expect(run.result.stderr, contains('CPATH'));
+          expect(run.result.stderr, contains('LIBRARY_PATH'));
+        },
+      );
+
+      test(
+        'lz4.h on CPATH is enough: FST is kept with no extra flags',
+        () async {
+          final inc = Directory.systemTemp.createTempSync('simcrux_lz4_inc_');
+          addTearDown(() => inc.deleteSync(recursive: true));
+          File(p.join(inc.path, 'lz4.h')).writeAsStringSync('// lz4');
+          final run = await compileWith(
+            banner: 'Verilator 5.052 2026-09-05',
+            waveform: const WaveformPolicy(formatIsExplicit: true),
+            extraEnv: <String, String>{...noIncludeEnv, 'CPATH': inc.path},
+          );
+          expect(run.result.success, isTrue);
+          expect(run.args, contains('--trace-fst'));
+          expect(run.args, isNot(contains('-CFLAGS')));
+        },
+      );
+
+      test('lz4.h in a compiler default directory is enough', () async {
+        final inc = Directory.systemTemp.createTempSync('simcrux_lz4_sys_');
+        addTearDown(() => inc.deleteSync(recursive: true));
+        File(p.join(inc.path, 'lz4.h')).writeAsStringSync('// lz4');
+        final run = await compileWith(
+          banner: 'Verilator 5.052 2026-09-05',
+          headerDirs: <String>[inc.path],
+        );
+        expect(run.args, contains('--trace-fst'));
+        expect(run.args, isNot(contains('-CFLAGS')));
+      });
+
+      test('Verilator before 5.050 bundles its own lz4: FST unchanged, '
+          'pkg-config not asked', () async {
+        final run = await compileWith(
+          banner: 'Verilator 5.020 2024-01-01',
+          waveform: const WaveformPolicy(formatIsExplicit: true),
+        );
+        expect(run.result.success, isTrue);
+        expect(run.args, contains('--trace-fst'));
+        expect(run.args, isNot(contains('-CFLAGS')));
+        expect(run.pkgConfigCalls, isEmpty);
+      });
+
+      test('an unreadable version keeps FST unchanged', () async {
+        final run = await compileWith(banner: 'verilator: compiling');
+        expect(run.args, contains('--trace-fst'));
+        expect(run.args, isNot(contains('-CFLAGS')));
+        expect(run.pkgConfigCalls, isEmpty);
+      });
+
+      test('the real pkg-config runner goes through the launcher: stdout on '
+          'exit 0, null on a non-zero exit, a missing binary or a hang, '
+          'and a hang is reaped', () async {
+        final hung = _FakeProcess(hangForever: true);
+        var answer = _FakeProcess(stdoutLines: const <String>['-I/x/include']);
+        final recorder = _Recorder({'pkg-config': () => answer});
+        final driver = VerilatorDriver(
+          launcher: recorder.launch,
+          pkgConfigTimeout: const Duration(milliseconds: 20),
+          killGrace: const Duration(milliseconds: 5),
+        );
+        const args = <String>['--cflags', 'liblz4'];
+        expect(await driver.askPkgConfig(args), '-I/x/include');
+        expect(recorder.calls.single.args, args);
+
+        answer = _FakeProcess(exit: 1);
+        expect(await driver.askPkgConfig(args), isNull);
+
+        answer = hung;
+        expect(await driver.askPkgConfig(args), isNull);
+        expect(await pollUntil(() => hung.killed), isTrue);
+
+        final missing = VerilatorDriver(launcher: _missingBinary);
+        expect(await missing.askPkgConfig(args), isNull);
+      });
+
+      test('VCD never asks for lz4', () async {
+        final run = await compileWith(
+          banner: 'Verilator 5.052 2026-09-05',
+          waveform: const WaveformPolicy(
+            format: WaveformFormat.vcd,
+            formatIsExplicit: true,
+          ),
+        );
+        expect(run.args, contains('--trace'));
+        expect(run.args, isNot(contains('--trace-fst')));
+        expect(run.pkgConfigCalls, isEmpty);
       });
     });
 

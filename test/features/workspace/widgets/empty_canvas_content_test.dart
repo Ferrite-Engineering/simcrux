@@ -4,9 +4,10 @@
 import 'dart:io';
 
 import 'package:crux_app_info/crux_app_info.dart';
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_workspace/crux_workspace.dart' as crux;
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/core/app_info/about_providers.dart';
@@ -67,9 +68,9 @@ Future<void> _pumpWith({
         locale: locale,
         localizationsDelegates: const [
           L10N.delegate,
-          GlobalMaterialLocalizations.delegate,
+          cruxMaterialLocalizationsDelegate,
           GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          cruxCupertinoLocalizationsDelegate,
         ],
         supportedLocales: L10N.supportedLocales,
         home: const Scaffold(body: EmptyCanvasContent()),
@@ -311,7 +312,7 @@ void main() {
         locale: const Locale('en'),
         workspaceService: workspaceService,
       );
-      expect(find.text('Open Config…'), findsOneWidget);
+      expect(findCruxButton('Open Config…'), findsOneWidget);
       // No menu, palette or save path backs a session or a workspace, so the
       // launch surface offers neither.
       expect(find.text('Open Session…'), findsNothing);

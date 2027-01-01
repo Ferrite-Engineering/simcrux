@@ -68,6 +68,8 @@
 - [ ] Missing binary → `SimulatorNotAvailableException` surfaces as a `fail` row with a Settings → Engines remediation hint (not an opaque `?`) — `[Coverage: AUTOMATED — flutter test]`
 - [ ] `cancel` kills the in-flight process and escalates SIGTERM→SIGKILL after grace — `[Coverage: AUTOMATED — flutter test (verilator_driver_test.dart)]`
 - [ ] Verilator: `-Wall -Wno-fatal` (warnings never fail the build), `--timing` + event-driven `sim_main.cpp` on Verilator 5, `simulators.verilator.options.args` appended; `verilator_timing` fixture passes — `[Coverage: AUTOMATED — flutter test (verilator_driver_test.dart) + --tags integration (fixture_pipeline_test.dart)]`
+- [ ] Verilator waveforms under the default policy: the generated `sim_main.cpp` calls `traceEverOn(true)` before the model exists; FST on Verilator 5.050+ gets lz4's `pkg-config` flags, falls back to VCD with a notice when lz4 is missing and the format is the default, and fails naming lz4 when the project wrote `format: fst`; `verilator_waveform_default` records a waveform for its passing and failing test — `[Coverage: AUTOMATED — flutter test (verilator_driver_test.dart) + --tags integration (fixture_pipeline_test.dart)]`
+- [ ] Verilator FST waveforms on Apple Silicon Homebrew beyond the build Mac (desktop app launched from Finder) — `[Coverage: MANUAL — hand check]`
 
 ### JobScheduler happy path
 
@@ -420,6 +422,8 @@ Process lifecycle & tree-reaping (Guide §10.1):
 - [ ] 12 process-lifecycle edge cases pass — `[Coverage: INTEGRATION]` (`process_lifecycle_edge_cases_test.dart`)
 - [ ] SIGTERM-honoured exits record `killSignal: SIGTERM`; SIGTERM-ignored escalate to SIGKILL — `[Coverage: INTEGRATION]`
 - [ ] Cocotb grandchildren are tree-reaped (zero orphaned `liveHandles`) — `[Coverage: INTEGRATION]`
+- [ ] A reaped child takes stdin in its spawn encoding, a closed stdin fails the write, and a launcher spawn refuses it — `[Coverage: UNIT]` (`reaper_stdin_test.dart`)
+- [ ] POSIX: a descendant that ignores SIGTERM under a parent that exits in the grace is SIGKILLed; a tree that honours SIGTERM is not escalated — `[Coverage: INTEGRATION]` (`posix_reaper_reparented_child_test.dart`, macOS and Linux)
 - [ ] Orchestration golden corpus replays match committed `expected_results.ndjson` (both fixture trees) — `[Coverage: INTEGRATION]` (`orchestration_golden_test.dart`)
 - [ ] Each scenario's committed `simcrux.yaml` **loads through the real `ConfigLoader`** and its specs mirror the ones the scheduler runs (name / suite / `top` / seed / timeout) — `[Coverage: INTEGRATION]` (`orchestration_golden_test.dart`)
 - [ ] Opening any `verification/fixtures/orchestration/*/generated/simcrux.yaml` via **File → Open Project** succeeds (no `ConfigLoaderException`) — `[Coverage: MANUAL]`
@@ -1094,6 +1098,7 @@ flutter build windows --release --dart-define=TELEMETRY_DEV=true   # or: build l
 - [ ] `open -a SimCrux <file>` and a drop on the Dock icon open the file — `[Coverage: MANUAL]`
 - [ ] A double-clicked project whose `simulators:` entry sets `path:` loads with the tooling advisory and runs nothing while the Settings switch is off — `[Coverage: UNIT]` (`cli_regression_bootstrapper_test.dart`) + `[Coverage: MANUAL]`
 - [ ] The native channel contract (launch file first, then later files; silent without a native half) — `[Coverage: UNIT]` (`incoming_file_service_test.dart`); the Swift half compiles — `[Coverage: BUILD]`
+- [ ] Windows and Linux (guide §22.7): with SimCrux running, `simcrux <file>` or a file-manager double-click opens the file in the running window, which comes forward, and the launch exits 0 with no window; a launch with an option, nothing to open, a missing file or a directory opens its own window; `--ci` and the standalone binary never take part; Open Core and Pro keep separate claims — `[Coverage: UNIT]` (`single_instance_handoff_test.dart`) + `[Coverage: WIDGET]` (`single_instance_open_test.dart`) + `[Coverage: STATIC]` (`headless_cli_closure_guard_test.dart`) + `[Coverage: MANUAL]` (Windows, Linux)
 
 ---
 
@@ -1253,6 +1258,7 @@ flutter build windows --release --dart-define=TELEMETRY_DEV=true   # or: build l
 - [ ] A zipped CI artifact is extracted into SimCrux's own scratch (never the project), reused on a second ingest under the same run id, and refused whole, before anything is written, for an absolute or drive-letter or UNC path, a `..` segment (either separator), a symbolic link, a NUL, too deep a name, too many entries, an entry or a total over its size limit, a file over the archive limit, or a file that is not a zip — `[Coverage: UNIT]` (`flow_archive_extractor_test.dart`, `flow_run_ingestor_test.dart`)
 - [ ] `simcrux flow` answers each exit code (0, 1, 2, 3, 64, 65, 130, 143), `-h` anywhere first, `--version` from the pubspec, results on stdout and diagnostics on stderr, the nextpnr WNS derivation in `--json` — `[Coverage: UNIT]` (`flow_cli_test.dart`)
 - [ ] `flow run`, `gate` and `ingest` against the real Yosys and nextpnr give the fixtures' hand-written verdicts — `[Coverage: AUTOMATED — GitHub Actions]` (`flow_driver_live_test.dart`, `flow-live.yml`)
+- [ ] A nextpnr entry's `include_dirs` (resolved against the declaring file) and `defines` reach synthesis as `-I` and `-D NAME=VALUE`; a header in another directory whose name has a space is found; an include directory with `;`, a double quote or a line break, a define name that is not an identifier and a define value with white space, `;` or a double quote are refused at load; a FuseSoC entry refuses both keys — `[Coverage: UNIT]` (`config_loader_flow_test.dart`, `nextpnr_flow_driver_test.dart`); live: `[Coverage: AUTOMATED — GitHub Actions]` (`flow_driver_live_test.dart`, `flow-live.yml`)
 - [ ] The built binary answers `flow --help` and `flow --version`: Linux every push, macOS on Sundays — `[Coverage: CI]` (`ci.yml` build-cli)
 - [ ] Drivers registered in both registries; importer, ingestor, probe, hand-off and CLI reached; no raw spawn in `lib/services/flow/` except the detached hand-off — `[Coverage: UNIT]` (`flow_reachability_test.dart`, `no_unbounded_subprocess_test.dart`)
 - [ ] Verdict, metrics and run directory come through at Open Core with the beta period over; no Flow file reads a licence — `[Coverage: UNIT]` (`ungated_flow_test.dart`)

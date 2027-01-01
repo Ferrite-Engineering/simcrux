@@ -4,11 +4,11 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_project/crux_project.dart' show kCruxProjectExtension;
 import 'package:crux_telemetry/crux_telemetry.dart';
 import 'package:crux_workspace/crux_workspace.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/core/app_info/about_providers.dart';
@@ -58,10 +58,11 @@ class EmptyCanvasContent extends ConsumerWidget {
         onOpen: (path) => _openRecent(ref, path),
       ),
       primaryActions: [
-        FilledButton.icon(
+        CruxButton(
+          variant: CruxButtonVariant.primary,
           onPressed: () => _openConfig(context, ref),
-          icon: const Icon(Icons.folder_open_outlined),
-          label: Text(l10n.emptyCanvasOpenConfig),
+          icon: Icons.folder_open_outlined,
+          label: l10n.emptyCanvasOpenConfig,
         ),
       ],
       // What the other three products do for someone who is here, looking at

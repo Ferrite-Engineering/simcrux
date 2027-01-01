@@ -141,9 +141,9 @@ void main() {
         'out/project.yaml',
       ]);
       expect(result.outputPath, p.join(tmp.path, 'out', 'project.yaml'));
-      // Not below the project file's directory, so spelled absolute.
-      expect(written.values.single, contains(p.join(tmp.path, 'top.sby')));
-      expect(written.values.single, isNot(contains('sby_file: top.sby')));
+      // One level above the project file's directory: `../`, no machine path.
+      expect(written.values.single, contains('sby_file: ../top.sby'));
+      expect(written.values.single, isNot(contains(tmp.path)));
     });
 
     test('--task, repeated or comma-separated, keeps those tasks', () async {

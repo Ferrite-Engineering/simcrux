@@ -1,7 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/core/theme/simcrux_colors.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
@@ -123,31 +124,39 @@ class _SuiteSectionState extends State<_SuiteSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ExpansionTile(
-      initiallyExpanded: true,
-      onExpansionChanged: (expanded) => setState(() => _expanded = expanded),
-      // A button with an expanded or collapsed state. The tile on its own is
-      // announced as plain "uart text" on desktop: its expand and collapse
-      // wording is a semantics hint, which the desktop bridges drop. These
-      // flags merge into the header's node, the one Tab reaches.
-      title: Semantics(
-        button: true,
-        expanded: _expanded,
-        child: Text(
-          widget.suiteName,
-          style: theme.textTheme.titleSmall,
-        ),
-      ),
-      children: [
-        for (var i = 0; i < widget.testIds.length; i++)
-          _TestRow(
-            testId: widget.testIds[i],
-            testName: widget.testNames[i],
-            row: widget.rowsById[widget.testIds[i]],
-            selected: widget.selectedTestId == widget.testIds[i],
-            onTap: () => widget.onTestTap(widget.testIds[i]),
+    // A semantics boundary: without it the tile's merged header (a button,
+    // expanded, with its tap action) becomes the parent of every test row,
+    // and a button would contain buttons. Explicit child nodes keep the
+    // header its own node, a sibling of the rows.
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: ExpansionTile(
+        initiallyExpanded: true,
+        onExpansionChanged: (expanded) => setState(() => _expanded = expanded),
+        // A button with an expanded or collapsed state. The tile on its own is
+        // announced as plain "uart text" on desktop: its expand and collapse
+        // wording is a semantics hint, which the desktop bridges drop. These
+        // flags merge into the header's node, the one Tab reaches.
+        title: Semantics(
+          button: true,
+          expanded: _expanded,
+          child: Text(
+            widget.suiteName,
+            style: theme.textTheme.titleSmall,
           ),
-      ],
+        ),
+        children: [
+          for (var i = 0; i < widget.testIds.length; i++)
+            _TestRow(
+              testId: widget.testIds[i],
+              testName: widget.testNames[i],
+              row: widget.rowsById[widget.testIds[i]],
+              selected: widget.selectedTestId == widget.testIds[i],
+              onTap: () => widget.onTestTap(widget.testIds[i]),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -169,11 +178,9 @@ class _TestRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final l10n = L10N.of(context);
     final status = row?.result.status;
-    return ListTile(
-      dense: true,
+    return CruxListRow(
       selected: selected,
       onTap: onTap,
       leading: _StatusIcon(status: status),
@@ -187,11 +194,7 @@ class _TestRow extends StatelessWidget {
               : testStatusLabel(l10n, status),
         ),
         child: ExcludeSemantics(
-          child: Text(
-            testName,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall,
-          ),
+          child: Text(testName, overflow: TextOverflow.ellipsis),
         ),
       ),
     );

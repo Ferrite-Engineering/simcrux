@@ -343,6 +343,148 @@ void main() {
         expect(row.provenance, contains('LibreLane'));
       }
     });
+
+    test('generated models are measured on sky130 only, by their own '
+        'acceptance rule; every other family and an unlisted PDK carry the '
+        'banner with them', () {
+      // GLS-GATE.md, "Models generated from the Liberty": the rule passed on
+      // sky130A; gf180mcuD and ihp-sg13g2 have only the adder, which Icarus
+      // cannot judge.
+      expect(PdkGlsTable.rowFor('sky130A').banneredFor('liberty'), isFalse);
+      expect(PdkGlsTable.rowFor('gf180mcuD').banneredFor('liberty'), isTrue);
+      expect(PdkGlsTable.rowFor('ihp-sg13g2').banneredFor('liberty'), isTrue);
+      expect(PdkGlsTable.rowFor('someother').banneredFor('liberty'), isTrue);
+      // The PDK's own models keep their own status.
+      expect(PdkGlsTable.rowFor('sky130A').banneredFor('pdk'), isFalse);
+      expect(PdkGlsTable.rowFor('gf180mcuD').banneredFor('pdk'), isTrue);
+      expect(
+        PdkGlsTable.sky130.generatedProvenance,
+        contains('GLS-GATE.md'),
+      );
+      // The two statuses are separate: a row measured for its own models
+      // and not for generated ones banners only the generated result.
+      const split = PdkGlsRow(
+        family: 'split',
+        prefixes: <String>[],
+        status: PdkGlsStatus.measured,
+        provenance: 'test row',
+      );
+      expect(split.banneredFor('pdk'), isFalse);
+      expect(split.banneredFor('liberty'), isTrue);
+      const reversed = PdkGlsRow(
+        family: 'reversed',
+        prefixes: <String>[],
+        status: PdkGlsStatus.bannered,
+        provenance: 'test row',
+        generated: PdkGlsStatus.measured,
+      );
+      expect(reversed.banneredFor('pdk'), isTrue);
+      expect(reversed.banneredFor('liberty'), isFalse);
+    });
+  });
+
+  group("the run's Liberty for its default corner", () {
+    test('the first file of the first LIB pattern matching DEFAULT_CORNER', () {
+      expect(
+        PdkCellModels.libertyFor(<String, Object?>{
+          'DEFAULT_CORNER': 'nom_tt_025C_1v80',
+          'LIB': <String, Object?>{
+            '*_ss_100C_1v60': <String>['/p/ss.lib'],
+            '*_tt_025C_1v80': <String>['/p/tt.lib', '/p/tt2.lib'],
+            'nom_*': <String>['/p/nom.lib'],
+          },
+        }),
+        '/p/tt.lib',
+      );
+    });
+
+    test('a Liberty found only under another installed version says so, '
+        'with or without recorded models', () {
+      // Recorded under another machine's versioned root; this machine has
+      // only the enabled PDK (`<base>/sky130A`), not that version.
+      final recorded = p.join(
+        tmp.path,
+        'other-machine',
+        'ciel',
+        'sky130',
+        'versions',
+        _hash,
+      );
+      final base = p.join(tmp.path, 'mine');
+      final libDir = p.join(base, 'sky130A', 'libs.ref', 'hd', 'lib');
+      Directory(libDir).createSync(recursive: true);
+      File(p.join(libDir, 'tt.lib')).writeAsStringSync('library (x) { }\n');
+      final libFields = <String, Object?>{
+        'DEFAULT_CORNER': 'nom_tt_025C_1v80',
+        'LIB': <String, Object?>{
+          '*_tt_025C_1v80': <String>[
+            p.join(recorded, 'sky130A', 'libs.ref', 'hd', 'lib', 'tt.lib'),
+          ],
+        },
+      };
+      final noModels = PdkCellModels.resolve(
+        resolved: <String, Object?>{
+          ..._resolved(recorded),
+          'CELL_VERILOG_MODELS': const <String>[],
+          ...libFields,
+        },
+        runRoot: run,
+        pdkRootFallback: base,
+      );
+      expect(noModels.problem, PdkModelsProblem.notRecorded);
+      expect(p.basename(noModels.liberty!), 'tt.lib');
+      expect(noModels.libertyVersionDiffers, isTrue);
+
+      // The recorded version installed here: the Liberty is that version's.
+      final same = _ciel(base);
+      final sameLib = p.join(same, 'sky130A', 'libs.ref', 'hd', 'lib');
+      Directory(sameLib).createSync(recursive: true);
+      File(p.join(sameLib, 'tt.lib')).writeAsStringSync('library (x) { }\n');
+      final found = PdkCellModels.resolve(
+        resolved: <String, Object?>{..._resolved(recorded), ...libFields},
+        runRoot: run,
+        pdkRootFallback: base,
+      );
+      expect(found.ok, isTrue);
+      expect(found.libertyVersionDiffers, isFalse);
+      expect(found.warnings, isEmpty);
+    });
+
+    test('nothing when the corner, LIB or a match is missing', () {
+      expect(
+        PdkCellModels.libertyFor(<String, Object?>{
+          'LIB': <String, Object?>{
+            '*': <String>['/p/a.lib'],
+          },
+        }),
+        isNull,
+      );
+      expect(
+        PdkCellModels.libertyFor(<String, Object?>{
+          'DEFAULT_CORNER': 'nom_tt_025C_1v80',
+        }),
+        isNull,
+      );
+      expect(
+        PdkCellModels.libertyFor(<String, Object?>{
+          'DEFAULT_CORNER': 'nom_tt_025C_1v80',
+          'LIB': <String, Object?>{
+            '*_ff_*': <String>['/p/ff.lib'],
+          },
+        }),
+        isNull,
+      );
+      // A dot in a pattern is a dot, not any character.
+      expect(
+        PdkCellModels.libertyFor(<String, Object?>{
+          'DEFAULT_CORNER': 'nom_tt_025C_1v80',
+          'LIB': <String, Object?>{
+            'nom.tt*': <String>['/p/x.lib'],
+          },
+        }),
+        isNull,
+      );
+    });
   });
 
   group('defines', () {

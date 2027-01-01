@@ -46,6 +46,16 @@ enum FormalTool {
   final bool essential;
 }
 
+/// How Yosys provides the yosys-slang frontend (`read_slang`).
+enum SlangSource {
+  /// Built into the Yosys binary: `read_slang` is registered with no plugin
+  /// to load, and `plugin -i slang` errors.
+  builtIn,
+
+  /// A separate `slang` plugin that `-m slang` or `plugin -i slang` loads.
+  plugin,
+}
+
 /// What the probe found for one [FormalTool].
 @immutable
 class FormalToolReport {
@@ -57,6 +67,7 @@ class FormalToolReport {
     this.version,
     this.verific,
     this.verificLicenseError,
+    this.slangSource,
   });
 
   /// The tool.
@@ -82,6 +93,11 @@ class FormalToolReport {
   /// `verific -cfg`, so [verific] is false while Verific is in fact built
   /// in. Null when the check passed or failed for any other reason.
   final String? verificLicenseError;
+
+  /// For [FormalTool.yosysSlang] only: whether the frontend is built into
+  /// Yosys or loaded as a plugin. Null for every other tool, and when the
+  /// frontend was not found.
+  final SlangSource? slangSource;
 }
 
 /// The formal toolchain as the probe found it.

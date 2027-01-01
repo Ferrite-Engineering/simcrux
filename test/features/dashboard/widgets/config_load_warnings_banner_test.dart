@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/domain/models/config_loader_error.dart';
@@ -69,9 +70,9 @@ Future<ProviderContainer> _pump(
         locale: locale,
         localizationsDelegates: const [
           L10N.delegate,
-          GlobalMaterialLocalizations.delegate,
+          cruxMaterialLocalizationsDelegate,
           GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          cruxCupertinoLocalizationsDelegate,
         ],
         supportedLocales: L10N.supportedLocales,
         home: const Scaffold(body: ConfigLoadWarningsBanner()),
@@ -132,7 +133,7 @@ void main() {
     expect(gated.loadWarnings.single.severity, ConfigLoaderErrorSeverity.info);
     await _pump(tester, config: gated, show: false);
     expect(find.byType(SelectableText), findsNothing);
-    expect(find.byType(TextButton), findsNothing);
+    expect(find.byType(CruxButton), findsNothing);
   });
 
   testWidgets('the seam cannot hide a dropped-capability warning', (
@@ -180,7 +181,7 @@ void main() {
   testWidgets('renders nothing for a clean project', (tester) async {
     final clean = gated.copyWith(loadWarnings: const <ConfigLoaderError>[]);
     await _pump(tester, config: clean);
-    expect(find.byType(TextButton), findsNothing);
+    expect(find.byType(CruxButton), findsNothing);
   });
 
   testWidgets('locale sweep: en / zh_CN / zh / ja / ko', (tester) async {
@@ -192,7 +193,7 @@ void main() {
       Locale('ko'),
     ]) {
       await _pump(tester, config: gated, locale: locale);
-      expect(find.byType(TextButton), findsOneWidget, reason: '$locale');
+      expect(find.byType(CruxButton), findsOneWidget, reason: '$locale');
       expect(tester.takeException(), isNull, reason: '$locale');
     }
   });

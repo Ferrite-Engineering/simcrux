@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:convert';
+
 /// The shared skeleton behind every self-contained HTML document SimCrux
 /// exports.
 ///
@@ -30,6 +32,23 @@ class HtmlReportShell {
       .replaceAll('<', '&lt;')
       .replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;');
+
+  /// [value] as JSON that is safe to place inside a `<script>` element, for
+  /// a document that embeds its data as
+  /// `<script type="application/json">...</script>`.
+  ///
+  /// `jsonEncode` leaves `<`, `>` and `&` as they are, so a string holding
+  /// `</script>` (a simulator's failure line, a test name, a path) would end
+  /// the element early and the rest would be read as markup. Each of the
+  /// three becomes its JSON `\uXXXX` escape instead; outside strings JSON
+  /// never uses them, and `JSON.parse` reads the escapes back to the same
+  /// characters.
+  static String scriptSafeJson(Object? value) => jsonEncode(value)
+      .replaceAll('<', '${_backslash}u003c')
+      .replaceAll('>', '${_backslash}u003e')
+      .replaceAll('&', '${_backslash}u0026');
+
+  static const String _backslash = r'\';
 
   /// Document chrome plus the per-status color palette.
   ///

@@ -16,13 +16,13 @@
 import 'dart:io';
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_settings/crux_settings.dart';
 import 'package:crux_telemetry/crux_telemetry.dart';
 import 'package:crux_workspace/crux_workspace.dart' as crux;
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +51,7 @@ import 'package:simcrux/features/workspace/providers/simcrux_tab_overrides.dart'
 import 'package:simcrux/features/workspace/providers/workspace_provider.dart';
 import 'package:simcrux/features/workspace/screens/workspace_screen.dart';
 import 'package:simcrux/features/workspace/services/simcrux_workspace_codec.dart';
+import 'package:simcrux/features/workspace/widgets/pane_trailing_actions.dart';
 import 'package:simcrux/features/workspace/widgets/regression_tab_content.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/result_store/in_memory_result_store.dart';
@@ -155,9 +156,9 @@ class _Harness {
       child: const MaterialApp(
         localizationsDelegates: [
           L10N.delegate,
-          GlobalMaterialLocalizations.delegate,
+          cruxMaterialLocalizationsDelegate,
           GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          cruxCupertinoLocalizationsDelegate,
         ],
         supportedLocales: L10N.supportedLocales,
         home: WorkspaceScreen(),
@@ -419,9 +420,9 @@ void main() {
         child: const MaterialApp(
           localizationsDelegates: [
             L10N.delegate,
-            GlobalMaterialLocalizations.delegate,
+            cruxMaterialLocalizationsDelegate,
             GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
+            cruxCupertinoLocalizationsDelegate,
           ],
           supportedLocales: L10N.supportedLocales,
           home: Scaffold(
@@ -447,6 +448,17 @@ void main() {
         'cs_glitch, not run button',
       ]),
     );
+    // A test row's parent node is not a button: the suite header stays its own
+    // node, so no row announces "[uart button]" as a container it sits in.
+    for (final stop in walk.stops.where(
+      (s) => s.name.contains(', Pass') || s.name.contains(', Fail'),
+    )) {
+      expect(
+        stop.entered.where((e) => e.contains('button')),
+        isEmpty,
+        reason: 'the row "${stop.name}" sits inside a button node',
+      );
+    }
     expectFocusWalkGolden(walk, '$goldens/tests_dock.txt');
 
     // The walk cycled back to the first stop, the uart header. Collapsing it
@@ -465,6 +477,68 @@ void main() {
       collapsed.stops.map((s) => s.line),
       isNot(anyElement(startsWith('tx_basic'))),
     );
+    handle.dispose();
+  }, variant: _desktop);
+
+  testWidgets('a second tab adds the Split Pane Right button; the split adds a '
+      'second tab strip and no stop for the divider', (tester) async {
+    final handle = tester.ensureSemantics();
+    _useDesktopWindow(tester);
+    final harness = await _Harness.create(
+      workspaceDir: workspaceDir,
+      prefs: prefs,
+      extraTabOverrides: (_) => [
+        activeConfigProvider.overrideWith(_LoadedConfig.new),
+      ],
+    );
+    await tester.pumpWidget(harness.wrap());
+    await tester.pump();
+    final notifier = harness.scoped.read(workspaceProvider.notifier);
+    Future<void> openTab(String name, String path) async {
+      await tester.runAsync(
+        () => notifier.openTab(
+          displayName: name,
+          payload: SimcruxTabPayload(configPath: path),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+    }
+
+    // One tab: no split button, so the strip is as results_dashboard.txt has
+    // it.
+    await openTab('simcrux.yaml', _configPath);
+    expect(find.byKey(kTabBarSplitPaneRightButtonKey), findsNothing);
+
+    // Two tabs in the one pane: the button is a named stop, and says which
+    // action it runs.
+    await openTab('other.yaml', '/kit/other.yaml');
+    final two = await walkFocus(tester);
+    expectCleanFocusWalk(two, context: 'two tabs in one pane');
+    expect(
+      two.stops.map((s) => s.line),
+      contains(startsWith('Split Pane Right')),
+    );
+    expectFocusWalkGolden(two, '$goldens/two_tabs.txt');
+
+    // Split: each pane has its own strip, the button is gone, and the divider
+    // (pointer-only) is not a stop.
+    await tester.runAsync(notifier.splitPaneRight);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.byKey(kTabBarSplitPaneRightButtonKey), findsNothing);
+    final split = await walkFocus(tester);
+    expectCleanFocusWalk(split, context: 'two panes');
+    expect(
+      split.stops.map((s) => s.line),
+      isNot(contains(startsWith('Split Pane Right'))),
+    );
+    expectFocusWalkGolden(split, '$goldens/split_panes.txt');
+
+    await tester.runAsync(notifier.flushPendingSave);
+    await tester.pump(const Duration(milliseconds: 100));
     handle.dispose();
   }, variant: _desktop);
 

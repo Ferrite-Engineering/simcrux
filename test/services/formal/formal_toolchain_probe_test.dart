@@ -42,7 +42,7 @@ void main() {
       'sby --version': _ok('SBY v0.70'),
       'yosys -V': _ok('Yosys 0.70'),
       'yosys -q -p verific -cfg': _fail,
-      'yosys -q -m slang -p help read_slang': _ok(''),
+      'yosys -Q -T -p help read_slang': _ok('read_slang [options] files'),
       'yices-smt2 --version': _ok('Yices 2.7.0'),
     });
     final report = await FormalToolchainProbe(
@@ -55,6 +55,7 @@ void main() {
     expect(report[FormalTool.yosys]!.found, isTrue);
     expect(report[FormalTool.yosys]!.verific, isFalse);
     expect(report[FormalTool.yosysSlang]!.found, isTrue);
+    expect(report[FormalTool.yosysSlang]!.slangSource, SlangSource.builtIn);
     expect(report[FormalTool.yicesSmt2]!.found, isTrue);
     expect(report[FormalTool.eqy]!.found, isFalse);
     expect(report[FormalTool.z3]!.found, isFalse);
@@ -159,7 +160,79 @@ void main() {
       'z3',
       reason: 'not beside sby, so looked up on PATH',
     );
-    expect(script.calls, contains('$yosys -q -m slang -p help read_slang'));
+    expect(script.calls, contains('$yosys -Q -T -p help read_slang'));
+  });
+
+  group('yosys-slang', () {
+    Future<(FormalToolReport, _Script)> probeSlang(
+      Map<String, FormalProbeRun> answers,
+    ) async {
+      final script = _Script({'yosys -V': _ok('Yosys 0.73'), ...answers});
+      final report = await FormalToolchainProbe(
+        runner: script.call,
+        platform: RiscvHostPlatform.linux,
+      ).probe();
+      return (report[FormalTool.yosysSlang]!, script);
+    }
+
+    const builtInKey = 'yosys -Q -T -p help read_slang';
+    const pluginKey = 'yosys -q -m slang -p help read_slang';
+
+    test('built in is found without -m, and -m is never asked', () async {
+      final (row, script) = await probeSlang({
+        builtInKey: _ok('    read_slang [options] [filenames]'),
+      });
+      expect(row.found, isTrue);
+      expect(row.slangSource, SlangSource.builtIn);
+      expect(script.calls, isNot(contains(pluginKey)));
+    });
+
+    test('a plugin is found only with -m', () async {
+      final (row, script) = await probeSlang({
+        builtInKey: (exitCode: 1, lines: const <String>['ERROR']),
+        pluginKey: _ok(''),
+      });
+      expect(row.found, isTrue);
+      expect(row.slangSource, SlangSource.plugin);
+      expect(script.calls, contains(pluginKey));
+    });
+
+    test('a Yosys that exits 0 saying "No such command" is not built '
+        'in', () async {
+      final (row, _) = await probeSlang({
+        builtInKey: (
+          exitCode: 0,
+          lines: const <String>[
+            'read_slang [options]',
+            'No such command or cell type: read_slang',
+          ],
+        ),
+      });
+      expect(row.found, isFalse);
+      expect(row.slangSource, isNull);
+    });
+
+    test('exit 0 without the usage line is not built in', () async {
+      final (row, _) = await probeSlang({builtInKey: _ok('some banner')});
+      expect(row.found, isFalse);
+    });
+
+    test('a usage line with a non-zero exit is not built in', () async {
+      final (row, _) = await probeSlang({
+        builtInKey: (exitCode: 1, lines: const <String>['read_slang [x]']),
+      });
+      expect(row.found, isFalse);
+    });
+
+    test('neither built in nor a plugin is missing', () async {
+      final (row, _) = await probeSlang({
+        builtInKey: _fail,
+        pluginKey: _fail,
+      });
+      expect(row.found, isFalse);
+      expect(row.slangSource, isNull);
+      expect(row.binary, 'yosys');
+    });
   });
 
   test('a tool that cannot start, exits non-zero or prints nothing is '

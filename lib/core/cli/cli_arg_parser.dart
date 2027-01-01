@@ -23,8 +23,11 @@ class CliArgsException implements Exception {
   /// The usage block (as produced by [ArgParser.usage]).
   final String usage;
 
+  /// The stderr text for a binary that goes by [binaryName].
+  String describe(String binaryName) => '$binaryName: $message\n\n$usage';
+
   @override
-  String toString() => 'simcrux: $message\n\n$usage';
+  String toString() => describe('simcrux');
 }
 
 /// Pure-Dart parser that turns `main(args)` into a [CliArgs].

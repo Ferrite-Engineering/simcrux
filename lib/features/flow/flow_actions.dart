@@ -358,6 +358,7 @@ abstract final class FlowActions {
           strictX: gls.strictX,
           clock: gls.clock,
           tests: gls.tests,
+          models: gls.models,
         ),
         tests: chosen.selected,
         entry: entryName,

@@ -466,15 +466,21 @@ WaveformPolicy? _readWaveformPolicy(
       );
   }
   final formatStr = node['format'];
+  // Whether the project wrote the format: a driver may fall back from the
+  // default format when the host cannot build it, never from a chosen one.
+  var formatIsExplicit = false;
   switch (formatStr) {
     case null:
       break;
     case 'vcd':
       format = WaveformFormat.vcd;
+      formatIsExplicit = true;
     case 'fst':
       format = WaveformFormat.fst;
+      formatIsExplicit = true;
     case 'ghw':
       format = WaveformFormat.ghw;
+      formatIsExplicit = true;
     default:
       errors.add(
         _error(
@@ -486,7 +492,88 @@ WaveformPolicy? _readWaveformPolicy(
         ),
       );
   }
-  return WaveformPolicy(capture: capture, format: format);
+  return WaveformPolicy(
+    capture: capture,
+    format: format,
+    formatIsExplicit: formatIsExplicit,
+  );
+}
+
+/// Reads a `signals_of_interest:` list at [path] under [map]: the signal paths
+/// or globs "Open in WaveCrux" suggests, in order. Null when the key is
+/// absent, so the caller falls back to the inherited list.
+///
+/// [where] names the level for the messages (`` `defaults.signals_of_interest` ``,
+/// `` `signals_of_interest` in suite `cpu` ``). Refused, each at its own
+/// node: a value that is not a list, an empty list, an entry that is not a
+/// non-empty string, and an entry listed twice. A refused list yields null.
+List<String>? _readSignalsOfInterest(
+  YamlMap map,
+  List<String> path,
+  String filePath,
+  List<ConfigLoaderError> errors, {
+  required String where,
+}) {
+  YamlNode? node = map;
+  for (final key in path) {
+    if (node is! YamlMap) return null;
+    node = node.nodes[key];
+  }
+  if (node == null) return null;
+  if (node is! YamlList) {
+    errors.add(
+      _error(
+        path: filePath,
+        node: node,
+        message:
+            '$where must be a list of signal paths or globs, '
+            'for example [tb.clk, tb.dut.pc].',
+      ),
+    );
+    return null;
+  }
+  if (node.nodes.isEmpty) {
+    errors.add(
+      _error(
+        path: filePath,
+        node: node,
+        message:
+            '$where must name at least one signal; remove the key to '
+            'suggest the whole `top:` scope.',
+      ),
+    );
+    return null;
+  }
+  final names = <String>[];
+  var valid = true;
+  for (var i = 0; i < node.nodes.length; i++) {
+    final entryNode = node.nodes[i];
+    final value = entryNode.value;
+    if (value is! String || value.trim().isEmpty) {
+      valid = false;
+      errors.add(
+        _error(
+          path: filePath,
+          node: entryNode,
+          message: '$where: entry ${i + 1} must be a non-empty string.',
+        ),
+      );
+      continue;
+    }
+    if (names.contains(value)) {
+      valid = false;
+      errors.add(
+        _error(
+          path: filePath,
+          node: entryNode,
+          message: '$where lists `$value` more than once.',
+        ),
+      );
+      continue;
+    }
+    names.add(value);
+  }
+  return valid ? List<String>.unmodifiable(names) : null;
 }
 
 List<ResourceLock>? _readResourceLocks(

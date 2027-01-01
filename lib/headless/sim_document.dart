@@ -692,8 +692,8 @@ Future<(Map<String, Object?>, List<McpDiagnostic>)> testBody({
       McpDiagnostic.warning(
         'log.missing',
         'The log $log is not there any more: SimCrux keeps the work folders '
-            'of failing tests only, and removes the oldest past its '
-            '--keep-failures count.',
+            'of failing tests (of every test under capture: always), and '
+            'removes the oldest past its --keep-failures count.',
       ),
     );
   } else {

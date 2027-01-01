@@ -162,8 +162,8 @@ void main() {
       }
     });
 
-    test('the job file is written relative to the project file below it, '
-        'absolute otherwise', () {
+    test('the job file is written relative to the project file, with ../ '
+        'steps when it lies outside', () {
       final sby = write('proj/formal/handshake.sby', _multiTask);
       final below = SbyProjectImporter().importJobs(
         path: sby,
@@ -174,11 +174,32 @@ void main() {
         path: sby,
         outputDirectory: p.join(tmp.path, 'other'),
       );
-      expect(elsewhere.simcruxYaml, contains(p.normalize(sby)));
       expect(
         elsewhere.simcruxYaml,
-        isNot(contains('sby_file: formal/handshake.sby')),
+        contains('sby_file: ../proj/formal/handshake.sby'),
       );
+    });
+
+    test('the generated file never carries an absolute machine path, and '
+        'still resolves to the job (#107)', () async {
+      final sby = write('proj/formal/check.sby', _multiTask);
+      String header(String yaml) =>
+          yaml.split('\n').firstWhere((l) => l.startsWith('# Source:'));
+      final inside = SbyProjectImporter()
+          .importJobs(path: sby, outputDirectory: p.join(tmp.path, 'proj'))
+          .simcruxYaml;
+      expect(header(inside), '# Source: formal/check.sby');
+      expect(inside, isNot(contains(tmp.path)));
+      final outside = SbyProjectImporter()
+          .importJobs(path: sby, outputDirectory: p.join(tmp.path, 'other'))
+          .simcruxYaml;
+      expect(header(outside), '# Source: check.sby');
+      expect(outside, contains('sby_file: ../proj/formal/check.sby'));
+      expect(outside, isNot(contains(tmp.path)));
+      final out = write('other/simcrux.yaml', outside);
+      final config = await ConfigLoader().load(out);
+      final test = config.suites.single.tests.first;
+      expect(p.normalize(test.formal!.sbyFile!), p.normalize(sby));
     });
 
     test("the detector keys on the parser's own pass marker", () {

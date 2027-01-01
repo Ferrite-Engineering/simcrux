@@ -281,12 +281,20 @@ String orchestrationNdjson(List<Map<String, Object?>> rows) =>
 /// Per-test timeout every scenario's `defaults.timeout:` declares, and
 /// the value [_spec] pins when a test does not override it.
 ///
+/// Only a test that must not finish relies on its own short timeout (the
+/// `Duration(days: 1)` behaviours pin 40 ms and are killed on every machine).
+/// Every other test finishes in milliseconds, so this budget is only a
+/// ceiling it must stay under; it is generous because the replay measures it
+/// on the wall clock, and a 60 ms ceiling turned a passing test into a
+/// `timeout` row whenever the machine was loaded (the golden went red under
+/// a parallel full run).
+///
 /// The scheduler treats `Duration.zero` as "fall back to the request's
 /// `defaultTimeout`", which is this same value — so pinning it
 /// explicitly is behaviourally identical, and it lets the committed
 /// `simcrux.yaml` state the budget instead of leaving it implicit
 /// (the config schema has no "unset" duration to round-trip).
-const Duration kOrchestrationDefaultTimeout = Duration(milliseconds: 60);
+const Duration kOrchestrationDefaultTimeout = Duration(seconds: 30);
 
 /// The suite name every scenario's `simcrux.yaml` declares.
 const String _suiteName = 'suite';
@@ -370,7 +378,7 @@ version: '1'
 
 defaults:
   simulator: icarus
-  timeout: 60ms
+  timeout: 30s
   pass_fail:
     type: exit_code
 
@@ -395,7 +403,7 @@ version: '1'
 
 defaults:
   simulator: icarus
-  timeout: 60ms
+  timeout: 30s
   pass_fail:
     type: exit_code
 
@@ -414,7 +422,7 @@ version: '1'
 
 defaults:
   simulator: cocotb
-  timeout: 60ms
+  timeout: 30s
   pass_fail:
     type: exit_code
 

@@ -4,8 +4,8 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/domain/models/app_settings.dart';
 import 'package:simcrux/domain/models/flow_config.dart';
@@ -119,10 +119,10 @@ class _FlowToolchainCheckState extends ConsumerState<FlowToolchainCheck> {
         children: [
           Row(
             children: [
-              OutlinedButton(
+              CruxButton(
                 key: const ValueKey('flowToolsCheck'),
                 onPressed: _running ? null : () => unawaited(_check()),
-                child: Text(l10n.settingsFlowToolsCheck),
+                label: l10n.settingsFlowToolsCheck,
               ),
               if (_running) ...[
                 const SizedBox(width: 12),
@@ -351,10 +351,10 @@ class _FlowTextRowState extends State<_FlowTextRow> {
   Widget build(BuildContext context) {
     return CruxFormRow(
       label: widget.label,
-      child: TextField(
+      child: CruxTextField(
         key: widget.fieldKey,
         controller: _controller,
-        decoration: InputDecoration(isDense: true, hintText: widget.hint),
+        placeholder: widget.hint,
         onSubmitted: (value) => widget.onSubmit(value.trim()),
       ),
     );

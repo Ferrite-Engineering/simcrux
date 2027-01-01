@@ -1,7 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:simcrux/domain/enums/formal_bucket.dart';
 import 'package:simcrux/domain/enums/formal_property_status.dart';
 import 'package:simcrux/domain/models/formal_diagnostic.dart';

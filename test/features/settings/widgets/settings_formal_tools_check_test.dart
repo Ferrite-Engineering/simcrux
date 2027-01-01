@@ -5,8 +5,8 @@
 library;
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,9 +54,9 @@ void main() {
           locale: locale,
           localizationsDelegates: const [
             L10N.delegate,
-            GlobalMaterialLocalizations.delegate,
+            cruxMaterialLocalizationsDelegate,
             GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
+            cruxCupertinoLocalizationsDelegate,
           ],
           supportedLocales: L10N.supportedLocales,
           home: Scaffold(
@@ -282,6 +282,31 @@ void main() {
     expect(find.text(l10n.settingsFormalToolsMissing('sby')), findsNothing);
     expect(find.text(l10n.settingsFormalToolsVerificLicenseHint), findsNothing);
     expect(find.text(l10n.settingsFormalToolsOptionalMissing), findsNothing);
+  });
+
+  testWidgets('a Yosys with read_slang built in says so', (tester) async {
+    await pump(
+      tester,
+      answers: {
+        ..._everyToolAnswers()..remove('yosys -q -m slang -p help read_slang'),
+        'yosys -Q -T -p help read_slang': (
+          exitCode: 0,
+          lines: ['read_slang [options] [filenames]'],
+        ),
+      },
+      platform: RiscvHostPlatform.linux,
+    );
+    await tester.tap(find.byKey(const ValueKey('formalToolsCheck')));
+    await tester.pumpAndSettle();
+    final l10n = l10nOf(tester);
+    expect(
+      find.text(l10n.settingsFormalToolsSlangBuiltIn('yosys-slang')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.settingsFormalToolsMissing('yosys-slang')),
+      findsNothing,
+    );
   });
 
   for (final locale in const [

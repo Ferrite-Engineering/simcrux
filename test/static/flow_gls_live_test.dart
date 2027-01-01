@@ -141,6 +141,19 @@ void main() {
             models('primitives.v'),
             models('sky130_fd_sc_hd.v'),
           ],
+          'DEFAULT_CORNER': 'nom_tt_025C_1v80',
+          'LIB': <String, Object?>{
+            '*_tt_025C_1v80': <String>[
+              p.join(
+                pdk,
+                'sky130A',
+                'libs.ref',
+                'sky130_fd_sc_hd',
+                'lib',
+                'sky130_fd_sc_hd__tt_025C_1v80.lib',
+              ),
+            ],
+          },
         }),
       );
       return root.path;
@@ -244,6 +257,36 @@ $extra''';
       expect(probe['real_diffs'], 0);
       expect(probe['x_diffs'], greaterThanOrEqualTo(199));
       expect(r.json['exit_label'], 'met');
+    });
+
+    test('models generated from the Liberty classify the MAC as '
+        'GLS-GATE.md records it with the PDK models: X-asymmetry only, 0 '
+        'real, the probe X-asymmetric on 199 cycles', () async {
+      final runDir = run(
+        'mac_liberty',
+        design: 'dut',
+        netlist: '$_gl/mac/net.v',
+        designSource: '$_gl/mac/dut.v',
+      );
+      final r = await gls(runDir, project('mac_liberty', macTests()), <String>[
+        '--test',
+        'plain',
+        '--test',
+        'probe',
+        '--models',
+        'liberty',
+      ]);
+      expect(r.code, 0, reason: r.err.join('\n'));
+      final plain = test0(r.json, 'gls/gls_live/plain');
+      expect(plain['models'], 'liberty');
+      expect(plain['models_liberty'], 'sky130_fd_sc_hd__tt_025C_1v80.lib');
+      expect(plain['outcome'], 'x_only');
+      expect(plain['real_diffs'], 0);
+      expect(plain['x_diffs'], greaterThanOrEqualTo(1));
+      final probe = test0(r.json, 'gls/gls_live/probe');
+      expect(probe['outcome'], 'x_only');
+      expect(probe['real_diffs'], 0);
+      expect(probe['x_diffs'], greaterThanOrEqualTo(199));
     });
 
     test('strict x fails an X-only test with exit 1', () async {
@@ -381,6 +424,48 @@ $extra''';
       expect(r.code, 2);
       expect(test0(r.json, 'gls/gls_live/reg')['reason'], 'fails_at_rtl');
     });
+
+    for (final models in const <String>['pdk', 'liberty']) {
+      test('the committed adder run and its self-checking testbench with '
+          '$models models: equal, x for ever on both sides', () async {
+        final design = Directory(
+          'verification/fixtures/flow/librelane/designs/path_adder',
+        ).absolute.path;
+        final resolved =
+            jsonDecode(File('$_adderRun/resolved.json').readAsStringSync())
+                as Map<String, dynamic>;
+        final text = jsonEncode(resolved)
+            .replaceAll(
+              RegExp(r'<home>/\.ciel/ciel/sky130/versions/[0-9a-f]+'),
+              pdk.replaceAll(r'\', r'\\'),
+            )
+            .replaceAll('<design>', design.replaceAll(r'\', r'\\'));
+        final root = Directory(p.join(tmp.path, 'runs', 'adder_$models'))
+          ..createSync(recursive: true);
+        Directory(p.join(root.path, 'final', 'nl')).createSync(recursive: true);
+        File('$_adderRun/final/nl/path_adder.nl.v').copySync(
+          p.join(root.path, 'final', 'nl', 'path_adder.nl.v'),
+        );
+        File(p.join(root.path, 'resolved.json')).writeAsStringSync(text);
+        final tb = p.absolute('$_gl/path_adder/tb_path_adder.v');
+        final r = await gls(
+          root.path,
+          project('adder_$models', '''
+      - name: adder
+        simulator: icarus
+        top: tb
+        sources: [$design/path_adder.v, $tb]
+'''),
+          <String>['--test', 'adder', '--models', models],
+        );
+        expect(r.code, 0, reason: r.err.join('\n'));
+        final t = test0(r.json, 'gls/gls_live/adder');
+        expect(t['models'], models);
+        expect(t['outcome'], 'equal');
+        expect(t['real_diffs'], 0);
+        expect(t['x_diffs'], 0);
+      });
+    }
 
     test('the committed adder run and its self-checking testbench: equal, '
         'x for ever on both sides', () async {

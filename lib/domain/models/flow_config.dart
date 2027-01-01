@@ -82,10 +82,18 @@ class FlowGlsConfig {
     this.netlist = 'nl',
     this.strictX = false,
     this.clock,
+    this.models = 'pdk',
   });
 
   /// The netlists a run writes that gate-level simulation may read.
   static const List<String> kNetlists = <String>['nl', 'pnl'];
+
+  /// Where the cell models may come from: the PDK's own (`pdk`, the default)
+  /// or generated from the run's Liberty (`liberty`).
+  static const List<String> kModels = <String>['pdk', 'liberty'];
+
+  /// `pdk` (the default) or `liberty`.
+  final String models;
 
   /// SimCrux test names or `tag:<tag>` selectors.
   final List<String> tests;
@@ -106,11 +114,12 @@ class FlowGlsConfig {
       _listEq(other.tests, tests) &&
       other.netlist == netlist &&
       other.strictX == strictX &&
-      other.clock == clock;
+      other.clock == clock &&
+      other.models == models;
 
   @override
   int get hashCode =>
-      Object.hash(Object.hashAll(tests), netlist, strictX, clock);
+      Object.hash(Object.hashAll(tests), netlist, strictX, clock, models);
 }
 
 /// The `equiv:` sub-block of a LibreLane entry: the netlist-equivalence
@@ -202,6 +211,8 @@ class FlowEntry {
     this.constraints,
     this.top,
     List<String> sources = const <String>[],
+    List<String> includeDirs = const <String>[],
+    Map<String, String> defines = const <String, String>{},
     this.freqMhz,
     this.detailedTiming = false,
     this.netlist,
@@ -210,6 +221,8 @@ class FlowEntry {
     Map<String, List<String>> handoff = const <String, List<String>>{},
     this.projectRoot,
   }) : sources = List<String>.unmodifiable(sources),
+       includeDirs = List<String>.unmodifiable(includeDirs),
+       defines = Map<String, String>.unmodifiable(defines),
        extraArgs = List<String>.unmodifiable(extraArgs),
        handoff = Map<String, List<String>>.unmodifiable(
          handoff.map((k, v) => MapEntry(k, List<String>.unmodifiable(v))),
@@ -273,6 +286,15 @@ class FlowEntry {
   /// nextpnr: the RTL sources.
   final List<String> sources;
 
+  /// nextpnr: the directories synthesis searches for `` `include `` files,
+  /// in order (Yosys `read_verilog -I`).
+  final List<String> includeDirs;
+
+  /// nextpnr: the preprocessor defines synthesis reads, name to value
+  /// (Yosys `read_verilog -D NAME=VALUE`). An empty value defines the name
+  /// with an empty body.
+  final Map<String, String> defines;
+
   /// nextpnr: the target clock frequency.
   final double? freqMhz;
 
@@ -332,6 +354,7 @@ class FlowEntry {
     String? config,
     String? constraints,
     List<String>? sources,
+    List<String>? includeDirs,
     String? projectRoot,
   }) => FlowEntry(
     name: name,
@@ -350,6 +373,8 @@ class FlowEntry {
     constraints: constraints ?? this.constraints,
     top: top,
     sources: sources ?? this.sources,
+    includeDirs: includeDirs ?? this.includeDirs,
+    defines: defines,
     freqMhz: freqMhz,
     detailedTiming: detailedTiming,
     netlist: netlist,
@@ -368,6 +393,10 @@ class FlowEntry {
       final theirs = other.handoff[entry.key];
       if (theirs == null || !_listEq(theirs, entry.value)) return false;
     }
+    if (other.defines.length != defines.length) return false;
+    for (final entry in defines.entries) {
+      if (other.defines[entry.key] != entry.value) return false;
+    }
     return other.name == name &&
         other.kind == kind &&
         other.config == config &&
@@ -384,6 +413,7 @@ class FlowEntry {
         other.constraints == constraints &&
         other.top == top &&
         _listEq(other.sources, sources) &&
+        _listEq(other.includeDirs, includeDirs) &&
         other.freqMhz == freqMhz &&
         other.detailedTiming == detailedTiming &&
         other.netlist == netlist &&
@@ -410,6 +440,10 @@ class FlowEntry {
     constraints,
     top,
     Object.hashAll(sources),
+    Object.hashAll(includeDirs),
+    Object.hashAllUnordered(
+      defines.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
     freqMhz,
     detailedTiming,
     netlist,

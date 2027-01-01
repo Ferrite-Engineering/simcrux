@@ -207,17 +207,19 @@ correlate to a host request (rare) use `requestId: 0`.
 
 ### Lifecycle
 
-1. **Spawn.** Host spawns the subprocess via `Process.start(executablePath, [])`.
-   No shell. `executablePath` is resolved against, and the working
-   directory is, the directory the plugin's `manifest.yaml` was found in —
-   whatever that directory is called.
+1. **Spawn.** Host spawns the subprocess through its process reaper
+   (`ProcessReaper.spawnGrouped(executablePath, [])`, the spawn the
+   built-in drivers use), with UTF-8 stdio. No shell. `executablePath` is
+   resolved against, and the working directory is, the directory the
+   plugin's `manifest.yaml` was found in — whatever that directory is
+   called.
 2. **Initialize.** Host writes one `initialize` request to the driver's
    stdin. Driver responds with `initialized` within the configurable
-   handshake timeout (default 10 s). On timeout, host kills the
-   subprocess and surfaces a `PluginCrashed` event.
+   handshake timeout (default 10 s). On timeout, host ends the
+   subprocess (see below) and surfaces a `PluginCrashed` event.
 3. **ABI check.** Host validates the `initialized` envelope's
    `abiVersion` matches `kSimcruxDriverPluginAbiVersion`. On mismatch,
-   host shuts down the subprocess and surfaces a `PluginCrashed` event
+   host ends the subprocess and surfaces a `PluginCrashed` event
    tagged with the mismatch reason.
 4. **Steady state.** Host sends `compile` / `run` requests; driver
    replies with `log` envelopes followed by a terminal `compileComplete`
@@ -228,6 +230,26 @@ correlate to a host request (rare) use `requestId: 0`.
    exit is what keeps quitting SimCrux quick. If the driver does not
    exit within 5 s, host sends SIGTERM. After another 2 s, host sends
    SIGKILL.
+
+When the host has to end a driver (a handshake that times out or fails
+the ABI check, a run that sends no envelope for the host's heartbeat
+window, or a driver still running when the shutdown grace has passed, at
+quit or after the plugin's removal), it ends the driver's whole process
+tree, by the same SIGTERM → grace → SIGKILL escalation the built-in
+drivers' engines get. On macOS and Linux, SIGTERM goes to the driver and
+every descendant the host finds under it (`pgrep -P`, depth first), and
+after the grace SIGKILL goes to any of them still running, including a
+descendant whose parent exited during the grace. On Windows it is
+`taskkill /T`, then `taskkill /F /T` only if the driver itself is still
+running after the grace.
+
+A driver that exits on its own, as it should in answer to `shutdown`, is
+not ended by the host, and nothing it leaves running is reaped. A driver
+that wraps a simulator stops the simulator before it exits; if the
+simulator may ignore SIGTERM or take time to exit after it, the driver
+waits for it (or kills it) before exiting. The same holds for a driver
+that handles SIGTERM itself on Windows, where the forced pass reaches its
+descendants only while the driver is still running.
 
 ### Forward compatibility
 

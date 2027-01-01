@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/core/theme/simcrux_theme.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
@@ -36,9 +36,9 @@ class SimcruxWebApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       localizationsDelegates: [
         L10N.delegate,
-        GlobalMaterialLocalizations.delegate,
+        cruxMaterialLocalizationsDelegate,
         GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        cruxCupertinoLocalizationsDelegate,
         ...ref.watch(extraLocalizationsDelegatesProvider),
       ],
       supportedLocales: L10N.supportedLocales,

@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/args.dart';
@@ -166,6 +167,40 @@ suites:
     expect(r.code, 77);
     expect(extension.calls, <String>['admit']);
     expect(r.inner.submitted, isEmpty);
+  });
+
+  test('--models liberty meeting the delay-file extension is a usage error, '
+      'before anything runs', () async {
+    final extension = _Extension(delayFile: p.join(run, 'x.sdf'));
+    final r = await gls(extension, <String>['--extra', '--models', 'liberty']);
+    expect(r.code, 64);
+    expect(extension.calls, isNot(contains('prepare')));
+    expect(r.inner.submitted, isEmpty);
+  });
+
+  test(
+    '--models liberty on a run that records no Liberty: not run, '
+    'models_missing, and the JSON says which models were asked for',
+    () async {
+      final r = await gls(null, <String>['--models', 'liberty', '--json']);
+      expect(r.code, 2);
+      final json = jsonDecode(r.out.join('\n')) as Map<String, dynamic>;
+      final t = (json['tests'] as List).single as Map<String, dynamic>;
+      expect(t['outcome'], 'not_run');
+      expect(t['reason'], 'models_missing');
+      expect(t['reason_detail'], 'liberty_not_recorded');
+      expect(t['models'], 'liberty');
+      expect(r.inner.submitted, isEmpty);
+    },
+  );
+
+  test('the text line names the closed detail beside models_missing', () async {
+    final r = await gls(null, <String>['--models', 'liberty']);
+    expect(r.code, 2);
+    expect(
+      r.out,
+      contains('gls/mac/plain: not_run (models_missing: liberty_not_recorded)'),
+    );
   });
 
   test('with two LibreLane entries and no --entry, the run takes the gls: '

@@ -35,6 +35,24 @@ void main() {
       ]);
     });
 
+    test('a retired simulatorDefaultOptions key loads cleanly and is dropped '
+        'on the next save', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'simcrux.simulatorDefaultOptions': '{"icarus":["-g2012"]}',
+        'simcrux.editorCommandTemplate': 'vim {file}',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      const codec = SimcruxSettingsCodec();
+
+      final loaded = await codec.load(prefs);
+      expect(loaded.editorCommandTemplate, 'vim {file}');
+      expect(loaded, const AppSettings(editorCommandTemplate: 'vim {file}'));
+
+      await codec.save(prefs, loaded);
+      expect(prefs.containsKey('simcrux.simulatorDefaultOptions'), isFalse);
+      expect(await codec.load(prefs), loaded);
+    });
+
     test('autoCheckForUpdates defaults to on', () async {
       final prefs = await SharedPreferences.getInstance();
       final loaded = await const SimcruxSettingsCodec().load(prefs);

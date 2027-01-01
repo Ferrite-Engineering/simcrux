@@ -4,9 +4,9 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_workspace/crux_workspace.dart'
     show CruxTabNavigators, TabId, Workspace;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/dashboard/providers/dashboard_providers.dart';
@@ -173,10 +173,11 @@ class TabDiagnosticsDrawer extends ConsumerWidget {
               ],
             ],
             const SizedBox(height: 24),
-            FilledButton.icon(
+            CruxButton(
+              variant: CruxButtonVariant.primary,
               onPressed: () => _copyReport(context, ref),
-              icon: const Icon(Icons.content_copy_outlined),
-              label: Text(l10n.diagnosticsActionCopyTabReport),
+              icon: Icons.content_copy_outlined,
+              label: l10n.diagnosticsActionCopyTabReport,
             ),
           ],
         ),

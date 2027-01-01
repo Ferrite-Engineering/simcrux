@@ -79,6 +79,11 @@ abstract final class GlsMetricKeys {
   /// Why the test did not run (`GlsNotRunReason` wire name), when it did not.
   static const String reason = 'flow.gls.reason';
 
+  /// The closed `GlsReasonDetail` token of a `models_missing` result whose
+  /// cause is not a missing PDK file (`sdf_needs_pdk_models`,
+  /// `liberty_not_recorded`, `liberty_unreadable`). Absent otherwise.
+  static const String reasonDetail = 'flow.gls.reason_detail';
+
   /// `nl` or `pnl`.
   static const String netlist = 'flow.gls.netlist';
 
@@ -121,6 +126,23 @@ abstract final class GlsMetricKeys {
 
   /// `true` when the PDK version found here differs from the run's.
   static const String versionDiffers = 'flow.gls.version_differs';
+
+  /// Where the cell models came from: `pdk` (the run's own
+  /// `CELL_VERILOG_MODELS`) or `liberty` (generated from the run's Liberty).
+  static const String models = 'flow.gls.models';
+
+  /// The Liberty file generated models came from, as a base name (never a
+  /// path). Absent for `pdk` models.
+  static const String modelsLiberty = 'flow.gls.models_liberty';
+
+  /// The cells generated models could not simulate, `<cell> <reason>` joined
+  /// by `, `: the first ten, cell names and tokens only. Absent when there
+  /// are none.
+  static const String unmodelledCells = 'flow.gls.unmodelled_cells';
+
+  /// How many more cells than the ten [unmodelledCells] names generated
+  /// models could not simulate. Absent when it names them all.
+  static const String unmodelledMore = 'flow.gls.unmodelled_more';
 
   /// The clock the comparison sampled on.
   static const String clock = 'flow.gls.clock';

@@ -62,6 +62,7 @@ class ConfigLoaderError {
     this.line,
     this.column,
     this.severity = ConfigLoaderErrorSeverity.error,
+    this.code,
   });
 
   /// Convenience: no source span — the error fired between parse and
@@ -71,6 +72,7 @@ class ConfigLoaderError {
     required this.path,
     required this.message,
     this.severity = ConfigLoaderErrorSeverity.error,
+    this.code,
   }) : line = null,
        column = null;
 
@@ -101,6 +103,13 @@ class ConfigLoaderError {
   /// and the dashboard can tell which a user may hide.
   final ConfigLoaderErrorSeverity severity;
 
+  /// The stable machine-readable code a `--json` document and the MCP
+  /// server give this entry as its diagnostic's `code`, with [path] and
+  /// [line] as its location, when the entry has one of its own
+  /// ([kConfigUnknownKeyCode]). Null for the entries that predate codes:
+  /// errors are `input.config` and advisories `config.warning` there.
+  final String? code;
+
   /// Whether this entry stops the load.
   bool get isFatal => severity == ConfigLoaderErrorSeverity.error;
 
@@ -123,12 +132,19 @@ class ConfigLoaderError {
         other.line == line &&
         other.column == column &&
         other.message == message &&
-        other.severity == severity;
+        other.severity == severity &&
+        other.code == code;
   }
 
   @override
-  int get hashCode => Object.hash(path, line, column, message, severity);
+  int get hashCode => Object.hash(path, line, column, message, severity, code);
 }
+
+/// The [ConfigLoaderError.code] of a key the loader does not read: a
+/// `warning`, at the key's own line, whose message names where the key is
+/// and the known key it is nearest to (`suite f, test p: unknown key
+/// include_dir; did you mean include_dirs?`).
+const String kConfigUnknownKeyCode = 'config.unknown_key';
 
 /// Thrown by [ConfigLoader.load] when validation fails. Wraps a list
 /// of [ConfigLoaderError]s so the caller can surface all problems at

@@ -341,7 +341,7 @@ class _RegexWorker {
       timer.cancel();
       _pending = null;
       kill();
-      return Future<bool>.value(onTimeout);
+      return Future<bool>.syncValue(onTimeout);
     }
     return completer.future.whenComplete(timer.cancel);
   }

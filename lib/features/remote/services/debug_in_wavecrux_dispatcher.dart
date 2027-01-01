@@ -14,6 +14,7 @@ import 'package:simcrux/domain/models/test_result.dart';
 import 'package:simcrux/features/remote/services/cxp_workspace_link.dart';
 import 'package:simcrux/services/formal/vcd_top_scopes.dart';
 import 'package:simcrux/services/remote/cxp/formal_stream_coordinate.dart';
+import 'package:simcrux/services/remote/cxp/simulation_failure_time.dart';
 import 'package:simcrux/services/telemetry/formal_telemetry.dart';
 
 /// Product short-name string WaveCrux peers announce in their
@@ -169,12 +170,13 @@ class DebugInWaveCruxDispatcher {
   ///   that don't recognise the key ignore it (forward compatible).
   /// - [displayName] is a human-friendly label (typically the test
   ///   id) for the cross-probe-panel summary on both ends.
-  /// - [result] is the row being handed off, when the caller has it. Its
-  ///   only use here is [riscvStreamCoordinateFor]: a failing bounded proof
-  ///   yields a CXP §9.9 coordinate that turns "open this trace" into "open
-  ///   this trace at the step the assertion fired". Omitting it, or passing
-  ///   a row that cannot state a coordinate, degrades to exactly the
-  ///   file-level hand-off that shipped before — never to an error.
+  /// - [result] is the row being handed off, when the caller has it. A
+  ///   formal row yields a CXP §9.9 coordinate ([formalStreamCoordinateFor])
+  ///   that turns "open this trace" into "open this trace at the step the
+  ///   assertion fired"; a simulation row yields a CXP §9.3.3 `time`
+  ///   ([simulationFailureTimeFor]), the time its failure names. Omitting
+  ///   it, or passing a row that can state neither, degrades to exactly the
+  ///   file-level hand-off that shipped before, never to an error.
   /// - [ackTimeout] bounds the wait for the receiver's acknowledgement.
   ///   Exceeding it is [DebugInWaveCruxOutcome.unacknowledged], never a
   ///   claimed success.
@@ -310,6 +312,11 @@ class DebugInWaveCruxDispatcher {
     final coordinate = result == null
         ? null
         : formalStreamCoordinateFor(result, partition: partition);
+    // A simulation row's landing is a time (CXP §9.3.3): the failure time its
+    // driver recorded, or the one point in time its failure message names
+    // with a unit. Null for a formal row, which lands by its coordinate, and
+    // for every message that names no time or more than one.
+    final time = result == null ? null : simulationFailureTimeFor(result);
     // The registered `formal.` keys: the property's role and label, or an
     // EQY run's gold and gate scopes, so WaveCrux can arrange the miter.
     final formal = result == null
@@ -334,19 +341,21 @@ class DebugInWaveCruxDispatcher {
       ...formal,
       cxpDesignIdMetadataKey: ?designId,
     };
-    if (metadata.isNotEmpty || coordinate != null) {
+    if (metadata.isNotEmpty || coordinate != null || time != null) {
       runtime.sendTo(
         peerId,
         NotifySelection(
           elements: <ElementId>[element],
           displayName: displayName,
           coordinate: coordinate,
+          time: time,
           metadata: metadata,
         ),
       );
     }
-    // The coordinate rides the imperative message too, not only the courtesy
-    // ping. `request_highlight` is the one the receiver must act on, and a
+    // The coordinate and the time ride the imperative message too, not only
+    // the courtesy ping. `request_highlight` is the one the receiver must act
+    // on (a `time` on a `notify_selection` is context, CXP §9.3.3), and a
     // receiver that dropped the notify (unsubscribed, raced, or simply does
     // not implement §9.9's notify path) would otherwise land at time zero
     // while believing it had honoured the request.
@@ -362,6 +371,7 @@ class DebugInWaveCruxDispatcher {
       RequestHighlight(
         element: element,
         coordinate: coordinate,
+        time: time,
         metadata: <String, Object?>{
           ...formal,
           cxpDesignIdMetadataKey: ?designId,
@@ -432,44 +442,67 @@ final Provider<DebugInWaveCruxDispatcher> debugInWaveCruxDispatcherProvider =
       (ref) => DebugInWaveCruxDispatcher(ref: ref),
     );
 
-/// Extract suggested signals from a [TestSpec] when present.
+/// The suggestion for a simulation test with no `signals_of_interest:`: the
+/// glob `<top>.*`, every signal under the testbench scope the test names in
+/// `top:`. Empty when there is no top.
 ///
-/// SimCrux's test config schema does not yet expose a
-/// `signals_of_interest:` field. Absent that field, the dispatcher reads the top module name and
-/// returns a small heuristic list (`<top>.*`) — handy when the user
-/// has not yet curated their own list and at worst is silently
-/// ignored by WaveCrux's RequestHighlight handler.
-///
-/// Lives on the dispatcher as a static helper rather than the
-/// caller's responsibility so the heuristic stays in one place.
+/// WaveCrux reads a trailing `.*` as "the prefix itself or anything under
+/// `prefix.`", so this places the whole testbench on the canvas; a project
+/// narrows that with `signals_of_interest:` (see [debugSignalHintFor]).
 List<String> deriveSuggestedSignalsFromTopModule(String? topModule) {
   if (topModule == null || topModule.isEmpty) return const <String>[];
-  // A receiver that interprets the list as glob patterns picks up
-  // every signal under the top module's scope. Inert otherwise.
   return <String>['$topModule.*'];
 }
 
+/// The scope Verilator wraps its whole model in, in a VCD and in an FST.
+const String kVerilatorTopScope = 'TOP';
+
 /// The scope hint a "Debug in WaveCrux" hand-off of [result] carries.
 ///
-/// A simulation row names its testbench in `top:`, which is the scope its dump
-/// is rooted at, so [specTop] is the hint. A formal row (`sby`, `eqy`,
-/// riscv-formal) cannot: the importers name each test after its task or check
-/// (`top: prove_bug`) while the trace is rooted at the design the job script
-/// elaborated (`handshake_slang`). For those rows the hint comes from the
-/// trace itself, the named scopes at the top of its header, and a trace that
-/// cannot be read yields no hint rather than the test's name, which matches
-/// nothing in it.
+/// **A simulation row** suggests the test's [signalsOfInterest] (the
+/// `signals_of_interest:` key), in order, so WaveCrux selects the first; with
+/// none, the glob `<specTop>.*` ([deriveSuggestedSignalsFromTopModule]).
+/// Those names are written from the testbench down (`tb.dut.pc`), which is
+/// how a dump rooted at the testbench (Icarus) spells them. Verilator roots
+/// its dump at a `TOP` scope that holds the testbench (`TOP.tb.dut.pc`), where
+/// `tb.*` matches nothing. So the trace's own header is read, as for a formal
+/// row ([vcdTopScopeTree]), and when a VCD has exactly one top scope, not the
+/// testbench, holding a scope named [specTop], every name not already under
+/// that wrapper is sent under it. An FST cannot be read here: for every
+/// `.fst` trace, whatever the simulator, each name is sent under `TOP` and as
+/// written, the wrapped one first. The simulator id cannot decide it: a
+/// Cocotb row that runs Verilator writes a Verilator FST rooted at `TOP`, and
+/// the inspector cannot see which simulator Cocotb used. WaveCrux skips a
+/// suggestion that matches nothing, and no path is under both `TOP.tb.` and
+/// `tb.`, so a name under the testbench takes effect in one spelling only and
+/// the primary is the one that dump's VCD would give.
 ///
-/// [DebugSignalHint.topModule] is the first of those scopes, for the shared
-/// workspace record's resolver hint.
+/// **A formal row** (`sby`, `eqy`, riscv-formal) cannot use `top:`: the
+/// importers name each test after its task or check (`top: prove_bug`) while
+/// the trace is rooted at the design the job script elaborated
+/// (`handshake_slang`). For those rows the hint comes from the trace itself,
+/// the named scopes at the top of its header, and a trace that cannot be read
+/// yields no hint rather than the test's name, which matches nothing in it.
+///
+/// [DebugSignalHint.topModule] is [specTop] for a simulation row and the
+/// first top scope for a formal row, for the shared workspace record's
+/// resolver hint.
 Future<DebugSignalHint> debugSignalHintFor({
   required TestResult result,
   required String? waveformPath,
   required String? specTop,
+  List<String> signalsOfInterest = const <String>[],
 }) async {
   if (FormalResultSummary.fromMetrics(result.metrics) == null) {
+    final names = signalsOfInterest.isNotEmpty
+        ? signalsOfInterest
+        : deriveSuggestedSignalsFromTopModule(specTop);
     return DebugSignalHint(
-      signals: deriveSuggestedSignalsFromTopModule(specTop),
+      signals: await _underSimulationWrapper(
+        names,
+        waveformPath: waveformPath,
+        specTop: specTop,
+      ),
       topModule: specTop,
     );
   }
@@ -482,13 +515,59 @@ Future<DebugSignalHint> debugSignalHintFor({
   );
 }
 
-/// What [debugSignalHintFor] found: the globs to suggest and the top module
+/// [names] as a simulation row's trace at [waveformPath] spells them: see
+/// [debugSignalHintFor]. Order is kept; a name the rewrite repeats is sent
+/// once, where it first appears.
+Future<List<String>> _underSimulationWrapper(
+  List<String> names, {
+  required String? waveformPath,
+  required String? specTop,
+}) async {
+  if (names.isEmpty) return const <String>[];
+  if (waveformPath == null || specTop == null || specTop.isEmpty) {
+    return List<String>.of(names);
+  }
+  final lowerPath = waveformPath.toLowerCase();
+  if (lowerPath.endsWith('.fst')) {
+    return _distinct(<String>[
+      for (final name in names) ...<String>[
+        _under(kVerilatorTopScope, name),
+        name,
+      ],
+    ]);
+  }
+  if (!lowerPath.endsWith('.vcd')) return List<String>.of(names);
+  final tree = await vcdTopScopeTree(waveformPath);
+  if (tree.length != 1) return List<String>.of(names);
+  final wrapper = tree.single;
+  if (wrapper.name == specTop || !wrapper.children.contains(specTop)) {
+    return List<String>.of(names);
+  }
+  return _distinct(<String>[
+    for (final name in names) _under(wrapper.name, name),
+  ]);
+}
+
+/// [name] under the scope [wrapper], unless it is already under it.
+String _under(String wrapper, String name) =>
+    name.startsWith('$wrapper.') ? name : '$wrapper.$name';
+
+List<String> _distinct(List<String> names) {
+  final seen = <String>{};
+  return <String>[
+    for (final name in names)
+      if (seen.add(name)) name,
+  ];
+}
+
+/// What [debugSignalHintFor] found: the names to suggest and the top module
 /// they stand for.
 class DebugSignalHint {
   /// Creates a hint.
   const DebugSignalHint({required this.signals, required this.topModule});
 
-  /// The `<scope>.*` globs to send as suggested signals; empty for none.
+  /// The signal paths and globs to send as suggested signals, in order (the
+  /// receiver selects the first that resolves); empty for none.
   final List<String> signals;
 
   /// The design's top module, when known.

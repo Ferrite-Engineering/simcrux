@@ -4,8 +4,8 @@
 import 'dart:async' show unawaited;
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_table/crux_table.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/domain/enums/formal_bucket.dart';
@@ -179,6 +179,41 @@ class _DashboardHeaderRow extends ConsumerWidget {
   }
 }
 
+/// What a results row draws: [fill] behind its cells and [ring] round it,
+/// [ringWidth] wide, each colour null for none.
+///
+/// Under the standard theme the test open in the inspector is tinted with
+/// the primary container at 60 % and a checked row at 30 %. A high-contrast
+/// theme turns that container the other way (light on dark, dark on light),
+/// so at part alpha it lands mid-tone under the cells' text; there neither
+/// row is tinted: the open test is ringed 2 px and a checked row 1 px, in the
+/// body text colour (`onSurface`).
+@visibleForTesting
+({Color? fill, Color? ring, double ringWidth}) dashboardRowPaint(
+  ColorScheme scheme, {
+  required bool highContrast,
+  required bool focused,
+  required bool selected,
+}) {
+  if (highContrast) {
+    return (
+      fill: null,
+      ring: focused || selected ? scheme.onSurface : null,
+      ringWidth: focused ? 2 : 1,
+    );
+  }
+  return (
+    // crux-hc: guarded, the high-contrast branch above rings the row instead
+    fill: focused
+        ? scheme.primaryContainer.withValues(alpha: 0.6)
+        : selected
+        ? scheme.primaryContainer.withValues(alpha: 0.3)
+        : null,
+    ring: null,
+    ringWidth: 0,
+  );
+}
+
 class _DashboardResultRow extends ConsumerWidget {
   const _DashboardResultRow({required this.row});
 
@@ -191,11 +226,13 @@ class _DashboardResultRow extends ConsumerWidget {
     final selection = ref.watch(dashboardSelectionProvider);
     final selected = selection.contains(row.testId);
     final focused = ref.watch(selectedTestIdProvider) == row.testId;
-    final bg = focused
-        ? theme.colorScheme.primaryContainer.withValues(alpha: 0.6)
-        : selected
-        ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
-        : null;
+    final paint = dashboardRowPaint(
+      theme.colorScheme,
+      highContrast: MediaQuery.highContrastOf(context),
+      focused: focused,
+      selected: selected,
+    );
+    final ring = paint.ring;
 
     // Optional annotation produced by the Pro-overlay-overridable
     // [dashboardRowTrailingBuilderProvider] (the flaky-classification
@@ -314,41 +351,25 @@ class _DashboardResultRow extends ConsumerWidget {
           excludeFromSemantics: true,
           canRequestFocus: false,
           child: Container(
-            color: bg,
+            color: paint.fill,
+            foregroundDecoration: ring == null
+                ? null
+                : BoxDecoration(
+                    border: Border.all(color: ring, width: paint.ringWidth),
+                  ),
             child: Row(
               children: [
                 SizedBox(
                   width: _kCheckboxColumnWidth,
-                  // Enter is claimed here, below the framework's
-                  // `Enter → ActivateIntent`, so it opens the row instead of
-                  // toggling; Space still reaches the check box.
-                  child: Shortcuts(
-                    shortcuts: const <ShortcutActivator, Intent>{
-                      SingleActivator(LogicalKeyboardKey.enter):
-                          _InspectRowIntent(),
-                      SingleActivator(LogicalKeyboardKey.numpadEnter):
-                          _InspectRowIntent(),
-                    },
-                    child: Actions(
-                      actions: <Type, Action<Intent>>{
-                        _InspectRowIntent: CallbackAction<_InspectRowIntent>(
-                          onInvoke: (_) {
-                            ref
-                                .read(selectedTestIdProvider.notifier)
-                                .select(row.testId);
-                            return null;
-                          },
-                        ),
-                      },
-                      child: Checkbox(
-                        value: selected,
-                        visualDensity: VisualDensity.compact,
-                        semanticLabel: spoken,
-                        onChanged: (_) => ref
-                            .read(dashboardSelectionProvider.notifier)
-                            .toggle(row.testId),
-                      ),
-                    ),
+                  child: _RowCheckbox(
+                    selected: selected,
+                    semanticLabel: spoken,
+                    onToggle: () => ref
+                        .read(dashboardSelectionProvider.notifier)
+                        .toggle(row.testId),
+                    onInspect: () => ref
+                        .read(selectedTestIdProvider.notifier)
+                        .select(row.testId),
                   ),
                 ),
                 Expanded(
@@ -519,8 +540,54 @@ class _DashboardResultRow extends ConsumerWidget {
   }
 }
 
-/// Opens a results row's test in the inspector — Enter on the row's check
-/// box, the keyboard form of clicking the row.
-class _InspectRowIntent extends Intent {
-  const _InspectRowIntent();
+/// A results row's check box. Space toggles it; Enter opens the row's test
+/// in the inspector, the keyboard form of clicking the row.
+///
+/// Enter is claimed on the check box's own focus node, which the key reaches
+/// before the check box's own Space and Enter handling, so it opens the row
+/// instead of toggling.
+class _RowCheckbox extends StatefulWidget {
+  const _RowCheckbox({
+    required this.selected,
+    required this.semanticLabel,
+    required this.onToggle,
+    required this.onInspect,
+  });
+
+  final bool selected;
+  final String semanticLabel;
+  final VoidCallback onToggle;
+  final VoidCallback onInspect;
+
+  @override
+  State<_RowCheckbox> createState() => _RowCheckboxState();
+}
+
+class _RowCheckboxState extends State<_RowCheckbox> {
+  late final FocusNode _focus = FocusNode(
+    debugLabel: 'DashboardResultsTable row check box',
+    onKeyEvent: (_, event) {
+      if (event is! KeyDownEvent) return KeyEventResult.ignored;
+      if (event.logicalKey != LogicalKeyboardKey.enter &&
+          event.logicalKey != LogicalKeyboardKey.numpadEnter) {
+        return KeyEventResult.ignored;
+      }
+      widget.onInspect();
+      return KeyEventResult.handled;
+    },
+  );
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CruxCheckbox(
+    value: widget.selected,
+    semanticLabel: widget.semanticLabel,
+    focusNode: _focus,
+    onChanged: (_) => widget.onToggle(),
+  );
 }

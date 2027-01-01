@@ -143,8 +143,56 @@ flow:
   test('a project with neither suites nor flow entries still refuses', () {
     expect(
       loader(files: {projectFile: 'version: "1"\n'}).load(projectFile),
-      throwsA(isA<ConfigLoaderException>()),
+      throwsA(
+        isA<ConfigLoaderException>().having(
+          (e) => e.errors.single.message,
+          'message',
+          allOf(
+            contains('No suites found'),
+            contains('`flow.ingest`'),
+            isNot(contains('—')),
+          ),
+        ),
+      ),
     );
+  });
+
+  group('a project whose only flow content is ingest: (simcrux#110)', () {
+    const ingestOnly = '''
+version: "1"
+flow:
+  ingest:
+    - runs/
+''';
+
+    test('loads, with no suites and its ingest paths resolved', () async {
+      final config = await loader(
+        files: {projectFile: ingestOnly},
+      ).load(projectFile);
+      expect(config.suites, isEmpty);
+      expect(config.flow!.entries, isEmpty);
+      expect(config.flow!.ingest, [p.join(root, 'runs')]);
+    });
+
+    test('an ingest: list declared only in an included file counts', () async {
+      final config = await loader(
+        files: {
+          projectFile: 'version: "1"\nincludes: [sub/more.yaml]\n',
+          p.join(root, 'sub', 'more.yaml'): ingestOnly,
+        },
+      ).load(projectFile);
+      expect(config.suites, isEmpty);
+      expect(config.flow!.ingest, [p.join(root, 'sub', 'runs')]);
+    });
+
+    test('an empty ingest: list is not project content', () {
+      expect(
+        loader(
+          files: {projectFile: 'version: "1"\nflow:\n  ingest: []\n'},
+        ).load(projectFile),
+        throwsA(isA<ConfigLoaderException>()),
+      );
+    });
   });
 
   test('suites and flow entries load side by side', () async {
@@ -218,6 +266,51 @@ flow:
     expect(extra.sources, [p.join(root, 'sub', 'top.v')]);
     expect(extra.projectRoot, root);
     expect(config.suites.single.tests.map((t) => t.name), contains('extra'));
+  });
+
+  test('include_dirs and defines are read, the directories resolved against '
+      'the file that declares them', () async {
+    final config = await loader(
+      files: {
+        projectFile: 'version: "1"\nincludes: [sub/more.yaml]\n$flowOnly'
+            .replaceFirst('version: "1"\nflow:', 'flow:'),
+        p.join(root, 'sub', 'more.yaml'): '''
+version: "1"
+flow:
+  entries:
+    - name: hazard3
+      kind: nextpnr
+      family: ice40
+      device: up5k
+      package: sg48
+      top: top
+      sources: [rtl/top.v]
+      include_dirs: [hdl, "hdl/arith dir", /abs/inc]
+      defines:
+        WIDTH: 24
+        FAST: true
+        CORE_NAME: hazard3
+        EMPTY: ""
+''',
+      },
+    ).load(projectFile);
+    final entry = config.flow!.entries.firstWhere((e) => e.name == 'hazard3');
+    expect(entry.includeDirs, [
+      p.join(root, 'sub', 'hdl'),
+      p.join(root, 'sub', 'hdl', 'arith dir'),
+      p.normalize('/abs/inc'),
+    ]);
+    expect(entry.defines, <String, String>{
+      'WIDTH': '24',
+      'FAST': 'true',
+      'CORE_NAME': 'hazard3',
+      'EMPTY': '',
+    });
+    final spec = config.suites.single.tests.firstWhere(
+      (t) => t.name == 'hazard3',
+    );
+    expect(spec.flow!.includeDirs, entry.includeDirs);
+    expect(spec.flow!.defines, entry.defines);
   });
 
   test('an entry name declared in two files is refused', () {
@@ -435,6 +528,24 @@ flow:
       );
     });
 
+    test('gls.models is pdk or liberty, pdk by default', () async {
+      const base = '    - name: l\n      kind: librelane\n      config: c.yaml';
+      expect(
+        errorsOf('$base\n      gls: {models: yosys}'),
+        anyElement(contains('pdk or liberty')),
+      );
+      expect(errorsOf('$base\n      gls: {models: liberty}'), isEmpty);
+      expect(errorsOf('$base\n      gls: {models: pdk}'), isEmpty);
+      final config = await loader(files: {projectFile: flowOnly}).load(
+        projectFile,
+      );
+      expect(config.flow!.entries.first.gls!.models, 'pdk');
+      expect(
+        const FlowGlsConfig(models: 'liberty'),
+        isNot(const FlowGlsConfig()),
+      );
+    });
+
     test('a nextpnr synthesis key beside fusesoc is an error', () {
       expect(
         errorsOf('''
@@ -443,6 +554,109 @@ flow:
       fusesoc: {core: "a:b:c", target: icebreaker}
       family: ice40''', allowTooling: true),
         anyElement(contains('does not apply with `fusesoc`')),
+      );
+    });
+
+    test('include_dirs and defines beside fusesoc are errors', () {
+      const fusesoc = '''
+    - name: f
+      kind: nextpnr
+      fusesoc: {core: "a:b:c", target: icebreaker}''';
+      expect(
+        errorsOf('$fusesoc\n      include_dirs: [inc]', allowTooling: true),
+        anyElement(
+          allOf(
+            contains('`flow.entries[0].include_dirs`'),
+            contains('does not apply with `fusesoc`'),
+          ),
+        ),
+      );
+      expect(
+        errorsOf('$fusesoc\n      defines: {WIDTH: 8}', allowTooling: true),
+        anyElement(
+          allOf(
+            contains('`flow.entries[0].defines`'),
+            contains('does not apply with `fusesoc`'),
+          ),
+        ),
+      );
+    });
+
+    test('include_dirs and defines load with the gate closed', () {
+      // Neither chooses a program or a command line: the values reach a
+      // Yosys script, checked here, the way sources do.
+      expect(
+        errorsOf(
+          '$nextpnr\n      include_dirs: [inc]\n      defines: {WIDTH: 8}',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('include_dirs is a list of paths that fit a Yosys script', () {
+      expect(
+        errorsOf('$nextpnr\n      include_dirs: inc'),
+        anyElement(contains('`flow.entries[0].include_dirs` must be a list')),
+      );
+      for (final bad in [
+        '""',
+        '"-Iinc"',
+        '"a;b"',
+        r'"a\"b"',
+        r'"a\nb"',
+        '{x: 1}',
+        '[a]',
+        '8',
+      ]) {
+        expect(
+          errorsOf('$nextpnr\n      include_dirs: [$bad]'),
+          anyElement(contains('`flow.entries[0].include_dirs`')),
+          reason: bad,
+        );
+      }
+      expect(
+        errorsOf('$nextpnr\n      include_dirs: ["hdr dir", inc, ../shared]'),
+        isEmpty,
+        reason:
+            'Yosys reaches a directory with white space through a link; a '
+            'header directory may lie outside the project, as sources may',
+      );
+    });
+
+    test('defines maps identifiers to values that fit a Yosys script', () {
+      expect(
+        errorsOf('$nextpnr\n      defines: [WIDTH=8]'),
+        anyElement(contains('`flow.entries[0].defines` must be a map')),
+      );
+      for (final bad in ['"1X"', '"A-B"', '"A B"', '"A=B"', '"`A"', '""']) {
+        expect(
+          errorsOf('$nextpnr\n      defines: {$bad: 1}'),
+          anyElement(contains('`flow.entries[0].defines`')),
+          reason: 'name $bad',
+        );
+      }
+      for (final bad in [
+        '"a;b"',
+        r'"a\nb"',
+        r'"a\"b"',
+        '"a b"',
+        r'"a\tb"',
+        '[1, 2]',
+        '{x: 1}',
+        '~',
+      ]) {
+        expect(
+          errorsOf('$nextpnr\n      defines: {WIDTH: $bad}'),
+          anyElement(contains('`flow.entries[0].defines.WIDTH`')),
+          reason: 'value $bad',
+        );
+      }
+      expect(
+        errorsOf(
+          '$nextpnr\n      defines: {WIDTH: 8, _FAST: true, '
+          "MASK: \"8'hff\", EMPTY: \"\", A\$B: x}",
+        ),
+        isEmpty,
       );
     });
 

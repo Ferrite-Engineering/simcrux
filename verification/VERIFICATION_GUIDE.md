@@ -37,6 +37,7 @@ All fixtures live under `verification/fixtures/` and are committed to the repo. 
 | `test/fixtures/projects/iverilog_fail/` | `simcrux.yaml`, `tb_fail.v`, `.expected_results.json` | Smoke fixture: Icarus fail path |
 | `test/fixtures/projects/verilator_pass/` | `simcrux.yaml`, `tb_pass.v`, `.expected_results.json` | Verilator pass path; the integration test skips without the Verilator C++ toolchain |
 | `test/fixtures/projects/verilator_timing/` | `simcrux.yaml`, `delay_bench.v`, `.expected_results.json` | Verilator 5: `#` delays, `-Wall` style warnings and a define passed through `simulators.verilator.options.args` must still pass |
+| `test/fixtures/projects/verilator_waveform_default/` | `simcrux.yaml`, `wave_bench.v`, `.expected_results.json` | The one fixture with no `waveform:` section (default `on_failure` / `fst`): a testbench with its own `$dumpfile` / `$dumpvars` and no tracing workaround records a waveform for a passing and a failing test; run once as the host finds lz4 and once with lz4 hidden (VCD on Verilator 5.050 and newer) |
 | `test/fixtures/projects/vhdl_pass/` | `simcrux.yaml`, `tb_pass.vhd`, `.expected_results.json` | Smoke fixture: GHDL pass path |
 | `test/fixtures/projects/vhdl_fail/` | `simcrux.yaml`, `tb_fail.vhd`, `.expected_results.json` | Smoke fixture: GHDL fail path |
 | `test/fixtures/projects/cocotb_dff/` | `simcrux.yaml`, `dff.v`, `test_dff.py`, `Makefile`, `.expected_results.json` | Cocotb fixture: tiny DFF + pytest-style Python testbench |
@@ -215,6 +216,7 @@ Fixture families:
 - `cancel` kills the in-flight `vvp` / `verilator` process and escalates `SIGTERM` → `SIGKILL` after a grace period.
 - **Settings → Engines path vs the project file.** A project `simulators:` entry with `source: custom` + `path` wins; an entry that only sets `options:` / `env:` keeps them and takes the Settings path; no entry takes the Settings path. **Manual check:** set a Settings path for cocotb, add `simulators: {cocotb: {options: {sim: icarus}}}`, run — the log shows the Settings `make`. (`Coverage: AUTOMATED — regression_runner_test.dart → Settings > Engines binary path`)
 - **Verilator warnings, delays and flags.** Open `test/fixtures/projects/verilator_timing/` with Verilator 5: its testbench uses `#` delays, has a module name that differs from its file name and an unused wire, and reads a define that only `simulators.verilator.options.args` supplies. Expected: the log shows the `%Warning-DECLFILENAME` / `%Warning-UNUSEDSIGNAL` lines and the row is green (the driver passes `--timing -Wall -Wno-fatal` and the args). With Verilator 4 no `--timing` is passed. A Verilator 5 testbench that runs out of events without `$finish` exits `1` with `simulation ran out of events before $finish`. (`Coverage: AUTOMATED — verilator_driver_test.dart; flutter test --tags integration (fixture_pipeline_test.dart, verilator_timing)`)
+- **Verilator waveforms under the default policy.** Open `test/fixtures/projects/verilator_waveform_default/` (no `waveform:` section) and run both tests. Expected: `dump_pass` is green and `dump_fail` is red, and each row has a waveform; no log says `Turning on wave traces requires Verilated::traceEverOn(true)`. With Verilator 5.050 or newer and lz4 installed where `pkg-config liblz4` finds it, the driver passes lz4's paths as `-CFLAGS` / `-LDFLAGS` (the compile log's `c++` lines carry lz4's include folder) and the dump is FST (even though the testbench names it `wave.vcd`). Without lz4, the compile log says `Recording this waveform as VCD instead` and the dump is VCD. Add `format: fst` to a `waveform:` section and run again without lz4: the compile fails with a message naming lz4, `CPATH` and `LIBRARY_PATH`, and Verilator is not run. **Manual check (hand check, Apple Silicon beyond the build Mac):** Homebrew Verilator 5.050 or newer, `brew install lz4 pkg-config`, run the fixture with the desktop app launched from Finder. (`Coverage: AUTOMATED — verilator_driver_test.dart → waveforms under the default policy; flutter test --tags integration (fixture_pipeline_test.dart, verilator_waveform_default)`)
 
 **Tier-gate scenarios.** N/A — Open Core.
 
@@ -1305,6 +1307,13 @@ Every mutation targets the ACTIVE tab's provider scope (the handler resolves the
 - CXP disabled in settings → snackbar: "Cross-probe is disabled. Enable it in Settings > CXP Cross-Probe to use Open in WaveCrux." No outbound events.
 - Test has no captured waveform → button enabled but click produces snackbar: "This test did not capture a waveform. Re-run with waveform capture enabled."
 
+**Suggested signals (simulation rows).** The names come from `debugSignalHintFor`.
+1. A test with `top: tb` and no `signals_of_interest:`, run under Icarus with `waveform: {capture: always, format: vcd}`: WaveCrux places every signal under `tb` on the canvas.
+2. The same test under Verilator (its VCD is rooted at `TOP`): every signal under `TOP.tb` is placed (the hint is `TOP.tb.*`; `tb.*` matches nothing in that dump).
+3. The Verilator test with `format: fst`: the same signals are placed (SimCrux sends `TOP.tb.*` and `tb.*` for every `.fst`, whatever the simulator; WaveCrux skips the one that matches nothing). Repeat with a Cocotb test run under Verilator (`sim: verilator`, `WAVES=1`, so it writes `dump.fst`): every signal under `TOP.tb` is placed. An Icarus FST places every signal under `tb`, as its VCD does.
+4. Add `signals_of_interest: [tb.clk, tb.dut.pc]` to the test and re-run: only those two are placed, in that order, and `tb.clk` (`TOP.tb.clk` under Verilator) is the selected signal.
+5. `signals_of_interest: tb.clk` (not a list), `[]`, or a name listed twice: the project does not load, and the error names the key, the test and the line.
+
 **Tier-gate scenarios.** Open-core feature; no tier gating applies. Unrestricted regardless of `kBetaPeriod`.
 
 **Automation assessment.** Eight cases covered by `test/features/remote/services/debug_in_wavecrux_dispatcher_test.dart` (including the metadata round-trip and the four outcome branches), plus a connector-linked-peer case standing up a full WaveCrux-style peer stack (server + manifest writer + discovery + connector, sharing a manifest directory with SimCrux's own real discovery service — not a raw client dialing directly into SimCrux's server): it asserts the peer's OWN `server.inbound` genuinely receives the `RequestHighlight` and SimCrux's OWN `server.inbound` genuinely receives the peer's ack back. This is the regression pin for delivery being assumed rather than observed — `dispatch()` returning `outcome: dispatched` is not proof of delivery; this case fails on the `dispatched: true` return value alone and only passes when the peer's product-level stream actually observes the frame. Manual sign-off required for the end-to-end WaveCrux-actually-opens-the-waveform flow.
@@ -1682,13 +1691,36 @@ absent).
   correct tree reap leaves it empty. The golden encodes `killSignal` per test.
 - **Edge cases & tier-gate.** Open-core only (no Pro tier gate); the seam
   (`ProcessReaper` interface + `NoopProcessReaper` + platform reapers +
-  `processReaperProvider`) is reused unchanged by the Pro plugin path.
+  `processReaperProvider`) is also what the Pro overlay's plugin path spawns
+  and ends plugins with. For that path a reaped child can be spoken to on
+  stdin: `ReapableProcess.writeStdin` writes in the `encoding` given to
+  `spawnGrouped` (a plugin's wire protocol is UTF-8; without an encoding the
+  stdio stays in the system encoding the built-in drivers read, which on
+  Windows is the active code page). `test/services/job_scheduler/reaper_stdin_test.dart`
+  checks the bytes written and read for a given encoding, that a write to a
+  closed stdin fails its future, that `FakeProcessRunner` records writes and
+  refuses one after the reap, and that a launcher spawn (`NoopProcessReaper`)
+  has no stdin and says so.
+- **A descendant that outlives its parent (POSIX).** A wrapper that honours
+  SIGTERM around a child that ignores it is the case the fake runner always
+  modelled and the OS reaper used to miss: the wrapper exits in the grace, the
+  child is reparented to init, and `pgrep -P` on the wrapper no longer finds
+  it. `PosixProcessGroupReaper` records the descendants its SIGTERM pass finds
+  and SIGKILLs any still running after the grace.
+  `test/services/job_scheduler/posix_reaper_reparented_child_test.dart` (macOS
+  and Linux, real processes) starts `sh` around `sh -c 'trap "" TERM; exec
+  sleep 600'` and expects both pids gone and `killSignal` SIGKILL; a tree that
+  honours SIGTERM ends with `killSignal` SIGTERM. The Windows reaper records no
+  descendants: a child that exits during the grace leaves its descendants
+  unreaped there (unverified on Windows).
 
 **Automation Assessment.**
 
 | Test | Coverage |
 |---|---|
 | `process_lifecycle_edge_cases_test.dart` (12 cases + 2 mutations) | `[Coverage: INTEGRATION]` (fake runner) |
+| `reaper_stdin_test.dart` (stdin and stdio encoding of a reaped child) | `[Coverage: UNIT]` (in-memory process, nothing spawned) |
+| `posix_reaper_reparented_child_test.dart` (a SIGTERM-ignoring descendant of an exited parent, 2 cases) | `[Coverage: INTEGRATION]` (real processes, macOS and Linux) |
 | `orchestration_golden_test.dart` (dual-tree corpus) | `[Coverage: INTEGRATION]` |
 | real-simulator `test/integration/**` | `[Coverage: INTEGRATION]` (skips when binary absent) |
 
@@ -2414,7 +2446,7 @@ Three behaviours are worth stating explicitly because they look like bugs if you
 1. Help → **Check for Updates…** (also in the command palette, and as a button in the About box). **Expected:** a "Checking for updates…" snackbar, replaced by the outcome.
 2. With the manifest at the running version: **Expected:** "You're on the latest version (`<version>`)."
 3. With the manifest advertising a newer version: **Expected:** no "up to date" snackbar — the persistent banner is the report.
-4. With `updates.simcrux.app` unreachable: **Expected:** "Couldn't check for updates." — non-fatal, no dialog, nothing else in the app is affected.
+4. With `updates.simcrux.app` unreachable: **Expected:** "Could not check for updates." — non-fatal, no dialog, nothing else in the app is affected.
 
 #### 12.3 The auto-check setting
 
@@ -2451,7 +2483,7 @@ The update mechanism is **open-core, every tier, in every build**. `SimcruxActio
 
 | Scenario | Expected behavior |
 |---|---|
-| Manifest returns HTTP 500 | Status → error; banner renders nothing; manual check says "Couldn't check for updates." |
+| Manifest returns HTTP 500 | Status → error; banner renders nothing; manual check says "Could not check for updates." |
 | Manifest is malformed JSON | Same as above — `UpdateManifest.tryParse` fails soft, never throws |
 | Manifest `latest` lacks `version` | Treated as "no update info"; status → current |
 | A manifest field has the wrong type | That field is dropped; the rest of the release parses |
@@ -2938,7 +2970,7 @@ takes long enough to observe (or simply watch the run state, below).
 5. **Other open paths.** With the toggle off, open a config via File → Open
    and via a blank tab's picker. Expected: both arm, neither runs.
 6. **A config that will not parse.** With the toggle off, open a `simcrux.yaml`
-   with a YAML error. Expected: the tab shows "Couldn't load &lt;path&gt;: &lt;reason&gt;".
+   with a YAML error. Expected: the tab shows "Could not load &lt;path&gt;: &lt;reason&gt;".
    Arming is not an excuse to swallow a broken file.
 7. **Auto-reload is unaffected.** With the toggle off, start a run manually,
    let it finish, then touch a source file. Expected: the "Sources changed —
@@ -4222,7 +4254,7 @@ config (demo mode spawns no simulator) or any project after one run.
    button". Enter on a suite header collapses it and is announced as
    "collapsed"; its tests leave the Tab order. `[Coverage: WIDGET]`
 5. Open a config whose YAML does not parse: the screen reader speaks
-   "Couldn't load this project" and the reason, without moving focus.
+   "Could not load this project" and the reason, without moving focus.
    `[Coverage: WIDGET]` + `[Coverage: MANUAL]`
 6. Tab to a column header: announced as "Status button", "Suite button", and
    so on; Enter sorts. `[Coverage: WIDGET]` + `[Coverage: MANUAL]` for the sort
@@ -4397,7 +4429,8 @@ The native half is `application(_:open:)` in `macos/Runner/AppDelegate.swift`,
 registered in `MainFlutterWindow.swift`; the Dart half is
 `lib/core/platform/incoming_file_service.dart`, and the routing is
 `CliRegressionBootstrapper`. Windows and Linux receive files as command-line
-arguments and are unaffected.
+arguments, in a new process; §22.7 covers how that process hands them to a
+SimCrux already running.
 
 ### 22.2 Setup
 
@@ -4450,6 +4483,70 @@ Open Core — every tier and every build.
 | `.yaml`/`.yml` and `.crux-project` are registered `Alternate` and SimCrux's own extensions are not | `[Coverage: STATIC]` | `test/static/macos_document_open_handler_test.dart` |
 | The Swift half compiles | `[Coverage: BUILD]` | `flutter build macos` |
 | Finder double-click, `open -a`, Dock drop on a real Mac | `[Coverage: MANUAL]` | release build |
+
+### 22.7 Windows and Linux: a second launch hands its files to the running SimCrux
+
+Windows and Linux start a new process for every file a file manager opens
+and for every `simcrux <file>` typed in a terminal. With SimCrux already
+running, a launch whose arguments are all files hands them to the running
+SimCrux and exits with status 0 before it shows a window; the running window
+opens them by the route a Finder open takes (§22.1: a project, manifest or
+session file becomes a tab, a workspace document loads as `--workspace`
+does, with the same tooling gate and the same refusals) and comes forward.
+
+- Only files are handed over: `.yaml`, `.yml`, `.crux-project`,
+  `.simcrux-session` and `.simcrux-workspace`, each an existing regular file.
+  Relative paths are made absolute against the launching terminal's folder.
+- A launch with any option (`--no-restore`, `--reset`, `--workspace`,
+  `--session`, `--allow-project-tooling`, `--ci`, ...), a launch that names a
+  design directory, a missing file or another kind of file, and a plain
+  `simcrux` with nothing to open each run in their own window, as every
+  launch did before.
+- Headless runs never take part: `--ci`, the imports, `flow`,
+  `export-dashboard` and the standalone `simcrux` binary neither hand files
+  over nor become the running instance, so CI jobs run side by side.
+- The open-core and Pro builds keep separate claims, as they keep separate
+  settings, and never hand files to each other.
+- An orderly quit gives the claim up, so the next launch becomes the running
+  SimCrux. After a crash the operating system releases it.
+- macOS delivers files to the running application itself (§22.1) and is
+  unaffected.
+
+The claim is `crux_single_instance` (a Unix domain socket in a folder private
+to the user on Linux, a token-guarded loopback socket on Windows), taken in
+`lib/core/platform/single_instance_handoff.dart` and wired in `bootstrap`
+(`lib/app.dart`).
+
+#### Step-by-step expected behavior (Windows and Linux, release build)
+
+1. Start SimCrux. In a terminal, `cd` to a project folder and run
+   `simcrux simcrux.yaml`: the command returns at once with status 0, no
+   second window appears, the project opens in a new tab of the running
+   window, and that window comes forward.
+2. Double-click a `.simcrux-workspace` in the file manager: the workspace
+   loads in the running window.
+3. Run `simcrux a/simcrux.yaml b/regress.yml`: both open, in that order.
+4. Run `simcrux --no-restore simcrux.yaml`: a second window opens with the
+   project, as before.
+5. Run `simcrux` with nothing to open: a second window opens, as before.
+6. Run `simcrux missing.yaml`: a second window opens and reports the file.
+7. Run `simcrux --ci simcrux.yaml` twice at once in two terminals while the
+   window is open: both runs finish with their own exit codes; the window
+   opens nothing.
+8. Quit SimCrux, then run `simcrux simcrux.yaml`: SimCrux starts with the
+   project open; it is now the running instance for the next launch.
+9. With both the open-core and the Pro build installed and the open-core one
+   running, launch the Pro build with a project file: the Pro build opens its
+   own window.
+
+#### Automation Assessment
+
+| Test | Coverage | File |
+|---|---|---|
+| Which launches hand over; the delivery-to-files mapping; the file policy matches the desktop entry; a delivered launch ends from `bootstrap` with status 0; `--ci` never claims; refused files run on their own and can still become the running instance; the running instance's refusal; release on exit | `[Coverage: UNIT]` (Linux and macOS, a real claim in a private folder) | `test/core/platform/single_instance_handoff_test.dart` |
+| A handed-over project opens in a tab and brings the window forward; a real second launch's project opens; several files open in order after the command line; a manifest opens its config; a malformed manifest gets the existing refusal; a link or an activation opens nothing | `[Coverage: WIDGET]` | `test/features/dashboard/widgets/single_instance_open_test.dart` |
+| The standalone binary's import closure never reaches the claim | `[Coverage: STATIC]` | `test/static/headless_cli_closure_guard_test.dart` |
+| The window coming forward, real file-manager double-clicks, two installed builds | `[Coverage: MANUAL]` | release build on Windows and on Linux |
 
 ---
 
@@ -5097,7 +5194,9 @@ shortcut opens one copy. It reads no tab, so it is window-modal.
 **The probe** (`lib/services/formal/formal_toolchain_probe.dart`). Check
 formal tools in Settings > Engines > Formal tools reports, in words, `sby`,
 `eqy`, `yosys` (with whether it was built with Verific: `verific -cfg`
-succeeds only then), the yosys-slang plugin (whether Yosys loads it),
+succeeds only then), yosys-slang (`read_slang` built into Yosys, asked without `-m`
+first, else the `slang` plugin via `-m slang`; the live tests stage a copy of each
+`plugin -i slang` script without that line when it is built in),
 `yices-smt2`, `boolector`, `bitwuzla`, `z3`, `yosys-abc` and `rIC3`. It
 starts from the `sby` path set above it and looks for every other tool
 beside that `sby` first (an OSS CAD Suite keeps them in one `bin/`), then
@@ -5759,8 +5858,15 @@ and on re-encoded FSM registers) and its clock-gated variant cannot run, so
 the outcome is `fail` and no netlist-equivalence action ships. The EQY
 driver for user-written `.eqy` files (§26.11) is unaffected.
 
+The same cases were measured with kepler-formal 1.6.0 as a second engine
+(`RECIPE-GATE.md`, "Second engine: kepler-formal"): the small design's
+one-gate mutant is reported equivalent on all three PDKs and PicoRV32's RTL
+does not load, so that outcome is `fail` too.
+
 **Setup.** None for the committed files. To re-measure: an OSS CAD Suite,
-the PDKs from ciel and `tool/flow/gate_level/regen_gate_level.py` (§27.12).
+the PDKs from ciel and `tool/flow/gate_level/regen_gate_level.py` (§27.12);
+for the second engine, a Python environment with `pip install kepler-formal`
+and `tool/flow/gate_level/kepler_gate.py`.
 
 **Expected behaviour.**
 
@@ -5924,6 +6030,17 @@ the four Flow telemetry events. Results are findings, not signoff.
   `report.json`, `post.json`, `pnr.log`). Both resolve inside the project
   directory with symlinks resolved; a run root outside it is refused and
   nothing is spawned.
+- **nextpnr synthesis reads `include_dirs` and `defines`.** A nextpnr entry's
+  `include_dirs:` (a list of directories, resolved against the file that
+  declares the entry) and `defines:` (a map of define names to values) reach
+  Yosys as `read_verilog -I <dir>` and `-D NAME=VALUE`, so a core whose
+  sources include headers from another directory synthesizes. Each value
+  goes into the Yosys script, so the loader refuses an include directory
+  with a `;`, a double quote or a line break, a define name that is not an
+  identifier, and a define value with white space, a `;` or a double quote.
+  A directory whose name has a space reaches Yosys through crux_yosys's
+  link. A FuseSoC entry refuses both keys, as it refuses the other build
+  keys.
 - **Project tooling.** `launcher`, `librelane_binary`, `docker_image` and
   `fusesoc.binary` are dropped with an advisory unless project tooling is
   allowed; `fusesoc`, `extra_args` and `handoff` refuse the load. A
@@ -5991,15 +6108,15 @@ Core with the beta period over.
 
 | Test | Coverage | File |
 |---|---|---|
-| The `flow:` block: entries, kinds, strict keys, the `gls:` and `equiv:` sub-blocks, includes, the synthesised suite, a flow-only project, reserved `settings.` options | `[Coverage: UNIT]` | `test/services/config/config_loader_flow_test.dart` |
+| The `flow:` block: entries, kinds, strict keys, the `gls:` and `equiv:` sub-blocks, a nextpnr entry's `include_dirs` and `defines` (read, resolved, validated, refused beside `fusesoc`), includes, the synthesised suite, a flow-only project, reserved `settings.` options | `[Coverage: UNIT]` | `test/services/config/config_loader_flow_test.dart` |
 | One test per project-tooling key: dropped or refused with the gate closed, honoured with it open | `[Coverage: UNIT]` | `test/services/config/config_loader_project_tooling_test.dart` |
 | nextpnr report and log readers on the committed fixtures; the versioned LibreLane readers on hand-built runs (met, each check, a negative slack alone, per corner, a deferred checker, stopped, unrecognised, versions inside and outside the verified range, links refused) | `[Coverage: UNIT]` | `test/services/flow/flow_run_reading_test.dart` |
-| nextpnr driver: verdict from the report not the exit code, command lines per family, fresh run directory inside the project, synthesis and tool failures, cancel, FuseSoC | `[Coverage: UNIT]` | `test/services/flow/nextpnr_flow_driver_test.dart` |
+| nextpnr driver: verdict from the report not the exit code, command lines per family, the synthesis request's include directories and defines, fresh run directory inside the project, synthesis and tool failures, cancel, FuseSoC | `[Coverage: UNIT]` | `test/services/flow/nextpnr_flow_driver_test.dart` |
 | LibreLane driver: verdict from the records, path, Nix and Docker command lines, never `--overwrite` or `--last-run`, fresh tags, containment, `XDG_DATA_HOME`, progress, cancel of the tree and of the container | `[Coverage: UNIT]` | `test/services/flow/librelane_flow_driver_test.dart` |
 | Ingest: report, run directory, directory of runs, read-only, containment, zipped artifacts extracted or refused; persistence with the `ingest` trigger and retention | `[Coverage: UNIT]` | `test/services/flow/flow_run_ingestor_test.dart` |
 | The scheduler's status follows the flow verdict; a flow run is never retried | `[Coverage: UNIT]` | `test/services/job_scheduler/flow_verdict_status_test.dart` |
 | `simcrux flow`: one test per exit code (0, 1, 2, 3, 64, 65, 130, 143), help first, version from the pubspec, JSON, SARIF, JUnit and the export formats | `[Coverage: UNIT]` | `test/core/cli/flow_cli_test.dart` |
-| `simcrux flow run`, `gate` and `ingest` against the real Yosys and nextpnr | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/flow_driver_live_test.dart`, `.github/workflows/flow-live.yml` |
+| `simcrux flow run`, `gate` and `ingest` against the real Yosys and nextpnr, including an entry whose header sits in another directory (with a space in its name) and needs a define | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/flow_driver_live_test.dart`, `.github/workflows/flow-live.yml` |
 | No Flow code deletes anything or passes `--overwrite` or `--last-run`; no raw spawn under `lib/services/flow/` except the detached hand-off | `[Coverage: UNIT]` | `test/static/flow_no_delete_test.dart`, `test/static/no_unbounded_subprocess_test.dart` |
 | Drivers, importer, ingestor, probe, hand-off and CLI are reached from the app and the binary | `[Coverage: UNIT]` | `test/static/flow_reachability_test.dart` |
 | Verdict, metrics and run directory at Open Core with the beta period over | `[Coverage: UNIT]` | `test/flow/ungated_flow_test.dart` |
@@ -6447,6 +6564,69 @@ the plain `final/nl` needs neither.
 | Test | Coverage | File |
 |---|---|---|
 | Resolution from the record, rebasing, version warning, missing, outside, table, defines | `[Coverage: UNIT]` | `test/services/flow/gate_level/pdk_cell_models_test.dart` |
+
+**Models generated from the Liberty.** With `models: liberty` on the entry's
+`gls:` block (or `--models liberty`), the planner generates functional models
+from the run's Liberty for its default corner (the first file of the `LIB`
+entry whose pattern matches `DEFAULT_CORNER`, resolved and contained as the
+models are) with `LibertyCellModels`
+(`lib/services/flow/gate_level/liberty_cell_models.dart`), once per run into
+the gate-level scratch, and compiles that file in place of
+`CELL_VERILOG_MODELS`. One module per cell from its `function`,
+`three_state`, `ff`, `latch` and level-sensitive `statetable`, zero delay;
+`pg_pin`s are `inout` ports under the run's power define, and
+`power_down_function` drives the output to x there; a clock gate's table is
+checked against its `clock_gating_integrated_cell` type first. The run's
+`FILL_CELLS`, `DECAP_CELLS`, `WELLTAP_CELL` and `ENDCAP_CELL` that the
+Liberty lacks become modules with the library's common supply ports. A cell
+that cannot be modelled (`no_function`, `statetable_edge`,
+`statetable_disagrees`, `bank`, `function_unparseable`, `x_function`,
+`bus_pin`, `master_slave` for an `ff` or `latch` with `clocked_on_also`,
+`enable_also` or `data_in_also`), a written cell of more than one port the
+netlist connects by position (`positional`), or a cell neither the Liberty nor
+those lists name (`cell_not_in_liberty`) makes every test `not_run` with
+`cells_unmodelled`, naming the first ten cells in `unmodelled_cells` (cell
+names and tokens only) and counting the rest in `unmodelled_more`, which the
+inspector says in the reader's language; a delay file with generated models is `models_missing`
+(`sdf_needs_pdk_models`); a run with no Liberty for its corner is
+`models_missing` (`liberty_not_recorded`), and one whose Liberty does not
+parse `models_missing` (`liberty_unreadable`). Those three closed details are
+the result's `reason_detail` (metrics, `--json`, the CLI text line after the
+reason), and the inspector and the spoken row say each one's own remedy in
+place of the PDK-root sentence. A clock gate whose flagged clock, enable or
+test pin neither its table nor its output reads is `statetable_disagrees`
+with the pin named. The result records `models` and `models_liberty` (a base
+name), and `version_differs` from the Liberty's lookup for generated models
+(from the model files' for the PDK's). `PdkGlsTable` keeps a second status per family
+for generated models: sky130 measured (GLS-GATE.md, "Models generated from the
+Liberty"), every other family bannered. `simcrux flow models <liberty> --out
+<file>` runs the generator alone.
+
+1. `flutter test test/services/flow/gate_level/liberty_cell_models_test.dart`
+   passes on the hand-written fixture library
+   (`test/fixtures/liberty_models/`): the unmodellable list and ports its
+   README derives, supply ports only under the define, physical stubs and the
+   netlist check, determinism.
+2. With an OSS CAD Suite (`OSS_CAD_SUITE`) and the three PDKs under ciel,
+   `flutter test test/static/liberty_cell_models_live_test.dart` passes: the
+   README's truth tables, sequences and x and z steps under Icarus with and
+   without the power define; no cell of sky130_fd_sc_hd,
+   gf180mcu_fd_sc_mcu7t5v0 or sg13g2_stdcell unmodellable; every
+   combinational cell proved equal to Yosys `read_liberty`; every cell equal to
+   the PDK model after every input change, each sequential cell through the
+   README's fixed sequences by pin role (no `NOROLE` line, a `SEQ` line for
+   every one), every single-pin flip from every input combination, and a
+   seeded random walk. With `FLOW_LIVE_REQUIRED=1` (the weekly job), a PDK
+   that is not found fails its test rather than skipping the oracles.
+
+| Test | Coverage | File |
+|---|---|---|
+| Generator on the fixture library; physical stubs; netlist check | `[Coverage: UNIT]` | `test/services/flow/gate_level/liberty_cell_models_test.dart` |
+| Planner with generated models: file in place of the models, `cells_unmodelled`, refusals, `reason_detail`, the Liberty's version warning, metrics, banner | `[Coverage: UNIT]` | `test/services/flow/gate_level/gls_runner_test.dart`, `test/services/flow/gate_level/pdk_cell_models_test.dart` |
+| Each `reason_detail`'s own sentence in the inspector and the spoken row, every locale; the unmodelled-cell remainder counted in every locale; no Liberty line without a recorded Liberty | `[Coverage: UNIT]` | `test/features/flow/gls_results_table_test.dart` |
+| `--models` flag, the delay-file refusal, `flow models` | `[Coverage: UNIT]` | `test/core/cli/flow_cli_gls_extension_test.dart`, `test/core/cli/flow_cli_models_test.dart` |
+| Fixture sequences, coverage, Yosys and PDK-model oracles on the real tools | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/liberty_cell_models_live_test.dart`, `.github/workflows/flow-live.yml` |
+| `flow gls --models liberty` on the MAC and the adder, real Icarus | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/flow_gls_live_test.dart` |
 
 ### 27.14 Functional gate-level simulation: the runner, the comparison, the CLI and the app
 

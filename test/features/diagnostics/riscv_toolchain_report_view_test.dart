@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/domain/enums/riscv_host_platform.dart';
 import 'package:simcrux/domain/enums/riscv_toolchain_component.dart';
@@ -51,9 +51,9 @@ Widget _host(
   locale: locale,
   localizationsDelegates: const [
     L10N.delegate,
-    GlobalMaterialLocalizations.delegate,
+    cruxMaterialLocalizationsDelegate,
     GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
+    cruxCupertinoLocalizationsDelegate,
   ],
   supportedLocales: L10N.supportedLocales,
   home: Scaffold(

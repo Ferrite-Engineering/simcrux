@@ -29,6 +29,8 @@ class PdkGlsRow {
     required this.prefixes,
     required this.status,
     required this.provenance,
+    this.generated = PdkGlsStatus.bannered,
+    this.generatedProvenance = 'generated models not measured on this PDK',
   });
 
   /// The telemetry-style family name (`sky130`, `gf180mcu`, `ihp_sg13g2`).
@@ -44,8 +46,35 @@ class PdkGlsRow {
   /// Where the status comes from: the gate document and what it measured.
   final String provenance;
 
+  /// How far gate-level simulation with models generated from this PDK's
+  /// Liberty (`models: liberty`) has been measured: by its own acceptance
+  /// rule, separate from [status], which is about the PDK's own models.
+  final PdkGlsStatus generated;
+
+  /// Where [generated] comes from.
+  final String generatedProvenance;
+
   /// Whether a result on this PDK carries the "not measured" banner.
   bool get bannered => status == PdkGlsStatus.bannered;
+
+  /// Whether a result simulated with [models] (`pdk` or `liberty`) carries
+  /// the "not measured" banner.
+  bool banneredFor(String models) => models == GlsModelSource.liberty
+      ? generated == PdkGlsStatus.bannered
+      : bannered;
+}
+
+/// Where a gate-level simulation's cell models come from.
+abstract final class GlsModelSource {
+  /// The PDK's own Verilog models, the run's `CELL_VERILOG_MODELS`: the
+  /// default.
+  static const String pdk = 'pdk';
+
+  /// Functional models generated from the run's Liberty.
+  static const String liberty = 'liberty';
+
+  /// Both values, in the order help text lists them.
+  static const List<String> values = <String>[pdk, liberty];
 }
 
 /// The versioned per-PDK table behind [PdkCellModels]: one row per PDK
@@ -66,6 +95,15 @@ abstract final class PdkGlsTable {
         'LibreLane 3.0.16, sky130A, sky130_fd_sc_hd: Icarus reports 0 real '
         'differences on the adder and on PicoRV32 '
         '(verification/fixtures/flow/gate_level/GLS-GATE.md)',
+    generated: PdkGlsStatus.measured,
+    generatedProvenance:
+        'models generated from sky130_fd_sc_hd__tt_025C_1v80.lib: no cell '
+        'unmodellable; every combinational cell proved equal to Yosys '
+        'read_liberty; every cell equal to the PDK model under Icarus, the '
+        'sequential ones through the fixed sequences the fixture README '
+        'writes by pin role; the adder, PicoRV32 and clock-gated PicoRV32 '
+        'classify as with the PDK models (GLS-GATE.md, "Models generated '
+        'from the Liberty")',
   );
 
   /// The gf180mcuD row. Bannered: the models resolve and the netlist binds,
@@ -148,7 +186,27 @@ class PdkCellModelResolution {
     this.problem,
     this.problemDetail,
     this.powerDefine = 'USE_POWER_PINS',
+    this.liberty,
+    this.libertyProblem = PdkModelsProblem.notRecorded,
+    this.libertyProblemDetail,
+    this.libertyVersionDiffers = false,
   });
+
+  /// Whether [liberty] was found only under a PDK version other than the
+  /// run's (the enabled PDK of a manager root): the generated models' own
+  /// [PdkModelsWarning.versionDiffers], apart from the PDK models'.
+  final bool libertyVersionDiffers;
+
+  /// The run's Liberty file for its default corner (the `LIB` entry whose
+  /// pattern matches `DEFAULT_CORNER`, first file), resolved and contained
+  /// as [models] are, or null with [libertyProblem] saying why.
+  final String? liberty;
+
+  /// Why [liberty] is null, when it is.
+  final PdkModelsProblem? libertyProblem;
+
+  /// The Liberty file [libertyProblem] is about, as a base name.
+  final String? libertyProblemDetail;
 
   /// The table row for the run's PDK.
   final PdkGlsRow row;
@@ -260,19 +318,6 @@ abstract final class PdkCellModels {
     final recordedRoot = _string(resolved['PDK_ROOT']);
     final recorded = _versioned(recordedRoot);
 
-    PdkCellModelResolution failed(
-      PdkModelsProblem problem, [
-      String? detail,
-    ]) => PdkCellModelResolution(
-      row: row,
-      pdk: pdk,
-      stdCellLibrary: library,
-      recordedVersion: recorded?.version,
-      problem: problem,
-      problemDetail: detail,
-      powerDefine: powerDefine,
-    );
-
     final recordedModels = <String>[];
     final raw = resolved['CELL_VERILOG_MODELS'];
     if (raw is List<Object?>) {
@@ -281,7 +326,7 @@ abstract final class PdkCellModels {
         if (s != null) recordedModels.add(s);
       }
     }
-    if (recordedModels.isEmpty) return failed(PdkModelsProblem.notRecorded);
+    final recordedLiberty = libertyFor(resolved);
 
     // Candidate roots, best first: the recorded one, the same versioned
     // directory under each manager root, then the enabled PDK of each.
@@ -334,37 +379,129 @@ abstract final class PdkCellModels {
           (root: base, contain: p.join(base, pdk), sameVersion: false),
     ];
 
-    for (final candidate in candidates) {
-      final models = <String>[];
-      for (final model in recordedModels) {
-        final found = _locate(model, recordedRoot, candidate.root);
-        if (found == null) break;
-        models.add(found);
-      }
-      if (models.length != recordedModels.length) continue;
-      final containment = FlowContainment(<String>[candidate.contain, runRoot]);
-      final inside = <String>[];
-      for (final model in models) {
-        final refusal = containment.refuse(model);
-        if (refusal != null) {
-          return failed(PdkModelsProblem.outside, p.basename(model));
+    // The recorded files, found under the first candidate that holds every
+    // one of them, each contained in that candidate's root or the run root.
+    ({
+      List<String> files,
+      String? contain,
+      bool sameVersion,
+      PdkModelsProblem? problem,
+      String? detail,
+    })
+    locate(List<String> recordedFiles) {
+      for (final candidate in candidates) {
+        final found = <String>[];
+        for (final file in recordedFiles) {
+          final at = _locate(file, recordedRoot, candidate.root);
+          if (at == null) break;
+          found.add(at);
         }
-        inside.add(containment.require(model));
+        if (found.length != recordedFiles.length) continue;
+        final containment = FlowContainment(<String>[
+          candidate.contain,
+          runRoot,
+        ]);
+        final inside = <String>[];
+        for (final file in found) {
+          final refusal = containment.refuse(file);
+          if (refusal != null) {
+            return (
+              files: const <String>[],
+              contain: null,
+              sameVersion: false,
+              problem: PdkModelsProblem.outside,
+              detail: p.basename(file),
+            );
+          }
+          inside.add(containment.require(file));
+        }
+        return (
+          files: inside,
+          contain: candidate.contain,
+          sameVersion: candidate.sameVersion,
+          problem: null,
+          detail: null,
+        );
       }
-      return PdkCellModelResolution(
-        row: row,
-        pdk: pdk,
-        stdCellLibrary: library,
-        models: inside,
-        pdkRoot: candidate.contain,
-        recordedVersion: recorded?.version,
-        warnings: candidate.sameVersion
-            ? const <PdkModelsWarning>[]
-            : const <PdkModelsWarning>[PdkModelsWarning.versionDiffers],
-        powerDefine: powerDefine,
+      return (
+        files: const <String>[],
+        contain: null,
+        sameVersion: false,
+        problem: PdkModelsProblem.notFound,
+        detail: p.basename(recordedFiles.first),
       );
     }
-    return failed(PdkModelsProblem.notFound, p.basename(recordedModels.first));
+
+    final lib = recordedLiberty == null
+        ? null
+        : locate(<String>[recordedLiberty]);
+    final libertyFields = (
+      liberty: lib?.files.isEmpty ?? true ? null : lib!.files.single,
+      problem: lib == null ? PdkModelsProblem.notRecorded : lib.problem,
+      detail: lib?.detail,
+      versionDiffers: lib != null && lib.files.isNotEmpty && !lib.sameVersion,
+    );
+
+    PdkCellModelResolution failed(
+      PdkModelsProblem problem, [
+      String? detail,
+    ]) => PdkCellModelResolution(
+      row: row,
+      pdk: pdk,
+      stdCellLibrary: library,
+      recordedVersion: recorded?.version,
+      problem: problem,
+      problemDetail: detail,
+      powerDefine: powerDefine,
+      liberty: libertyFields.liberty,
+      libertyProblem: libertyFields.problem,
+      libertyProblemDetail: libertyFields.detail,
+      libertyVersionDiffers: libertyFields.versionDiffers,
+    );
+
+    if (recordedModels.isEmpty) return failed(PdkModelsProblem.notRecorded);
+    final models = locate(recordedModels);
+    if (models.problem != null) return failed(models.problem!, models.detail);
+    return PdkCellModelResolution(
+      row: row,
+      pdk: pdk,
+      stdCellLibrary: library,
+      models: models.files,
+      pdkRoot: models.contain,
+      recordedVersion: recorded?.version,
+      warnings: models.sameVersion
+          ? const <PdkModelsWarning>[]
+          : const <PdkModelsWarning>[PdkModelsWarning.versionDiffers],
+      powerDefine: powerDefine,
+      liberty: libertyFields.liberty,
+      libertyProblem: libertyFields.problem,
+      libertyProblemDetail: libertyFields.detail,
+      libertyVersionDiffers: libertyFields.versionDiffers,
+    );
+  }
+
+  /// The run's Liberty file for its default corner, as the run records it:
+  /// the first file of the first `LIB` entry whose pattern (`*` matches any
+  /// run of characters) matches `DEFAULT_CORNER`; null when either is
+  /// missing or nothing matches. The corner choice the regenerator and the
+  /// equivalence recipe make.
+  static String? libertyFor(Map<String, Object?> resolved) {
+    final corner = _string(resolved['DEFAULT_CORNER']);
+    final libs = resolved['LIB'];
+    if (corner == null || libs is! Map) return null;
+    for (final entry in libs.entries) {
+      final pattern = entry.key;
+      if (pattern is! String) continue;
+      final rx = RegExp(
+        '^${pattern.split('*').map(RegExp.escape).join('.*')}\$',
+      );
+      if (!rx.hasMatch(corner)) continue;
+      final files = entry.value;
+      if (files is List && files.isNotEmpty) return _string(files.first);
+      if (files is String) return _string(files);
+      return null;
+    }
+    return null;
   }
 
   /// [model] as the file under [candidateRoot] that exists, or null. A model

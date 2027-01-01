@@ -37,8 +37,8 @@ fi
 # About-dialog build facts (commit, Flutter version, year). The architecture is
 # meaningless in a browser, so it is fixed to "web".
 export BUILD_ARCHITECTURE=web
-# shellcheck source=_build_info.sh
-source "$REPO_ROOT/scripts/_build_info.sh"
+# shellcheck source=../crux-shared/tool/build-info.sh
+source "$REPO_ROOT/crux-shared/tool/build-info.sh"
 
 if [[ "$DRY_RUN" == 1 ]]; then
   echo "=== dry run: would run ==="

@@ -44,6 +44,8 @@ void main() {
     double? freq = 12,
     bool detailed = false,
     FlowFusesocConfig? fusesoc,
+    List<String> includeDirs = const <String>[],
+    Map<String, String> defines = const <String, String>{},
   }) => FlowEntry(
     name: 'adder',
     kind: FlowKind.nextpnr,
@@ -58,6 +60,8 @@ void main() {
     freqMhz: fusesoc == null ? freq : null,
     detailedTiming: detailed,
     fusesoc: fusesoc,
+    includeDirs: includeDirs,
+    defines: defines,
     projectRoot: project.resolveSymbolicLinksSync(),
   );
 
@@ -240,7 +244,59 @@ void main() {
       final request = yosys.requests.single;
       expect(request.extraCommands, ['synth_ice40 -top path_adder']);
       expect(request.topModule, 'path_adder');
+      expect(request.includePaths, isEmpty);
+      expect(request.defines, isEmpty);
       expect(recorder.spawns.single.executable, 'nextpnr-ice40');
+    });
+
+    test(
+      "synthesis reads the entry's include directories and defines",
+      () async {
+        final yosys = FakeYosysRunner(
+          const YosysRunSuccess(rawJson: '{}', stdout: '', stderr: ''),
+        );
+        final recorder = FlowSpawnRecorder(
+          onSpawn: nextpnrLeaving('path_ice40_met'),
+        );
+        final hdl = p.join(project.path, 'hdl');
+        final spaced = p.join(project.path, 'hdl', 'arith dir');
+        await runOnce(
+          driver(recorder, yosys: yosys),
+          specFor(
+            entry(
+              includeDirs: [hdl, spaced],
+              defines: const {'WIDTH': '24', 'CORE': 'hazard3', 'EMPTY': ''},
+            ),
+          ),
+        );
+        final request = yosys.requests.single;
+        // In declaration order; a directory with a space is passed as it is
+        // and crux_yosys reaches it through a link.
+        expect(request.includePaths, [hdl, spaced]);
+        // `NAME=VALUE`, as the simulators get them; an empty value defines the
+        // name with an empty body (`-D EMPTY=`), which Yosys reads as it reads
+        // `-D EMPTY` (measured, Yosys 0.70).
+        expect(request.defines, ['WIDTH=24', 'CORE=hazard3', 'EMPTY=']);
+      },
+    );
+
+    test('the Yosys script carries -I and -D for them on every read', () {
+      // The script crux_yosys builds from the request the driver makes:
+      // `-I` and `-D` belong on each read_verilog, Verilog and SystemVerilog.
+      final script = YosysRunner.buildScript(
+        NextpnrFlowDriver.synthesisRequest(
+          entry(
+            includeDirs: const ['/p/hdl'],
+            defines: const {'WIDTH': '24'},
+          ).copyWith(sources: const ['/p/a.v', '/p/b.sv']),
+        ),
+        jsonOutputPath: '/r/synth.json',
+      );
+      expect(script, contains('read_verilog -I /p/hdl -D WIDTH=24 "/p/a.v"'));
+      expect(
+        script,
+        contains('read_verilog -sv -I /p/hdl -D WIDTH=24 "/p/b.sv"'),
+      );
     });
 
     test('synthesis runs Yosys under the environment nextpnr gets: the '
@@ -373,6 +429,100 @@ void main() {
         expect(recorder.spawns, isEmpty);
       },
     );
+
+    group('the reason a failed synthesis quotes', () {
+      Future<String> reasonFor({String stderr = '', String stdout = ''}) async {
+        final finished = await runOnce(
+          driver(
+            FlowSpawnRecorder(),
+            synth: YosysRunFailure(
+              kind: YosysFailureKind.nonZeroExit,
+              exitCode: 1,
+              stdout: stdout,
+              stderr: stderr,
+            ),
+          ),
+          specFor(entry()),
+        );
+        return finished.failureMessage ?? '';
+      }
+
+      test('is the ERROR line, not the warning before it', () async {
+        final reason = await reasonFor(
+          stderr:
+              'Warning: Replacing memory \\mem with list of registers.\n'
+              'Warning: wire \\x is used but has no driver.\n'
+              'ERROR: Module `missing` referenced in module `top` not defined.\n'
+              'tail line\n',
+        );
+        expect(
+          reason,
+          contains(
+            'synthesis failed: ERROR: Module `missing` referenced in module '
+            '`top` not defined.',
+          ),
+        );
+        expect(reason, isNot(contains('Replacing memory')));
+      });
+
+      test('keeps the location prefix of an ERROR line', () async {
+        final reason = await reasonFor(
+          stderr:
+              'Warning: something odd\n'
+              'rtl/core.sv:12: ERROR: syntax error, unexpected }\n',
+        );
+        expect(
+          reason,
+          contains('synthesis failed: rtl/core.sv:12: ERROR: syntax error'),
+        );
+      });
+
+      test('looks in stdout when stderr has no ERROR', () async {
+        final reason = await reasonFor(
+          stderr: 'Warning: noisy\n',
+          stdout: 'ERROR: Cannot open include file "x.vh".\n',
+        );
+        expect(reason, contains('synthesis failed: ERROR: Cannot open'));
+      });
+
+      test('prefers stderr over stdout when both carry an ERROR', () async {
+        final reason = await reasonFor(
+          stderr: 'ERROR: from stderr\n',
+          stdout: 'ERROR: from stdout\n',
+        );
+        expect(reason, contains('synthesis failed: ERROR: from stderr'));
+      });
+
+      test('skips a lowercase GHDL warning before the error', () async {
+        final reason = await reasonFor(
+          stderr:
+              'top.vhd:3:1:warning: x hides y\n'
+              'top.vhd:9:5: no declaration for "z"\n',
+        );
+        expect(
+          reason,
+          contains('synthesis failed: top.vhd:9:5: no declaration for "z"'),
+        );
+      });
+
+      test('is the last non-empty line when there is no ERROR', () async {
+        final reason = await reasonFor(
+          stderr: 'Warning: first\nWarning: second\nkilled by signal\n\n',
+        );
+        expect(reason, contains('synthesis failed: killed by signal'));
+      });
+
+      test('is bounded in length', () async {
+        final reason = await reasonFor(stderr: 'ERROR: ${'x' * 500}\n');
+        expect(reason, contains('...'));
+        expect(reason.length, lessThan(450));
+      });
+
+      test('says Yosys printed nothing when both streams are empty', () async {
+        final reason = await reasonFor();
+        expect(reason, contains('synthesis failed: Yosys printed nothing'));
+      });
+    });
 
     test('a missing Yosys is notRun and names yosys', () async {
       final finished = await runOnce(

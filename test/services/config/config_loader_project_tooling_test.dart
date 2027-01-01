@@ -314,7 +314,6 @@ version: "1"
 defaults:
   simulator: icarus
   riscv:
-    xlen: 32
     isa: rv32i
 suites:
   s:

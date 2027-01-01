@@ -1,0 +1,72 @@
+# Tab walk: 71 stops, cycles
+1. Filter by test name… edit
+2. Pass button
+3. Fail button
+4. Vacuous button
+5. Cover hit button
+6. Running button
+7. Skipped button
+8. Timeout button
+9. Canceled button
+10. Unknown button
+11. uart button
+12. spi button
+13. icarus button
+14. verilator button
+15. [View grouping] Table button selected
+16. Status button
+17. Verdict button
+18. Suite button
+19. Test button
+20. Simulator button
+21. Duration button
+22. Started button
+23. [Details dock Details grouping — Select a test to inspect.] Hide Panel button
+24. [Panel dock grouping] Log button
+25. Statistics button collapsed
+26. [Toolbar grouping] Open Config… (Ctrl+O) button
+27. Close Project (Ctrl+Shift+W) button
+28. Search… (Ctrl+F) button
+29. Cross-Probe Panel (Ctrl+Shift+X) button
+30. Settings… (Ctrl+,) button
+31. Import FuseSoC .core File… (Ctrl+I) button
+32. Run Regression button
+33. simcrux.yaml button selected — /kit/simcrux.yaml
+34. [simcrux.yaml button — /kit/simcrux.yaml] Close simcrux.yaml button
+35. [Active pane grouping] other.yaml button selected — /kit/other.yaml
+36. [other.yaml button — /kit/other.yaml] Close other.yaml button
+37. Failures button
+38. Passing button
+39. Filter by test name… edit
+40. Pass button
+41. Fail button
+42. Vacuous button
+43. Cover hit button
+44. Running button
+45. Skipped button
+46. Timeout button
+47. Canceled button
+48. Unknown button
+49. uart button
+50. spi button
+51. icarus button
+52. verilator button
+53. [View grouping] Table button selected
+54. Status button
+55. Verdict button
+56. Suite button
+57. Test button
+58. Simulator button
+59. Duration button
+60. Started button
+61. [Details dock Details grouping — Select a test to inspect.] Hide Panel button
+62. [Panel dock grouping] Log button
+63. Statistics button collapsed
+64. [Browser dock Tests grouping] Hide Panel button
+65. uart button expanded
+66. tx_basic, not run button
+67. rx_parity, not run button
+68. spi button expanded
+69. loopback, not run button
+70. Failures button
+71. Passing button

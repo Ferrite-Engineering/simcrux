@@ -947,6 +947,122 @@ void main() {
       expect(done.metrics['formal.verdict_disagreement'], '0');
     });
 
+    group('property locations match a real run (project-relative)', () {
+      // The project keeps its source in `formal/` and the job file in `ci/`;
+      // the job's [files] line `../formal/handshake_imm.sv` is what maps the
+      // task-local copy name back to the project path, so the expected
+      // location is derived from that line and the captured log's spelling
+      // (`handshake_imm.sv:45.15-45.38`), not from the driver.
+      late String ciSby;
+      late String projectRoot;
+
+      setUp(() {
+        projectRoot = p.join(root.path, 'project');
+        Directory(p.join(projectRoot, 'formal')).createSync();
+        Directory(p.join(projectRoot, 'ci')).createSync();
+        File(
+          p.join(projectRoot, 'handshake_imm.sv'),
+        ).renameSync(p.join(projectRoot, 'formal', 'handshake_imm.sv'));
+        final text = File(sbyFile).readAsStringSync().replaceFirst(
+          RegExp(r'\[files\]\s*handshake_imm\.sv\s*$'),
+          '[files]\n../formal/handshake_imm.sv\n',
+        );
+        ciSby = p.join(projectRoot, 'ci', 'handshake_imm.sby');
+        File(ciSby).writeAsStringSync(text);
+        expect(text, contains('../formal/handshake_imm.sv'));
+      });
+
+      Future<TestExecutionFinished> replay({String? sby}) async {
+        final recorder = _Recorder();
+        final done = await finished(
+          SbyDriver(launcher: recorder.launch),
+          request(
+            FormalConfig(
+              sbyFile: sby,
+              task: 'prove_bug',
+              projectRoot: projectRoot,
+              mode: FormalRunMode.demo,
+              demoOutputs: demoCase(task: 'prove_bug', exit: 2),
+            ),
+          ),
+        );
+        expect(recorder.spawns, isEmpty);
+        return done;
+      }
+
+      String failingLocation(TestExecutionFinished done) {
+        final n = [
+          for (var i = 0; i < 3; i++)
+            if (done.metrics['formal.property.$i.status'] == 'counterexample')
+              i,
+        ].single;
+        return done.metrics['formal.property.$n.location']!;
+      }
+
+      test('with the .sby present, the location is the project path', () async {
+        final done = await replay(sby: ciSby);
+        expect(failingLocation(done), 'formal/handshake_imm.sv:45.15-45.38');
+      });
+
+      test('demo and a real run record the same location', () async {
+        final real = await finished(
+          SbyDriver(
+            launcher: _Recorder(
+              process: _FakeProcess(
+                stdoutLines: _capturedLog('prove_bug'),
+                exit: 2,
+              ),
+              onSpawn: writeTrace,
+            ).launch,
+          ),
+          request(
+            FormalConfig(
+              sbyFile: ciSby,
+              task: 'prove_bug',
+              projectRoot: projectRoot,
+            ),
+          ),
+        );
+        final demo = await replay(sby: ciSby);
+        expect(failingLocation(demo), failingLocation(real));
+      });
+
+      test('with no .sby file, the task-local location is kept and '
+          'the replay says so', () async {
+        final lines = <String>[];
+        final recorder = _Recorder();
+        final events = await SbyDriver(launcher: recorder.launch)
+            .execute(
+              request(
+                FormalConfig(
+                  sbyFile: p.join(projectRoot, 'ci', 'missing.sby'),
+                  task: 'prove_bug',
+                  projectRoot: projectRoot,
+                  mode: FormalRunMode.demo,
+                  demoOutputs: demoCase(task: 'prove_bug', exit: 2),
+                ),
+              ),
+            )
+            .toList();
+        for (final e in events.whereType<TestLogLine>()) {
+          lines.add(e.line);
+        }
+        final done = events.whereType<TestExecutionFinished>().single;
+        expect(failingLocation(done), 'handshake_imm.sv:45.15-45.38');
+        expect(lines.any((l) => l.contains('[files]')), isTrue);
+      });
+
+      test('an unreadable .sby keeps the task-local location, never a path '
+          'beside the .sby', () async {
+        File(ciSby).setLastModifiedSync(DateTime.now());
+        final chmod = Process.runSync('chmod', ['000', ciSby]);
+        expect(chmod.exitCode, 0);
+        addTearDown(() => Process.runSync('chmod', ['644', ciSby]));
+        final done = await replay(sby: ciSby);
+        expect(failingLocation(done), 'handshake_imm.sv:45.15-45.38');
+      });
+    });
+
     test('a demo case name that is a path is refused', () async {
       final done = await finished(
         SbyDriver(),

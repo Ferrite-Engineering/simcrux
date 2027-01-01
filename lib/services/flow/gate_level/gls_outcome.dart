@@ -72,6 +72,11 @@ enum GlsNotRunReason {
   /// The cell models could not be found.
   modelsMissing('models_missing'),
 
+  /// Models generated from the Liberty: the netlist instantiates a cell that
+  /// could not be modelled, or one the Liberty does not declare. Nothing is
+  /// simulated with a black box in its place.
+  cellsUnmodelled('cells_unmodelled'),
+
   /// The run holds no netlist of the kind asked for.
   netlistMissing('netlist_missing'),
 
@@ -112,6 +117,34 @@ enum GlsNotRunReason {
 
   /// The reason [wireName] names, or null.
   static GlsNotRunReason? fromWireName(String? wireName) {
+    for (final value in values) {
+      if (value.wireName == wireName) return value;
+    }
+    return null;
+  }
+}
+
+/// The closed detail of a [GlsNotRunReason.modelsMissing] result whose cause
+/// is not a missing PDK file, so the remedy said is the right one. Wire names
+/// are tokens: never translated.
+enum GlsReasonDetail {
+  /// Models generated from the Liberty met a delay file: they have no timing
+  /// arcs to annotate.
+  sdfNeedsPdkModels('sdf_needs_pdk_models'),
+
+  /// The run records no Liberty file for its default corner.
+  libertyNotRecorded('liberty_not_recorded'),
+
+  /// The run's Liberty file does not parse.
+  libertyUnreadable('liberty_unreadable');
+
+  const GlsReasonDetail(this.wireName);
+
+  /// The token in metrics, JSON and the CLI text.
+  final String wireName;
+
+  /// The detail [wireName] names, or null (a file name, or nothing).
+  static GlsReasonDetail? fromWireName(String? wireName) {
     for (final value in values) {
       if (value.wireName == wireName) return value;
     }

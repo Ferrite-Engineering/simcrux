@@ -43,7 +43,8 @@ typedef FormalProbeRunner =
 /// - `sby`, `eqy`: `--version`.
 /// - `yosys`: `-V`, then whether it was built with Verific
 ///   (`verific -cfg` succeeds only then).
-/// - yosys-slang: whether Yosys can load the `slang` plugin.
+/// - yosys-slang: whether `read_slang` is built into Yosys, else whether
+///   Yosys can load the `slang` plugin.
 /// - The solvers and ABC: their version banner.
 ///
 /// Non-throwing end to end. A tool that cannot be started, exits non-zero
@@ -120,18 +121,13 @@ class FormalToolchainProbe {
           );
         case FormalTool.yosysSlang:
           final yosys = locate(FormalTool.yosys);
-          final slang = await _run(yosys, const <String>[
-            '-q',
-            '-m',
-            'slang',
-            '-p',
-            'help read_slang',
-          ]);
+          final source = await probeSlang(yosys);
           rows.add(
             FormalToolReport(
               tool: tool,
               binary: yosys,
-              found: slang != null && slang.exitCode == 0,
+              found: source != null,
+              slangSource: source,
             ),
           );
         case FormalTool.yosysAbc:
@@ -151,6 +147,36 @@ class FormalToolchainProbe {
     return FormalToolchainReport(
       tools: List<FormalToolReport>.unmodifiable(rows),
     );
+  }
+
+  /// How [yosys] provides `read_slang`, or null when it does not.
+  ///
+  /// Asked without `-m` first, with the acceptance `crux_yosys` uses: exit 0,
+  /// the command's own usage line (`read_slang [`) in the output and no
+  /// "No such command" (a Yosys without the command exits 0 there). Only then
+  /// is the `slang` plugin tried with `-m slang`, so a Yosys with the
+  /// frontend built in is never asked to load a plugin it cannot find.
+  Future<SlangSource?> probeSlang(String yosys) async {
+    final builtIn = await _run(yosys, const <String>[
+      '-Q',
+      '-T',
+      '-p',
+      'help read_slang',
+    ]);
+    if (builtIn != null &&
+        builtIn.exitCode == 0 &&
+        builtIn.lines.any((l) => l.contains('read_slang [')) &&
+        !builtIn.lines.any((l) => l.contains('No such command'))) {
+      return SlangSource.builtIn;
+    }
+    final plugin = await _run(yosys, const <String>[
+      '-q',
+      '-m',
+      'slang',
+      '-p',
+      'help read_slang',
+    ]);
+    return plugin != null && plugin.exitCode == 0 ? SlangSource.plugin : null;
   }
 
   /// The license error in a failed `verific -cfg` run's [lines], without

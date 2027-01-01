@@ -82,7 +82,7 @@ jobs:
           # once, including repos with no commits that day. Bumping this is a
           # deliberate, reviewable commit; keep every workflow in the suite on the
           # same version, and bump the dev machines to match.
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Cache pub dependencies
@@ -150,7 +150,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Cache pub dependencies
@@ -201,6 +201,13 @@ jobs:
           iverilog -V 2>&1 | sed -n 1p
           verilator --version
           "$g/bin/ghdl" --version
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       # `oss-cad-live` is excluded: those tests drive yosys, nextpnr, sby and
       # eqy, which this job does not install (an OSS CAD Suite is a ~1 GB
@@ -321,7 +328,7 @@ jobs:
         with:
           channel: stable
           # Same pin as every other job in the suite — see `analyze`.
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Cache pub dependencies
@@ -336,34 +343,46 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
+
       # The script compiles with `dart build cli` (see its header for why not
       # `dart compile exe`) and smoke-tests the result with `--help`.
       - name: Build the standalone CLI
         run: tool/build_cli.sh build/cli
 
-      # Run from an empty directory, alone: the binary is documented as a
-      # single file that ships standalone, and `--help` is the one invocation
-      # that must succeed without a project file.
-      - name: Standalone binary prints its usage
+      # Run from an empty directory, with nothing but the bundle: the archive
+      # ships bin/ and lib/ side by side, and on Linux bin/simcrux is a launcher
+      # that loads its compiled program from ../lib/libdartaotsimcrux.so, so
+      # the bare executable alone prints the Dart VM's usage instead of ours.
+      # `--help` is the one invocation that must succeed without a project
+      # file.
+      - name: Bundled binary prints its usage
         run: |
           set -euo pipefail
+          bundle="$RUNNER_TEMP/simcrux-bundle"
           alone="$RUNNER_TEMP/simcrux-alone"
-          mkdir -p "$alone"
-          cp build/cli/bundle/bin/simcrux "$alone/"
+          mkdir -p "$bundle" "$alone"
+          cp -R build/cli/bundle/bin build/cli/bundle/lib "$bundle/"
           cd "$alone"
-          ./simcrux --help | tee usage.txt
+          simcrux="$bundle/bin/simcrux"
+          "$simcrux" --help | tee usage.txt
           grep -q -- '--allow-project-tooling' usage.txt
-          ./simcrux --version | tee version.txt
+          "$simcrux" --version | tee version.txt
           grep -q '^simcrux ' version.txt
           # Every sub-command answers -h on stdout before touching a file.
-          ./simcrux import-sby -h | tee import-sby.txt
+          "$simcrux" import-sby -h | tee import-sby.txt
           grep -q -- '--task' import-sby.txt
-          ./simcrux import-eqy -h | tee import-eqy.txt
+          "$simcrux" import-eqy -h | tee import-eqy.txt
           grep -q -- '--eqy-binary' import-eqy.txt
           # The implementation-flow family: help first, and the name as typed.
-          ./simcrux flow --help | tee flow.txt
+          "$simcrux" flow --help | tee flow.txt
           grep -q -- '--fail-on-wns' flow.txt
-          ./simcrux flow --version | tee flow-version.txt
+          "$simcrux" flow --version | tee flow-version.txt
           grep -q '^simcrux ' flow-version.txt
 
   # ─────────────────────────────────────────────────────────────────────────
@@ -403,7 +422,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Cache pub dependencies
@@ -481,7 +500,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Cache pub dependencies
@@ -542,7 +561,7 @@ jobs:
         with:
           channel: stable
           # Same pin as every other job in the suite — see `analyze`.
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Install dependencies

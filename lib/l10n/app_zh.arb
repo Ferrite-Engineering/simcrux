@@ -192,22 +192,6 @@
   "@configLoadWarningsDismiss": {
     "description": "Button that hides the project load-warnings banner."
   },
-  "runScreenTitle": "运行",
-  "@runScreenTitle": {
-    "description": "Title shown on the Run detail screen (placeholder route — populated in later phases)."
-  },
-  "runScreenPlaceholder": "请在仪表板的运行选择器中打开该运行。可收藏的路由在主窗口的检查器中显示相同数据。",
-  "@runScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/runs/:id route reached without context."
-  },
-  "testDetailScreenTitle": "测试详情",
-  "@testDetailScreenTitle": {
-    "description": "Title shown on the Test detail screen (placeholder route — populated in later phases)."
-  },
-  "testDetailScreenPlaceholder": "请在仪表板的结果表中打开该测试。可收藏的路由在主窗口的检查器中显示相同数据。",
-  "@testDetailScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/tests/:id route reached without context."
-  },
   "actionCategoryApp": "SimCrux",
   "@actionCategoryApp": {
     "description": "Menu bar / overflow menu category label for the host application menu (macOS application menu, the first menu)."
@@ -3043,6 +3027,15 @@
       }
     }
   },
+  "settingsFormalToolsSlangBuiltIn": "{tool}：内置",
+  "@settingsFormalToolsSlangBuiltIn": {
+    "description": "Formal tools report line for {tool} (a program name, never translated) when its frontend is built into Yosys and needs no plugin.",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
   "settingsFormalToolsMissing": "{tool}：未找到",
   "@settingsFormalToolsMissing": {
     "description": "Formal tools report line for {tool} (a program name, never translated) when it was not found.",
@@ -4038,6 +4031,14 @@
   "glsReasonPortShape": "网表的端口与测试平台连接的设计不一致。SimCrux 从不改写网表；请检查其总线端口是否被拆成了单个位。",
   "glsReasonGateBuildFailed": "门级运行无法构建。请查看其日志。",
   "glsReasonModelsMissing": "未找到 PDK 的单元模型。请在设置 > 引擎中设置 PDK 根目录。",
+  "glsReasonSdfNeedsPdkModels": "由 Liberty 生成的模型没有时序弧。延迟标注仿真请使用 PDK 自带的模型（models: pdk）。",
+  "glsReasonLibertyNotRecorded": "该运行未记录默认角的 Liberty 文件，因此无法生成单元模型。",
+  "glsReasonLibertyUnreadable": "无法读取该运行的 Liberty 文件，因此无法生成单元模型。",
+  "glsReasonCellsUnmodelled": "网表使用了由 Liberty 生成的模型无法仿真的单元，因此未运行任何内容。",
+  "glsNoteUnmodelledCells": "没有模型的单元：{cells}。",
+  "glsNoteUnmodelledCellsMore": "{more, plural, =1{没有模型的单元：{cells}，另有 1 个。} other{没有模型的单元：{cells}，另有 {more} 个。}}",
+  "glsNoteModelsLiberty": "单元模型：由 {liberty} 生成。",
+  "glsGeneratedModelsBanner": "使用由 Liberty 生成的模型进行的门级仿真尚未在 {pdk} 上测量；请将此结果视为未测量。",
   "glsReasonNetlistMissing": "该运行中没有所需类型的网表。",
   "glsReasonRunUnreadable": "无法读取该运行的记录。",
   "glsReasonNoDesignSources": "此测试的源文件中没有该运行综合过的设计源文件。",

@@ -40,6 +40,7 @@ create() {
   rm -rf "$dir"
   flutter create --platforms=linux --project-name key_probe "$dir" >/dev/null
   cp "$here/key_probe.dart" "$dir/lib/main.dart"
+  (cd "$dir" && flutter pub add crux_material --path "$repo/crux-shared/packages/crux_material" >/dev/null)
   sed -i 's|^\( *g_autoptr(FlDartProject) project = fl_dart_project_new();\)$|\1\n  fl_dart_project_set_enable_impeller(project, FALSE);|' \
     "$dir/linux/runner/my_application.cc"
   grep -q 'fl_dart_project_set_enable_impeller(project, FALSE);' \

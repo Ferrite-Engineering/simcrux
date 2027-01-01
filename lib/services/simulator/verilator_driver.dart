@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:crux_io/crux_io.dart' show ProcessStreamDrain;
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/domain/enums/hdl_language.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
@@ -16,6 +17,8 @@ import 'package:simcrux/domain/models/simulator_binary_config.dart';
 import 'package:simcrux/domain/models/test_spec.dart';
 import 'package:simcrux/services/import/riscv_import_cli.dart'
     show splitCommandLine;
+import 'package:simcrux/services/job_scheduler/process_reaper.dart'
+    show ReapableProcess;
 import 'package:simcrux/services/simulator/execution_seed.dart';
 import 'package:simcrux/services/simulator/process_backed_simulator_driver.dart';
 import 'package:simcrux/services/simulator/simulator_not_available_exception.dart';
@@ -57,6 +60,25 @@ class VerilatorLintWarning {
   final String message;
 }
 
+/// Runs `pkg-config <args>` and returns its stdout when it exits 0, or null
+/// when it is not installed, does not know the package, or does not answer
+/// in time. Injected for tests; by default [VerilatorDriver.askPkgConfig]
+/// spawns the real one through the driver's process reaper.
+typedef PkgConfigRunner =
+    Future<String?> Function(
+      List<String> args, {
+      Map<String, String>? environment,
+    });
+
+/// The directories a C++ compiler searches for `lz4.h` without being told,
+/// on the hosts SimCrux runs Verilator on. Apple Silicon Homebrew's
+/// `/opt/homebrew/include` is deliberately absent: it is not on the
+/// compiler's default path, which is simcrux#96.
+const List<String> kDefaultLz4HeaderDirs = <String>[
+  '/usr/include',
+  '/usr/local/include',
+];
+
 /// [SimulatorDriver] for [Verilator](https://www.veripool.org/verilator/).
 ///
 /// Verilator translates Verilog/SystemVerilog into C++ that is then
@@ -66,7 +88,8 @@ class VerilatorLintWarning {
 /// 1. compile — one `verilator` invocation that also runs make:
 ///
 ///    ```text
-///    verilator --cc [--trace-fst] --exe --build -j <j> --Mdir obj_dir
+///    verilator --cc [--trace-fst [-CFLAGS ..] [-LDFLAGS ..] | --trace]
+///      --exe --build -j <j> --Mdir obj_dir
 ///      --top-module <top> [--timing] -Wall -Wno-fatal [options.args]
 ///      sim_main.cpp <sources>
 ///    ```
@@ -84,6 +107,15 @@ class VerilatorLintWarning {
 /// binary, passes `--timing` for 5 and newer, and writes a `sim_main.cpp`
 /// that advances time to the model's next event (`eventsPending` /
 /// `nextTimeSlot`) on Verilator 5 and by one step on 4.
+///
+/// **Waveforms.** Under `capture: always` or `on_failure` the build gets
+/// `--trace-fst` or `--trace`, and the generated `sim_main.cpp` calls
+/// `traceEverOn(true)` before the model is constructed, so a testbench's
+/// own `$dumpfile` / `$dumpvars` records from time 0. The driver finds the
+/// dump the testbench wrote. On Verilator 5.050 and newer an FST build
+/// needs the system lz4 library; see `_planTrace` for how it is found and
+/// what happens when it is not (a default format falls back to VCD with a
+/// notice, a chosen `format: fst` fails with a message).
 ///
 /// **Extra flags.** `simulators.verilator.options.args` is split like a
 /// shell command line and passed after the driver's own flags, so a project
@@ -115,7 +147,27 @@ class VerilatorDriver extends ProcessBackedSimulatorDriver {
     this.makeBinary = 'make',
     this.makeJobs = 1,
     super.killGrace,
-  });
+    PkgConfigRunner? pkgConfig,
+    this.pkgConfigBinary = 'pkg-config',
+    this.pkgConfigTimeout = const Duration(seconds: 5),
+    this.lz4HeaderDirs = kDefaultLz4HeaderDirs,
+  }) : _pkgConfigOverride = pkgConfig;
+
+  /// Replaces [askPkgConfig]'s real `pkg-config` (tests).
+  final PkgConfigRunner? _pkgConfigOverride;
+
+  /// The `pkg-config` executable asked for the lz4 compiler and linker
+  /// flags an FST build needs on Verilator 5.050 and newer.
+  final String pkgConfigBinary;
+
+  /// How long `pkg-config` may take before it is reaped and treated as
+  /// having no answer.
+  final Duration pkgConfigTimeout;
+
+  /// Directories searched for `lz4.h` when `pkg-config` cannot answer,
+  /// after the ones the `CPATH` family names. A header found there needs
+  /// no extra flags: the compiler finds it on its own.
+  final List<String> lz4HeaderDirs;
 
   /// The `verilator` executable name. Resolved via [SimulatorBinaryConfig].
   final String verilatorBinary;
@@ -136,9 +188,9 @@ class VerilatorDriver extends ProcessBackedSimulatorDriver {
   final Map<String, List<VerilatorLintWarning>> parsedLintWarnings =
       <String, List<VerilatorLintWarning>>{};
 
-  /// Verilator's major version per resolved binary, probed once.
-  final Map<String, Future<int?>> _majorVersionByBinary =
-      <String, Future<int?>>{};
+  /// Verilator's version per resolved binary, probed once.
+  final Map<String, Future<_VerilatorVersion?>> _versionByBinary =
+      <String, Future<_VerilatorVersion?>>{};
 
   @override
   String get id => 'verilator';
@@ -173,13 +225,43 @@ class VerilatorDriver extends ProcessBackedSimulatorDriver {
     parsedLintWarnings.remove(request.test.id);
     final lintBuf = <VerilatorLintWarning>[];
 
-    final major = await _majorVersionByBinary.putIfAbsent(
+    final version = await _versionByBinary.putIfAbsent(
       verilator,
-      () => _probeMajorVersion(verilator),
+      () => _probeVersion(verilator),
     );
+    final major = version?.major;
+
+    // Bounded line-by-line capture (scheduler-supplied when running
+    // inside a regression) — a chatty compile step cannot grow an
+    // unbounded buffer before the result string is materialized.
+    final stdoutCapture = request.stdoutCapture ?? BoundedLogCapture();
+    final stderrCapture = request.stderrCapture ?? BoundedLogCapture();
+
+    final environment = augmentEnvironment(request.binaryConfig.extraEnv);
+    final trace = await _planTrace(
+      request.test,
+      version,
+      environment: environment,
+      extraEnv: request.binaryConfig.extraEnv,
+    );
+    if (trace.refusal case final refusal?) {
+      // A format the project chose that this host cannot build: say so
+      // rather than hand Verilator a build that dies in the C++ compiler,
+      // and never swap the format behind the user's back.
+      stderrCapture.addLine(refusal);
+      parsedLintWarnings[request.test.id] = const <VerilatorLintWarning>[];
+      return CompileResult(
+        success: false,
+        artifactPath: null,
+        stdout: stdoutCapture.text,
+        stderr: stderrCapture.text,
+      );
+    }
+    if (trace.notice case final notice?) stdoutCapture.addLine(notice);
+
     final args = <String>[
       '--cc',
-      ..._traceArgs(request.test),
+      ...trace.args,
       '--exe',
       '--build',
       '-j',
@@ -209,17 +291,11 @@ class VerilatorDriver extends ProcessBackedSimulatorDriver {
 
     await _writeSimMain(wd, request.test.top);
 
-    // Bounded line-by-line capture (scheduler-supplied when running
-    // inside a regression) — a chatty compile step cannot grow an
-    // unbounded buffer before the result string is materialized.
-    final stdoutCapture = request.stdoutCapture ?? BoundedLogCapture();
-    final stderrCapture = request.stderrCapture ?? BoundedLogCapture();
-
     try {
       final process = await reaper.spawnGrouped(
         verilator,
         args,
-        environment: augmentEnvironment(request.binaryConfig.extraEnv),
+        environment: environment,
         workingDirectory: wd,
       );
       trackProcess(request.test.id, process);
@@ -337,12 +413,159 @@ class VerilatorDriver extends ProcessBackedSimulatorDriver {
   // ── helpers ────────────────────────────────────────────────────────
 
   /// Reads `verilator --version` ("Verilator 5.050 …") and returns the
-  /// major version, or null when the probe or the parse fails.
-  Future<int?> _probeMajorVersion(String verilator) async {
+  /// version, or null when the probe or the parse fails.
+  Future<_VerilatorVersion?> _probeVersion(String verilator) async {
     final banner = await detectVersionOf(verilator);
     if (banner == null) return null;
-    final match = RegExp(r'Verilator\s+(\d+)\.').firstMatch(banner);
-    return match == null ? null : int.tryParse(match.group(1)!);
+    final match = RegExp(r'Verilator\s+(\d+)\.(\d+)').firstMatch(banner);
+    if (match == null) return null;
+    final major = int.tryParse(match.group(1)!);
+    final minor = int.tryParse(match.group(2)!);
+    if (major == null || minor == null) return null;
+    return (
+      major: major,
+      minor: minor,
+      text: '${match.group(1)}.${match.group(2)}',
+    );
+  }
+
+  /// The trace flags for one compile, and what to tell the user about them.
+  ///
+  /// From Verilator 5.050 an FST build compiles `fstcpp_writer.cpp`, which
+  /// includes `<lz4.h>`; `verilated.mk` links `-llz4` but passes no include
+  /// or library path, so the build depends on lz4 being where the compiler
+  /// looks. Earlier releases bundle their own compressor and need nothing.
+  /// For an FST build on 5.050 or newer, in order:
+  ///
+  /// 1. `pkg-config liblz4` answers: pass its flags as `-CFLAGS` and
+  ///    `-LDFLAGS` (Apple Silicon Homebrew, whose prefix is not on the
+  ///    compiler's default path).
+  /// 2. `lz4.h` is on `CPATH` / `CPLUS_INCLUDE_PATH` or in a compiler
+  ///    default directory ([lz4HeaderDirs]): keep FST, no extra flags.
+  /// 3. Neither, and the format is the default: record VCD instead, with a
+  ///    notice saying why.
+  /// 4. Neither, and the project chose `format: fst`: refuse with a message
+  ///    naming lz4 and the workaround. A chosen format is never swapped.
+  ///
+  /// An unreadable version keeps the flags as they are: whether lz4 is
+  /// needed is unknown, and a build that then fails says so itself.
+  Future<_TracePlan> _planTrace(
+    TestSpec spec,
+    _VerilatorVersion? version, {
+    required Map<String, String>? environment,
+    required Map<String, String> extraEnv,
+  }) async {
+    final args = _traceArgs(spec);
+    if (!args.contains('--trace-fst')) return _TracePlan(args);
+    if (version == null || !_fstNeedsSystemLz4(version)) {
+      return _TracePlan(args);
+    }
+    final cflags = await askPkgConfig(const <String>[
+      '--cflags',
+      'liblz4',
+    ], environment: environment);
+    if (cflags != null) {
+      final libs = await askPkgConfig(const <String>[
+        '--libs',
+        'liblz4',
+      ], environment: environment);
+      if (libs != null) {
+        final c = cflags.trim();
+        final l = libs.trim();
+        return _TracePlan(<String>[
+          ...args,
+          if (c.isNotEmpty) ...<String>['-CFLAGS', c],
+          if (l.isNotEmpty) ...<String>['-LDFLAGS', l],
+        ]);
+      }
+    }
+    if (_lz4HeaderVisible(extraEnv)) return _TracePlan(args);
+    if (!spec.waveform.formatIsExplicit) {
+      return _TracePlan(
+        const <String>['--trace'],
+        notice:
+            'simcrux: Verilator ${version.text} writes FST through the lz4 '
+            'library, which was not found (pkg-config liblz4, or lz4.h on '
+            'CPATH). Recording this waveform as VCD instead. Install lz4 to '
+            'record FST, or set `format: vcd` in the waveform section to '
+            'choose VCD.',
+      );
+    }
+    return _TracePlan(
+      const <String>[],
+      refusal:
+          '%Error: simcrux: waveform format fst needs the lz4 library with '
+          'Verilator ${version.text}, and lz4 was not found (pkg-config '
+          'liblz4, or lz4.h on CPATH). Install lz4 and pkg-config (Homebrew: '
+          '`brew install lz4 pkg-config`), or make lz4 visible to the C++ '
+          'compiler, for example CPATH=/opt/homebrew/include and '
+          'LIBRARY_PATH=/opt/homebrew/lib, or set `format: vcd` in the '
+          'waveform section.',
+    );
+  }
+
+  /// Runs `pkg-config <args>` (the [PkgConfigRunner] contract): [pkgConfigBinary]
+  /// spawned through the driver's process reaper under [environment] (merged
+  /// over this process's environment, so `PKG_CONFIG_PATH` is respected),
+  /// its stdout when it exits 0, null when it cannot start, exits non-zero,
+  /// or outlives [pkgConfigTimeout] (then its tree is reaped).
+  @visibleForTesting
+  Future<String?> askPkgConfig(
+    List<String> args, {
+    Map<String, String>? environment,
+  }) async {
+    final override = _pkgConfigOverride;
+    if (override != null) {
+      return await override(args, environment: environment);
+    }
+    final ReapableProcess process;
+    try {
+      process = await reaper.spawnGrouped(
+        pkgConfigBinary,
+        args,
+        environment: environment,
+      );
+    } on Object {
+      return null;
+    }
+    // Both pipes drain from the start, so the child never blocks on a full
+    // pipe while the exit code is awaited.
+    final stdout = process.stdout.toList();
+    unawaited(process.stderr.drain<void>().catchError((Object _) {}));
+    try {
+      final exit = await process.exitCode.timeout(pkgConfigTimeout);
+      if (exit != 0) return null;
+      return (await stdout).join('\n');
+    } on TimeoutException {
+      stdout.ignore();
+      unawaited(reaper.terminateTree(process, grace: killGrace));
+      return null;
+    } on Object {
+      stdout.ignore();
+      return null;
+    }
+  }
+
+  /// Verilator 5.050 and newer build FST against the system lz4.
+  static bool _fstNeedsSystemLz4(_VerilatorVersion v) =>
+      v.major > 5 || (v.major == 5 && v.minor >= 50);
+
+  /// True when `lz4.h` sits in a directory the C++ compiler searches
+  /// without being told: one named by `CPATH` or `CPLUS_INCLUDE_PATH`
+  /// (from [extraEnv] when it sets them, else this process's environment,
+  /// which the compile inherits), or one of [lz4HeaderDirs].
+  bool _lz4HeaderVisible(Map<String, String> extraEnv) {
+    final separator = Platform.isWindows ? ';' : ':';
+    final dirs = <String>[
+      for (final key in const <String>['CPATH', 'CPLUS_INCLUDE_PATH'])
+        ...(extraEnv[key] ?? Platform.environment[key] ?? '').split(separator),
+      ...lz4HeaderDirs,
+    ];
+    for (final dir in dirs) {
+      if (dir.isEmpty) continue;
+      if (File(p.join(dir, 'lz4.h')).existsSync()) return true;
+    }
+    return false;
   }
 
   List<String> _traceArgs(TestSpec spec) {
@@ -382,6 +605,11 @@ $tracePragma
 int main(int argc, char** argv) {
   const std::unique_ptr<VerilatedContext> ctx{new VerilatedContext};
   ctx->commandArgs(argc, argv);
+  // Before the model exists, so a testbench's own \$dumpfile / \$dumpvars
+  // can open its dump at time 0.
+#if VM_TRACE
+  ctx->traceEverOn(true);
+#endif
   const std::unique_ptr<V$top> top{new V$top{ctx.get()}};
 #if defined(VERILATOR_VERSION_INTEGER) && VERILATOR_VERSION_INTEGER >= 5000000
   // Verilator 5: advance straight to the next scheduled event, which is
@@ -471,4 +699,18 @@ int main(int argc, char** argv) {
     }
     return null;
   }
+}
+
+/// A parsed `verilator --version`: "Verilator 5.052 …" is 5, 52, "5.052".
+typedef _VerilatorVersion = ({int major, int minor, String text});
+
+/// The trace flags one compile passes, plus either a [notice] for the log
+/// (a default format changed) or a [refusal] (a chosen format this host
+/// cannot build; the compile does not run).
+class _TracePlan {
+  const _TracePlan(this.args, {this.notice, this.refusal});
+
+  final List<String> args;
+  final String? notice;
+  final String? refusal;
 }

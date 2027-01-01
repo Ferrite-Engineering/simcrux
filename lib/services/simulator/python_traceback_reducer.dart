@@ -37,6 +37,7 @@ class PythonTracebackReducer {
   );
 
   bool _inTraceback = false;
+  int _headerIndent = 0;
   String? _summary;
 
   /// True once a traceback header has been seen. Used to decide whether the
@@ -57,21 +58,23 @@ class PythonTracebackReducer {
     final trimmed = line.trimRight();
     if (trimmed.trimLeft() == kTracebackHeader) {
       _inTraceback = true;
+      _headerIndent = _indentOf(trimmed);
       return;
     }
     if (!_inTraceback) return;
-    // Frame lines are indented; the terminal line is not. Anything
-    // indented is still inside the trace.
-    if (trimmed.isEmpty ||
-        trimmed.startsWith(' ') ||
-        trimmed.startsWith('\t')) {
+    // Frame lines are indented past the header; the terminal line sits at the
+    // header's own column. A traceback Python prints flush-left has its
+    // terminal line flush-left; one a logger prints (cocotb indents every
+    // continuation line of a record to the message column) has it at the
+    // header's indent, so the comparison is against the header, not column 0.
+    if (trimmed.isEmpty || _indentOf(trimmed) > _headerIndent) {
       return;
     }
-    final match = _terminalLine.firstMatch(trimmed);
+    final match = _terminalLine.firstMatch(trimmed.trimLeft());
     if (match == null) {
-      // A non-indented, non-exception line ends the traceback (RISCOF
-      // often prints its own summary afterwards). Leave any summary we
-      // already captured intact.
+      // A line at the header's column that is not an exception ends the
+      // traceback (RISCOF often prints its own summary afterwards). Leave any
+      // summary we already captured intact.
       _inTraceback = false;
       return;
     }
@@ -79,6 +82,36 @@ class PythonTracebackReducer {
     final message = match.group(2)?.trim();
     _summary = (message == null || message.isEmpty) ? type : '$type: $message';
     _inTraceback = false;
+  }
+
+  static int _indentOf(String line) {
+    var n = 0;
+    while (n < line.length && (line[n] == ' ' || line[n] == '\t')) {
+      n++;
+    }
+    return n;
+  }
+
+  /// The exception line of the traceback whose header is `lines[header]`, or
+  /// null when no exception line ends it. Reads on only while the traceback
+  /// (or a chained one, after Python's "During handling" connector) is still
+  /// open, so a line that follows the block is never taken for its reason.
+  static String? reduceFrom(List<String> lines, int header) {
+    final reducer = PythonTracebackReducer();
+    for (var i = header; i < lines.length; i++) {
+      final line = lines[i];
+      final head = line.trim();
+      final continues =
+          reducer._inTraceback ||
+          i == header ||
+          head.isEmpty ||
+          head == kTracebackHeader ||
+          head.startsWith('During handling of the above exception') ||
+          head.startsWith('The above exception was the direct cause');
+      if (!continues) break;
+      reducer.addLine(line);
+    }
+    return reducer.summary;
   }
 
   /// Convenience for tests and for reducing an already-captured blob.

@@ -1,0 +1,225 @@
+/* Copyright 2026 Ferrite Engineering LLC
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * A hand-written Liberty library for the cell-model generator's tests. No
+ * vendor text: every cell is written from the Liberty reference's grammar.
+ * The expected behaviour of each cell is derived by hand in README.md.
+ */
+library (lcm_fixture) {
+  delay_model : table_lookup ;
+  time_unit : "1ns" ;
+  voltage_unit : "1V" ;
+  voltage_map (VPWR, 1.8) ;
+  voltage_map (VGND, 0) ;
+
+  cell (INV) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    pin (A) { direction : input ; }
+    pin (Y) { direction : output ; function : "!A" ; }
+  }
+
+  cell (NAND2) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    pin (A) { direction : input ; }
+    pin (B) { direction : input ; }
+    pin (Y) { direction : output ; function : "!(A B)" ; }
+  }
+
+  cell (XOR2) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    pin (A) { direction : input ; }
+    pin (B) { direction : input ; }
+    pin (Y) { direction : output ; function : "A^B" ; }
+  }
+
+  cell (TBUF) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    pin (A) { direction : input ; }
+    pin (EN) { direction : input ; }
+    pin (Y) { direction : output ; function : "A" ; three_state : "!EN" ; }
+  }
+
+  cell (DFF) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    ff (IQ, IQN) {
+      clocked_on : "CLK" ;
+      next_state : "D" ;
+    }
+    pin (CLK) { direction : input ; clock : true ; }
+    pin (D) { direction : input ; }
+    pin (Q) { direction : output ; function : "IQ" ; }
+  }
+
+  cell (DFFN) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    ff (IQ, IQN) {
+      clocked_on : "!CLK" ;
+      next_state : "D" ;
+    }
+    pin (CLK) { direction : input ; clock : true ; }
+    pin (D) { direction : input ; }
+    pin (Q) { direction : output ; function : "IQ" ; }
+  }
+
+  cell (DFFRS) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    ff (IQ, IQN) {
+      clocked_on : "CLK" ;
+      next_state : "D" ;
+      clear : "!RN" ;
+      preset : "!SN" ;
+      clear_preset_var1 : L ;
+      clear_preset_var2 : H ;
+    }
+    pin (CLK) { direction : input ; clock : true ; }
+    pin (D) { direction : input ; }
+    pin (RN) { direction : input ; }
+    pin (SN) { direction : input ; }
+    pin (Q) { direction : output ; function : "IQ" ; }
+    pin (QN) { direction : output ; function : "IQN" ; }
+  }
+
+  cell (LATCH) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    latch (IQ, IQN) {
+      enable : "G" ;
+      data_in : "D" ;
+    }
+    pin (D) { direction : input ; }
+    pin (G) { direction : input ; }
+    pin (Q) { direction : output ; function : "IQ" ; }
+  }
+
+  cell (ICG) {
+    clock_gating_integrated_cell : "latch_posedge" ;
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    statetable ("CLK GATE", "M0") {
+      table : "L L : - : L, \
+               L H : - : H, \
+               H - : - : N" ;
+    }
+    pin (CLK) { direction : input ; clock : true ; clock_gate_clock_pin : true ; }
+    pin (GATE) { direction : input ; clock_gate_enable_pin : true ; }
+    pin (GCLK) {
+      direction : output ;
+      clock_gate_out_pin : true ;
+      state_function : "CLK M0" ;
+    }
+    pin (M0) { direction : internal ; internal_node : M0 ; }
+  }
+
+  cell (ICG_BAD) {
+    clock_gating_integrated_cell : "latch_posedge" ;
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    statetable ("CLK GATE", "M0") {
+      table : "H L : - : L, \
+               H H : - : H, \
+               L - : - : N" ;
+    }
+    pin (CLK) { direction : input ; clock : true ; clock_gate_clock_pin : true ; }
+    pin (GATE) { direction : input ; clock_gate_enable_pin : true ; }
+    pin (GCLK) {
+      direction : output ;
+      clock_gate_out_pin : true ;
+      state_function : "CLK M0" ;
+    }
+    pin (M0) { direction : internal ; internal_node : M0 ; }
+  }
+
+  cell (EDGE_ST) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    statetable ("CLK D", "S") {
+      table : "R L : - : L, \
+               R H : - : H, \
+               ~R - : - : N" ;
+    }
+    pin (CLK) { direction : input ; }
+    pin (D) { direction : input ; }
+    pin (Q) { direction : output ; state_function : "S" ; }
+    pin (S) { direction : internal ; internal_node : S ; }
+  }
+
+  cell (NOFUNC) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    pin (A) { direction : input ; }
+    pin (Y) { direction : output ; }
+  }
+
+  cell (BANK) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    ff_bank (IQ, IQN, 2) {
+      clocked_on : "CLK" ;
+      next_state : "D" ;
+    }
+    pin (CLK) { direction : input ; }
+    pin (D) { direction : input ; }
+    pin (Q) { direction : output ; function : "IQ" ; }
+  }
+
+  cell (DFF_MS) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    ff (IQ, IQN) {
+      clocked_on : "CLKA" ;
+      clocked_on_also : "CLKB" ;
+      next_state : "D" ;
+    }
+    pin (CLKA) { direction : input ; clock : true ; }
+    pin (CLKB) { direction : input ; clock : true ; }
+    pin (D) { direction : input ; }
+    pin (Q) { direction : output ; function : "IQ" ; }
+  }
+
+  cell (DFF2) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    ff (IQ0, IQN0) {
+      clocked_on : "CLK" ;
+      next_state : "D0" ;
+    }
+    ff (IQ1, IQN1) {
+      clocked_on : "CLK" ;
+      next_state : "D1" ;
+    }
+    pin (CLK) { direction : input ; clock : true ; }
+    pin (D0) { direction : input ; }
+    pin (D1) { direction : input ; }
+    pin (Q0) { direction : output ; function : "IQ0" ; }
+    pin (Q1) { direction : output ; function : "IQ1" ; }
+  }
+
+  cell (DECAP) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+  }
+
+  cell (ANTENNA) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    pin (A) { direction : input ; }
+  }
+
+  cell (ISO) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    pin (A) { direction : input ; }
+    pin (Y) {
+      direction : output ;
+      function : "A" ;
+      power_down_function : "!VPWR + VGND" ;
+    }
+  }
+}

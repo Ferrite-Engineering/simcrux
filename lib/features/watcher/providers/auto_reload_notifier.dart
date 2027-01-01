@@ -88,6 +88,15 @@ class AutoReloadNotifier extends Notifier<AutoReloadState> {
   /// [suiteSourcePollIntervalProvider].
   SuiteSourceWatcher Function()? watcherFactory;
 
+  /// The config and polling interval [_rearm] last resolved, kept so a
+  /// coordinator promotion ([_armIfElected]) arms without touching `ref`.
+  /// Promotion runs inside another notifier's dispose callback, where
+  /// Riverpod forbids `ref.read` (an assertion in debug builds, and in a
+  /// teardown that disposes two tabs of one project the standby's own
+  /// container is going away too).
+  RegressionConfig? _armedConfig;
+  Duration? _pollInterval;
+
   /// Resolved once in [build]; captured because `ref.read` is illegal
   /// inside the [_release] dispose callback where it is also needed.
   late final AutoReloadArmingCoordinator _coordinator;
@@ -117,6 +126,8 @@ class AutoReloadNotifier extends Notifier<AutoReloadState> {
       _armedKey = null;
     }
     _disposeWatcher();
+    _armedConfig = config;
+    _pollInterval = ref.read(suiteSourcePollIntervalProvider);
     if (config == null || newKey == null) return;
     _armedKey = newKey;
     final active = _coordinator.register(newKey, this, _armIfElected);
@@ -125,8 +136,11 @@ class AutoReloadNotifier extends Notifier<AutoReloadState> {
 
   /// Coordinator promotion callback: fired when a previously-active tab
   /// released this project and this notifier is now the elected armer.
+  ///
+  /// Runs inside the releasing notifier's dispose callback, so it must not use
+  /// `ref`: it arms from the config [_rearm] resolved.
   void _armIfElected() {
-    final config = ref.read(activeConfigProvider);
+    final config = _armedConfig;
     if (config == null) return;
     _armWatcher(config);
   }
@@ -135,9 +149,7 @@ class AutoReloadNotifier extends Notifier<AutoReloadState> {
     _disposeWatcher();
     final watcher =
         watcherFactory?.call() ??
-        SuiteSourceWatcher(
-          pollInterval: ref.read(suiteSourcePollIntervalProvider),
-        );
+        SuiteSourceWatcher(pollInterval: _pollInterval);
     _watcher = watcher;
     _subscription = watcher.events.listen(_onChange);
     watcher.watch(config);

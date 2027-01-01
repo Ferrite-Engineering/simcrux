@@ -28,7 +28,13 @@ class GlsRunInfo {
     this.clockPort,
     this.supplyPins = const <String>['VPWR', 'VGND'],
     this.pdk,
+    this.physicalCells = const <String>[],
   });
+
+  /// The physical-only cells the run names (`FILL_CELLS`, `DECAP_CELLS`,
+  /// `WELLTAP_CELL`, `ENDCAP_CELL`), in that order, wildcards left out: the
+  /// stubs generated models add when the Liberty lacks them.
+  final List<String> physicalCells;
 
   /// The run directory.
   final String runRoot;
@@ -133,6 +139,22 @@ class GlsRunInfo {
     }
 
     final pdk = resolved['PDK'];
+    final physical = <String>[];
+    void addCell(Object? value) {
+      if (value is String &&
+          value.isNotEmpty &&
+          !value.contains('*') &&
+          !physical.contains(value)) {
+        physical.add(value);
+      }
+    }
+
+    for (final key in const <String>['FILL_CELLS', 'DECAP_CELLS']) {
+      final list = resolved[key];
+      if (list is List<Object?>) list.forEach(addCell);
+    }
+    addCell(resolved['WELLTAP_CELL']);
+    addCell(resolved['ENDCAP_CELL']);
     return GlsRunInfoResult(
       info: GlsRunInfo(
         runRoot: root,
@@ -146,6 +168,7 @@ class GlsRunInfo {
         clockPort: clock is String && clock.isNotEmpty ? clock : null,
         supplyPins: <String>[pin('VDD_PIN', 'VPWR')!, pin('GND_PIN', 'VGND')!],
         pdk: pdk is String ? pdk : null,
+        physicalCells: physical,
       ),
     );
   }

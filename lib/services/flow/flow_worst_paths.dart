@@ -104,19 +104,83 @@ Future<FlowWorstPaths> readFlowWorstPaths(
   FlowInputLimits limits = FlowInputLimits.defaults,
 }) async {
   if (ref.kind == FlowKind.librelane) {
-    return await _librelaneWorstPaths(ref, limits);
+    final reading = await LibreLaneReaders.standard(
+      limits: limits,
+    ).read(ref.root, tag: ref.tag);
+    return await _mapLibreLanePaths(ref.root, reading, limits);
   }
   final root = ref.root;
   final reading = await NextpnrRunReader(limits: limits).readRunDir(root);
-  final paths = reading.run.timing;
-  if (paths.isEmpty) {
+  if (reading.run.timing.isEmpty) {
     return FlowWorstPaths(
       gap: reading.nextpnrReport == null
           ? FlowWorstPathsGap.unreadable
           : FlowWorstPathsGap.none,
     );
   }
-  final resolver = await _resolverFor(root, limits, netlist);
+  return await mapNextpnrWorstPaths(
+    root,
+    reading.run.timing,
+    netlist: netlist,
+    limits: limits,
+  );
+}
+
+/// The worst paths [reading] already holds, mapped to the RTL as
+/// [readFlowWorstPaths] maps a run's: nothing but the netlists is read, so
+/// a run ingested from a report under any name maps the paths it lists, and
+/// never another run's.
+///
+/// A LibreLane reading maps its setup paths through the synthesis step's
+/// netlist sidecar; a nextpnr reading maps its critical paths through
+/// [mapNextpnrWorstPaths] ([netlist] as there). Reads files; off the UI
+/// isolate.
+Future<FlowWorstPaths> mapFlowReadingWorstPaths(
+  FlowReading reading, {
+  String? netlist,
+  FlowInputLimits limits = FlowInputLimits.defaults,
+}) async {
+  final root = reading.run.ref.root;
+  if (reading.run.ref.kind == FlowKind.librelane) {
+    final librelane = reading.librelane;
+    if (librelane == null) {
+      return await readFlowWorstPaths(reading.run.ref, limits: limits);
+    }
+    return await _mapLibreLanePaths(root, librelane, limits);
+  }
+  if (reading.run.timing.isEmpty) {
+    return FlowWorstPaths(
+      gap: reading.nextpnrReport == null
+          ? FlowWorstPathsGap.unreadable
+          : FlowWorstPathsGap.none,
+    );
+  }
+  return await mapNextpnrWorstPaths(
+    root,
+    reading.run.timing,
+    netlist: netlist,
+    limits: limits,
+  );
+}
+
+/// Maps [paths], a nextpnr run's critical paths in the report's order,
+/// through the resolver of the run in [root] ([flowRunResolver], with
+/// [netlist] as there). A run with no netlist that reads lists its paths
+/// unmapped; a path whose mapping fails part-way is listed unmapped. The
+/// Flow Runs panel, the JSON document's worst paths and the SARIF export
+/// all map through here and [flowRunResolver].
+Future<FlowWorstPaths> mapNextpnrWorstPaths(
+  String root,
+  List<TimingPath> paths, {
+  String? netlist,
+  FlowInputLimits limits = FlowInputLimits.defaults,
+}) async {
+  if (paths.isEmpty) return FlowWorstPaths(gap: FlowWorstPathsGap.none);
+  final resolver = await flowRunResolver(
+    root,
+    netlist: netlist,
+    limits: limits,
+  );
   if (resolver == null) {
     return FlowWorstPaths(
       rows: <FlowPathRow>[for (final path in paths) FlowPathRow(path: path)],
@@ -137,13 +201,11 @@ Future<FlowWorstPaths> readFlowWorstPaths(
   );
 }
 
-Future<FlowWorstPaths> _librelaneWorstPaths(
-  FlowRunRef ref,
+Future<FlowWorstPaths> _mapLibreLanePaths(
+  String root,
+  LibreLaneReading reading,
   FlowInputLimits limits,
 ) async {
-  final reading = await LibreLaneReaders.standard(
-    limits: limits,
-  ).read(ref.root, tag: ref.tag);
   final paths = reading.run.timing;
   if (paths.isEmpty) {
     return FlowWorstPaths(
@@ -162,8 +224,8 @@ Future<FlowWorstPaths> _librelaneWorstPaths(
   if (sidecar != null) {
     try {
       final path = FlowContainment(<String>[
-        ref.root,
-      ]).require(p.join(ref.root, sidecar));
+        root,
+      ]).require(p.join(root, sidecar));
       netlist = await LibreLaneNetlist.read(path, limits: limits);
       registers = await RtlRegisterSet.read(path, limits: limits);
     } on FlowContainmentException {
@@ -216,11 +278,17 @@ const Set<String> _kNotSynthesisedNames = <String>{'report.json', 'post.json'};
 /// A netlist read for mapping: where it is and the registers in it.
 typedef _Netlist = ({String path, RtlRegisterSet registers});
 
-Future<RtlRegisterResolver?> _resolverFor(
-  String root,
-  FlowInputLimits limits,
+/// The resolver a nextpnr run in [root] maps its paths through: the
+/// registers of its synthesised netlist (the order [readFlowWorstPaths]
+/// names) with the spans of its placed one. Null when the run holds no
+/// netlist that reads, or when its placed netlist's source index fails to
+/// read. The Flow Runs panel, the JSON export's worst paths and the SARIF
+/// export all map through this one function.
+Future<RtlRegisterResolver?> flowRunResolver(
+  String root, {
   String? netlist,
-) async {
+  FlowInputLimits limits = FlowInputLimits.defaults,
+}) async {
   final containment = FlowContainment(<String>[root]);
   String? contained(String name) {
     final path = p.join(root, name);

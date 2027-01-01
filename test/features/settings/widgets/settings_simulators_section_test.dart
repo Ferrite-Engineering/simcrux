@@ -4,9 +4,9 @@
 @TestOn('vm')
 library;
 
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,9 +28,9 @@ Widget _wrap({
       locale: locale,
       localizationsDelegates: const [
         L10N.delegate,
-        GlobalMaterialLocalizations.delegate,
+        cruxMaterialLocalizationsDelegate,
         GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        cruxCupertinoLocalizationsDelegate,
       ],
       supportedLocales: L10N.supportedLocales,
       home: Scaffold(
@@ -194,6 +194,11 @@ void main() {
       );
       await tester.pump();
 
+      // The path fields are the touch-sized control under a plain Material
+      // theme, so the switch row sits below the 600 px test window.
+      await tester.ensureVisible(
+        find.byKey(const Key('settings.allowProjectDefinedTooling')),
+      );
       await tester.tap(
         find.byKey(const Key('settings.allowProjectDefinedTooling')),
       );

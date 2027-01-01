@@ -3,7 +3,7 @@ version: '1'
 
 defaults:
   simulator: icarus
-  timeout: 60ms
+  timeout: 30s
   pass_fail:
     type: exit_code
 

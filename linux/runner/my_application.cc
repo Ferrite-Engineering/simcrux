@@ -171,11 +171,13 @@ static void my_application_activate(GApplication* application) {
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
   // SimCrux draws its own VS Code-style title bar in-window (app logo +
-  // inline menus + custom caption buttons) and uses the `window_manager`
-  // plugin to remove the OS decorations at runtime (TitleBarStyle.hidden).
-  // We therefore install NO GTK header bar here — a custom GTK titlebar set
-  // via gtk_window_set_titlebar would survive window_manager's
-  // gtk_window_set_decorated(FALSE) and double up with our Flutter chrome.
+  // inline menus + custom caption buttons) and uses `window_manager` (its
+  // native core, nativeapi, compiled into the app; no plugin registration
+  // and no setup here) to remove the OS decorations at runtime
+  // (TitleBarStyle.hidden). We therefore install NO GTK header bar here — a
+  // custom GTK titlebar set via gtk_window_set_titlebar would survive the
+  // hidden title bar's gtk_window_set_decorated(FALSE) and double up with
+  // our Flutter chrome.
   // Just set the window title (used by the taskbar / window list); the
   // Flutter VirtualWindowFrame restores the drop shadow and resize edges a
   // decorationless window loses.

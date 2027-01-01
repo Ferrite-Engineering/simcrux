@@ -60,8 +60,9 @@ class NextpnrJob {
 /// Runs a nextpnr entry: synthesis, then place and route.
 ///
 /// - **compile** is synthesis: `synth_<family> -top <top>` through
-///   `crux_yosys`'s [YosysRunner], the netlist written to the run
-///   directory's `synth.json`;
+///   `crux_yosys`'s [YosysRunner], reading the entry's sources with its
+///   `include_dirs` and `defines` ([synthesisRequest]), the netlist written
+///   to the run directory's `synth.json`;
 /// - **execute** is `nextpnr-ARCH ... --json synth.json --report report.json
 ///   [--detailed-timing-report] --write post.json --log pnr.log`, from the
 ///   run directory.
@@ -299,6 +300,19 @@ class NextpnrFlowDriver extends FlowProcessDriver {
     return YosysSourceFile(path);
   }
 
+  /// The synthesis request for [entry]: its sources, its top, its include
+  /// directories (`-I`, in order) and its defines (`-D NAME=VALUE`, the form
+  /// the simulators get), then `synth_<family>`.
+  static YosysRunRequest synthesisRequest(FlowEntry entry) => YosysRunRequest(
+    sources: entry.sources.map(_source).toList(growable: false),
+    topModule: entry.top,
+    includePaths: entry.includeDirs,
+    defines: <String>[
+      for (final MapEntry(:key, :value) in entry.defines.entries) '$key=$value',
+    ],
+    extraCommands: <String>[synthCommand(entry)],
+  );
+
   /// Synthesis. Never fails the compile stage: whatever happens is carried
   /// to [execute], which ends the run with a verdict.
   @override
@@ -329,11 +343,7 @@ class NextpnrFlowDriver extends FlowProcessDriver {
     final YosysRunResult result;
     try {
       result = await _yosysRunnerFor(yosys).run(
-        YosysRunRequest(
-          sources: entry.sources.map(_source).toList(growable: false),
-          topModule: entry.top,
-          extraCommands: <String>[synthCommand(entry)],
-        ),
+        synthesisRequest(entry),
         cancelSignal: cancel.future,
         onStderrLine: request.stderrCapture?.addLine,
         // What nextpnr itself gets: the engine PATH a Finder-launched app
@@ -356,7 +366,7 @@ class NextpnrFlowDriver extends FlowProcessDriver {
             stoppedAt: 'synthesis',
           );
         }
-      case YosysRunFailure(:final kind, :final stderr):
+      case YosysRunFailure(:final kind, :final stderr, :final stdout):
         request.stderrCapture?.addBlob(stderr);
         _jobs[request.test.id] = NextpnrJob(
           runDir: job.runDir,
@@ -365,7 +375,7 @@ class NextpnrFlowDriver extends FlowProcessDriver {
               ? 'Yosys (`$yosys`) was not found. Set the nextpnr path in '
                     'Settings > Engines to the directory holding nextpnr and '
                     'yosys (an OSS CAD Suite bin/), or put it on PATH.'
-              : 'synthesis failed: ${_firstLine(stderr)}',
+              : 'synthesis failed: ${_synthesisReason(stderr, stdout)}',
           toolMissing: kind == YosysFailureKind.launch ? 'yosys' : null,
           stoppedAt: kind == YosysFailureKind.launch ? null : 'synthesis',
         );
@@ -393,13 +403,43 @@ class NextpnrFlowDriver extends FlowProcessDriver {
         ),
       );
 
-  static String _firstLine(String text) {
-    for (final line in text.split('\n')) {
-      final t = line.trim();
-      if (t.isNotEmpty) return t.length > 300 ? '${t.substring(0, 300)}...' : t;
+  // The parser reads an unlabelled location-prefixed line as an error and
+  // knows only capitalised warning labels; GHDL and slang write
+  // `file:l:c:warning:` in lower case.
+  static final _notAnError = RegExp(
+    r':\s*(warning|note|info)\s*:',
+    caseSensitive: false,
+  );
+
+  /// The one line a failed synthesis quotes as its reason: the first
+  /// `ERROR:` line (with its `file.v:12:` location prefix, if any) of stderr,
+  /// then of stdout; else the last non-empty line (Yosys ends on what stopped
+  /// it, not on the warnings before it); else a fixed note. Bounded.
+  static String _synthesisReason(String stderr, String stdout) {
+    const parser = YosysDiagnosticParser();
+    for (final text in [stderr, stdout]) {
+      for (final d in parser.parse(text)) {
+        final raw = d.rawLine?.trim();
+        if (d.severity == YosysDiagnosticSeverity.error &&
+            raw != null &&
+            raw.isNotEmpty &&
+            !_notAnError.hasMatch(raw)) {
+          return _bounded(raw);
+        }
+      }
+    }
+    for (final text in [stderr, stdout]) {
+      final lines = text
+          .split('\n')
+          .map((l) => l.trim())
+          .where((l) => l.isNotEmpty);
+      if (lines.isNotEmpty) return _bounded(lines.last);
     }
     return 'Yosys printed nothing';
   }
+
+  static String _bounded(String t) =>
+      t.length > 300 ? '${t.substring(0, 300)}...' : t;
 
   @override
   Future<void> runExecute(

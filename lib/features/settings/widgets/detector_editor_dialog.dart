@@ -4,8 +4,8 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
-import 'package:flutter/material.dart';
 import 'package:simcrux/domain/models/pass_fail_config_codec.dart';
 import 'package:simcrux/features/settings/widgets/detector_spec_editor.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
@@ -108,14 +108,12 @@ class _DetectorEditorDialogState extends State<DetectorEditorDialog> {
               children: [
                 CruxFormRow(
                   label: l10n.settingsDetectorNameLabel,
-                  child: TextField(
+                  child: CruxTextField(
                     controller: _nameController,
-                    decoration: InputDecoration(
-                      hintText: l10n.settingsDetectorNameHint,
-                      errorText: _nameMissing
-                          ? l10n.settingsDetectorNameRequired
-                          : null,
-                    ),
+                    placeholder: l10n.settingsDetectorNameHint,
+                    errorText: _nameMissing
+                        ? l10n.settingsDetectorNameRequired
+                        : null,
                   ),
                 ),
               ],

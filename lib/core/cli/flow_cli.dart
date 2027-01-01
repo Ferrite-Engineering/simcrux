@@ -7,6 +7,8 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:crux_flow/crux_flow.dart';
+import 'package:crux_liberty/crux_liberty.dart'
+    show LibertyParseException, LibertyParser;
 import 'package:crux_yosys/crux_yosys.dart' show ProcessRegistry;
 import 'package:path/path.dart' as p;
 import 'package:simcrux/core/app_info/build_info.dart';
@@ -34,6 +36,9 @@ import 'package:simcrux/services/flow/gate_level/gls_outcome.dart';
 import 'package:simcrux/services/flow/gate_level/gls_result.dart';
 import 'package:simcrux/services/flow/gate_level/gls_run_info.dart';
 import 'package:simcrux/services/flow/gate_level/gls_runner.dart';
+import 'package:simcrux/services/flow/gate_level/liberty_cell_models.dart';
+import 'package:simcrux/services/flow/gate_level/pdk_cell_models.dart'
+    show GlsModelSource;
 import 'package:simcrux/services/flow/librelane_path_check.dart';
 import 'package:simcrux/services/job_scheduler/dump_retention.dart';
 import 'package:simcrux/services/job_scheduler/gls_scratch.dart';
@@ -119,6 +124,7 @@ class FlowCli {
     'gate',
     'export',
     'gls',
+    'models',
   ];
 
   /// The `flow` usage block.
@@ -131,20 +137,30 @@ class FlowCli {
     '  run    [--entry <name>]... [--allow-project-tooling] [--json]',
     '         [<project>]',
     "         Run the project's flow: entries (simcrux.yaml by default).",
-    '  ingest <run-dir|report.json>... [--json]',
+    '  ingest <run-dir|report.json>... [--paths <n>] [--json]',
     '         Read runs SimCrux did not launch. Writes nothing.',
     '  gate   <run-dir|report.json> [--fail-on-wns <ns>]',
     '         [--fail-on-hold-wns <ns>] [--fail-on-fmax-below <MHz>]',
     "         [--fail-on '<metric><op><value>']... [--baseline <file>]",
     '         [--sarif <out>] [--junit <out>] [--json]',
     '  export <run-dir|report.json> --format json|junit|sarif|html',
-    '         --out <file>',
+    '         --out <file> [--paths <n>]',
     '  gls    <run-dir> [--entry <name>] [--test <name>]...',
     '         [--netlist nl|pnl] [--strict-x] [--clock <port>]',
+    '         [--models pdk|liberty]',
     '         [--project <simcrux.yaml>] [--allow-project-tooling]',
     '         [--junit <out>] [--json]',
     "         Rerun regression tests against a LibreLane run's netlist:",
     '         functional gate-level simulation under Icarus, unit delays.',
+    "         --models liberty generates the cell models from the run's",
+    "         Liberty instead of using the PDK's own.",
+    '  models <liberty> --out <file> [--power-define <name>]',
+    '         [--physical <cell>]... [--json]',
+    "         Write functional Verilog models of a Liberty library's cells",
+    '         for any simulator; list the cells that cannot be modeled.',
+    '',
+    '--paths <n>: how many worst timing paths, with their RTL mapping,',
+    'ingest --json and export --format json list (default 10, 0 for none).',
     '',
     'Exit codes: 0 met, 1 violated, 2 could not evaluate,',
     '3 organization threshold violated, 64 usage, 65 unreadable input,',
@@ -176,6 +192,7 @@ class FlowCli {
         'gate' => await _gate(rest),
         'export' => await _export(rest),
         'gls' => await _gls(rest),
+        'models' => await _models(rest),
         _ => _usageError('unknown subcommand "${args.first}"'),
       };
     } on _UsageException catch (e) {
@@ -203,6 +220,20 @@ class FlowCli {
     final value = double.tryParse(raw);
     if (value == null || !value.isFinite) {
       throw _UsageException('--$option expects a number, got "$raw"');
+    }
+    return value;
+  }
+
+  /// The `--paths` count: [kFlowWorstPathsDefault] when not given, else a
+  /// whole number of 0 or more (a usage error otherwise).
+  int _paths(ArgResults results) {
+    final raw = results.option('paths');
+    if (raw == null) return kFlowWorstPathsDefault;
+    final value = int.tryParse(raw.trim());
+    if (value == null || value < 0) {
+      throw _UsageException(
+        '--paths expects a whole number of 0 or more, got "$raw"',
+      );
     }
     return value;
   }
@@ -402,12 +433,19 @@ class FlowCli {
       reading.run.metrics.isEmpty;
 
   Future<int> _ingest(List<String> args) async {
-    final parser = ArgParser()..addFlag('json', negatable: false);
+    final parser = ArgParser()
+      ..addOption('paths')
+      ..addFlag('json', negatable: false);
     final results = _parse(parser, args);
     if (results.rest.isEmpty) {
       throw const _UsageException(
         'flow ingest needs a run directory or report',
       );
+    }
+    final paths = _paths(results);
+    // Said, not ignored: only the JSON document lists worst paths.
+    if (results.wasParsed('paths') && !results.flag('json')) {
+      throw const _UsageException('--paths applies to --json only');
     }
     for (final path in results.rest) {
       if (FileSystemEntity.typeSync(path) == FileSystemEntityType.notFound) {
@@ -438,10 +476,13 @@ class FlowCli {
         ? FlowExitCode.dataErr
         : _codeForVerdicts(readings.map((r) => r.verdict));
     if (results.flag('json')) {
+      final runs = <Object?>[
+        for (final r in readings) await flowRunJsonWithPaths(r, paths: paths),
+      ];
       stdoutSink(
         const JsonEncoder.withIndent('  ').convert(<String, Object?>{
           'schema': 'simcrux-flow-ingest/1',
-          'runs': <Object?>[for (final r in readings) flowRunJson(r)],
+          'runs': runs,
           'exit_code': code,
           'exit_label': FlowExitCode.labelFor(code),
         }),
@@ -629,7 +670,8 @@ class FlowCli {
   Future<int> _export(List<String> args) async {
     final parser = ArgParser()
       ..addOption('format', allowed: FlowExportFormat.values.map((f) => f.name))
-      ..addOption('out');
+      ..addOption('out')
+      ..addOption('paths');
     final results = _parse(parser, args);
     if (results.rest.length != 1) {
       throw const _UsageException(
@@ -640,15 +682,21 @@ class FlowCli {
     final out = results.option('out');
     if (formatName == null) throw const _UsageException('--format is required');
     if (out == null) throw const _UsageException('--out is required');
+    final format = FlowExportFormat.fromName(formatName)!;
+    final paths = _paths(results);
+    // Said, not ignored: only the JSON document lists worst paths.
+    if (results.wasParsed('paths') && format != FlowExportFormat.json) {
+      throw const _UsageException('--paths applies to --format json only');
+    }
     final read = await _readOne(results.rest.first);
     final reading = read.reading;
     if (read.code != null || reading == null) {
       return read.code ?? FlowExitCode.dataErr;
     }
-    final text = switch (FlowExportFormat.fromName(formatName)!) {
+    final text = switch (format) {
       FlowExportFormat.json => const JsonEncoder.withIndent(
         '  ',
-      ).convert(flowRunJson(reading)),
+      ).convert(await flowRunJsonWithPaths(reading, paths: paths)),
       FlowExportFormat.junit => flowJunit(<FlowReading>[reading]),
       FlowExportFormat.sarif => await flowSarifWithPaths(reading),
       FlowExportFormat.html => flowHtml(reading),
@@ -665,6 +713,7 @@ class FlowCli {
       ..addOption('entry')
       ..addMultiOption('test', splitCommas: false)
       ..addOption('netlist', allowed: FlowGlsConfig.kNetlists)
+      ..addOption('models', allowed: FlowGlsConfig.kModels)
       ..addFlag('strict-x', negatable: false)
       ..addOption('clock')
       ..addOption('project')
@@ -739,11 +788,18 @@ class FlowCli {
       strictX: results.flag('strict-x') || (defaults?.strictX ?? false),
       clock: results.option('clock') ?? defaults?.clock,
       tests: typed.isNotEmpty ? typed : (defaults?.tests ?? const <String>[]),
+      models: results.option('models') ?? defaults?.models ?? 'pdk',
     );
     if (options.tests.isEmpty) {
       throw const _UsageException(
         "no tests selected: name them with --test, or in the entry's "
         'gls: tests',
+      );
+    }
+    if (extension != null && options.models == GlsModelSource.liberty) {
+      throw const _UsageException(
+        'models generated from the Liberty have no timing arcs, so they '
+        'cannot be annotated from a delay file: use --models pdk',
       );
     }
     final candidates = <TestSpec>[
@@ -858,8 +914,13 @@ class FlowCli {
     for (final v in views) {
       if (v.bannered) {
         stderrSink(
-          'warning: gate-level simulation of this PDK is not yet measured on '
-          'a design Icarus can judge; read the result as unmeasured.',
+          v.generatedModels
+              ? 'warning: gate-level simulation with models generated from '
+                    'the Liberty is not yet measured on this PDK; read the '
+                    'result as unmeasured.'
+              : 'warning: gate-level simulation of this PDK is not yet '
+                    'measured on a design Icarus can judge; read the result as '
+                    'unmeasured.',
         );
         break;
       }
@@ -886,13 +947,98 @@ class FlowCli {
       );
     } else {
       for (final v in views) {
-        final reason = v.reason == null ? '' : ' (${v.reason!.wireName})';
+        if (v.modelsLiberty != null) {
+          stdoutSink('cell models: generated from ${v.modelsLiberty}');
+          break;
+        }
+      }
+      for (final v in views) {
+        final detail = v.unmodelledCellsText ?? v.reasonDetail?.wireName;
+        final reason = v.reason == null
+            ? ''
+            : detail == null
+            ? ' (${v.reason!.wireName})'
+            : ' (${v.reason!.wireName}: $detail)';
         final counts = v.outcome == GlsOutcome.notRun
             ? ''
             : '  real ${v.realDiffs ?? 0}, x-asymmetry ${v.xDiffs ?? 0}';
         stdoutSink('${v.testId}: ${v.outcome.wireName}$reason$counts');
       }
       stdoutSink('$programName flow gls: $label');
+    }
+    return code;
+  }
+
+  // ── models: functional cell models generated from a Liberty file ───────
+
+  /// `flow models`: 0 when every cell is modelled, 1 when some cannot be
+  /// (the file is still written for the others), 2 when the Liberty cannot
+  /// be read.
+  Future<int> _models(List<String> args) async {
+    final parser = ArgParser()
+      ..addOption('out')
+      ..addOption('power-define', defaultsTo: 'USE_POWER_PINS')
+      ..addMultiOption('physical', splitCommas: false)
+      ..addFlag('json', negatable: false);
+    final results = _parse(parser, args);
+    if (results.rest.length != 1) {
+      throw const _UsageException('flow models needs exactly one Liberty file');
+    }
+    final out = results.option('out');
+    if (out == null) throw const _UsageException('--out is required');
+    final define = results.option('power-define')!;
+    if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(define)) {
+      throw _UsageException('--power-define is not a macro name: $define');
+    }
+    final liberty = results.rest.first;
+    final LibertyCellModelSet set;
+    try {
+      set = LibertyCellModels.generate(
+        LibertyParser.parseFile(liberty),
+        powerDefine: define,
+        physicalCells: results.multiOption('physical'),
+      );
+    } on LibertyParseException catch (e) {
+      stderrSink('$programName flow models: ${e.description}');
+      return FlowExitCode.couldNotEvaluate;
+    } on FileSystemException catch (e) {
+      stderrSink('$programName flow models: $liberty: ${e.message}');
+      return FlowExitCode.couldNotEvaluate;
+    }
+    await File(out).writeAsString(set.text);
+    final code = set.unmodelled.isEmpty
+        ? FlowExitCode.met
+        : FlowExitCode.violated;
+    if (results.flag('json')) {
+      stdoutSink(
+        const JsonEncoder.withIndent('  ').convert(<String, Object?>{
+          'schema': 'simcrux-flow-models/1',
+          'liberty': set.libertyFile,
+          'library': set.libraryName,
+          'out': out,
+          'modelled': set.modelled.length,
+          'physical_stubs': set.physicalStubs,
+          'unmodelled': <Object?>[
+            for (final u in set.unmodelled)
+              <String, Object?>{
+                'cell': u.name,
+                'reason': u.reason.wireName,
+                'line': ?u.line,
+                'detail': ?u.detail,
+              },
+          ],
+          'exit_code': code,
+        }),
+      );
+    } else {
+      for (final u in set.unmodelled) {
+        final line = u.line == null ? '' : ' (line ${u.line})';
+        stdoutSink('${u.name}: ${u.reason.wireName}$line');
+      }
+      stdoutSink(
+        '$programName flow models: wrote $out, ${set.modelled.length} cells, '
+        '${set.unmodelled.length} not modeled',
+      );
     }
     return code;
   }

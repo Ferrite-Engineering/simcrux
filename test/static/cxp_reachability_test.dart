@@ -106,7 +106,7 @@ void main() {
       );
     });
 
-    test('the foreground hand-off reaches every runner', () {
+    test('the foreground hand-off reaches every desktop platform', () {
       final source = File(
         p.join('lib', 'features', 'remote', 'simcrux_cxp_overrides.dart'),
       ).readAsStringSync();
@@ -118,9 +118,9 @@ void main() {
       );
       expect(source, contains('cruxCxpDesktopForegroundHandoff()'));
       // The Dart side hands over through `crux_window_chrome/foreground`; a
-      // runner that does not answer it degrades to "no hand-off" in silence.
+      // platform that does not answer it degrades to "no hand-off" in
+      // silence.
       for (final runner in <String>[
-        p.join('macos', 'Runner', 'WindowForegroundPlugin.swift'),
         p.join('windows', 'runner', 'flutter_window.cpp'),
         p.join('linux', 'runner', 'my_application.cc'),
       ]) {
@@ -133,19 +133,37 @@ void main() {
         expect(native, contains('yieldForeground'), reason: runner);
         expect(native, contains('takeForeground'), reason: runner);
       }
+      // macOS: crux_window_chrome's own plugin answers it, and Flutter's
+      // generated registrant registers it. A runner copy would be a second
+      // handler on the same channel.
+      expect(
+        File(
+          p.join('macos', 'Flutter', 'GeneratedPluginRegistrant.swift'),
+        ).readAsStringSync(),
+        contains('CruxWindowChromePlugin.register('),
+        reason: 'the generated registrant does not register crux_window_chrome',
+      );
       expect(
         File(
           p.join('macos', 'Runner', 'MainFlutterWindow.swift'),
         ).readAsStringSync(),
-        contains('WindowForegroundPlugin(messenger:'),
-        reason: 'the macOS plugin is written but never registered',
+        contains('RegisterGeneratedPlugins(registry:'),
+        reason: 'the runner never registers the generated plugins',
+      );
+      expect(
+        File(
+          p.join('macos', 'Runner', 'WindowForegroundPlugin.swift'),
+        ).existsSync(),
+        isFalse,
+        reason: 'the runner carries its own foreground plugin again',
       );
       expect(
         File(
           p.join('macos', 'Runner.xcodeproj', 'project.pbxproj'),
         ).readAsStringSync(),
-        contains('WindowForegroundPlugin.swift in Sources'),
-        reason: 'the macOS plugin is not compiled into the Runner target',
+        isNot(contains('WindowForegroundPlugin')),
+        reason:
+            'the Runner target still compiles a foreground plugin of its own',
       );
     });
 
@@ -154,7 +172,6 @@ void main() {
       // does not answer `crux_window_chrome/attention` leaves "Request
       // attention on cross-probe" doing nothing in silence.
       for (final runner in <String>[
-        p.join('macos', 'Runner', 'WindowAttentionPlugin.swift'),
         p.join('windows', 'runner', 'flutter_window.cpp'),
         p.join('linux', 'runner', 'my_application.cc'),
       ]) {
@@ -166,6 +183,38 @@ void main() {
         );
         expect(native, contains('requestUserAttention'), reason: runner);
       }
+      // macOS: crux_window_chrome's own plugin answers it (the same plugin
+      // as the foreground channel), and Flutter's generated registrant
+      // registers it. A runner copy would be a second handler on the channel.
+      expect(
+        File(
+          p.join('macos', 'Flutter', 'GeneratedPluginRegistrant.swift'),
+        ).readAsStringSync(),
+        contains('CruxWindowChromePlugin.register('),
+        reason: 'the generated registrant does not register crux_window_chrome',
+      );
+      expect(
+        File(
+          p.join('macos', 'Runner', 'WindowAttentionPlugin.swift'),
+        ).existsSync(),
+        isFalse,
+        reason: 'the runner carries its own attention plugin again',
+      );
+      expect(
+        File(
+          p.join('macos', 'Runner', 'MainFlutterWindow.swift'),
+        ).readAsStringSync(),
+        isNot(contains('WindowAttentionPlugin')),
+        reason: 'the runner registers an attention plugin of its own again',
+      );
+      expect(
+        File(
+          p.join('macos', 'Runner.xcodeproj', 'project.pbxproj'),
+        ).readAsStringSync(),
+        isNot(contains('WindowAttentionPlugin')),
+        reason:
+            'the Runner target still compiles an attention plugin of its own',
+      );
       expect(
         File(
           p.join('windows', 'runner', 'flutter_window.cpp'),
@@ -225,6 +274,8 @@ void main() {
       // The counterexample coordinate and its `formal.` keys.
       'formalStreamCoordinateFor',
       'formalHandoffMetadata',
+      // A simulation row's failure time (CXP §9.3.3).
+      'simulationFailureTimeFor',
       // "Show in NetCrux" and the per-partition hand-off.
       'formalShowInNetCruxAttempts',
       'sendCrossProbeAttempts',

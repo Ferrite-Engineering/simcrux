@@ -84,11 +84,18 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       - name: Regenerate and check the nextpnr fixtures
         shell: bash
@@ -134,11 +141,18 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       - name: Regenerate and check the FuseSoC fixture
         shell: bash
@@ -276,11 +290,18 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       - name: Regenerate and check the LibreLane fixtures
         shell: bash
@@ -423,11 +444,18 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       - name: Run LibreLane through the docker launcher, and cancel it
         shell: bash
@@ -585,11 +613,18 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       - name: Re-measure the gate-level gate, and run `simcrux flow gls` against the real tools
         shell: bash
@@ -599,7 +634,7 @@ jobs:
           FLOW_LIVE_REQUIRED: '1'
         run: |
           set -euo pipefail
-          flutter test test/static/flow_gate_level_live_test.dart test/static/flow_gls_live_test.dart --reporter expanded 2>&1 | tee "${RUNNER_TEMP}/gate-level-live.log"
+          flutter test test/static/flow_gate_level_live_test.dart test/static/flow_gls_live_test.dart test/static/liberty_cell_models_live_test.dart --reporter expanded 2>&1 | tee "${RUNNER_TEMP}/gate-level-live.log"
 
   # Delay annotation in Icarus, re-measured: the PicoRV32 run's nominal SDF
   # (equal at 25 ns, different at 6 ns), the committed adder runs' SDFs on the
@@ -687,11 +722,18 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       - name: Re-measure the SDF gate against the real tools
         shell: bash

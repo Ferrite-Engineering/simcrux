@@ -1,7 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:simcrux/domain/models/test_result.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/flow/gate_level/gls_outcome.dart';
@@ -31,6 +31,7 @@ abstract final class GlsLabels {
     GlsNotRunReason.portShape => l10n.glsReasonPortShape,
     GlsNotRunReason.gateBuildFailed => l10n.glsReasonGateBuildFailed,
     GlsNotRunReason.modelsMissing => l10n.glsReasonModelsMissing,
+    GlsNotRunReason.cellsUnmodelled => l10n.glsReasonCellsUnmodelled,
     GlsNotRunReason.netlistMissing => l10n.glsReasonNetlistMissing,
     GlsNotRunReason.runUnreadable => l10n.glsReasonRunUnreadable,
     GlsNotRunReason.noDesignSources => l10n.glsReasonNoDesignSources,
@@ -43,6 +44,27 @@ abstract final class GlsLabels {
     GlsNotRunReason.toolMissing => l10n.glsReasonToolMissing,
     GlsNotRunReason.cancelled => l10n.glsReasonCancelled,
   };
+
+  /// The sentence for why [view]'s test did not run: its
+  /// [GlsResultView.reasonDetail]'s own sentence where it has one (a
+  /// `models_missing` that no PDK root setting would fix), else [reason]'s.
+  /// Empty when the view gives no reason.
+  static String reasonOf(L10N l10n, GlsResultView view) {
+    final detail = view.reasonDetail;
+    if (view.reason == GlsNotRunReason.modelsMissing && detail != null) {
+      return reasonDetail(l10n, detail);
+    }
+    final r = view.reason;
+    return r == null ? '' : reason(l10n, r);
+  }
+
+  /// The sentence for a closed `models_missing` detail.
+  static String reasonDetail(L10N l10n, GlsReasonDetail detail) =>
+      switch (detail) {
+        GlsReasonDetail.sdfNeedsPdkModels => l10n.glsReasonSdfNeedsPdkModels,
+        GlsReasonDetail.libertyNotRecorded => l10n.glsReasonLibertyNotRecorded,
+        GlsReasonDetail.libertyUnreadable => l10n.glsReasonLibertyUnreadable,
+      };
 
   /// Both counts, always: "2 real differences, 12 X-asymmetries".
   static String counts(L10N l10n, GlsResultView view) => l10n.glsCountsJoined(
@@ -64,10 +86,7 @@ abstract final class GlsLabels {
   /// the outcome and both counts (or the reason it did not run).
   static String spoken(L10N l10n, GlsResultView view, String test) {
     if (view.outcome == GlsOutcome.notRun) {
-      return l10n.glsRowSpokenNotRun(
-        test,
-        view.reason == null ? '' : reason(l10n, view.reason!),
-      );
+      return l10n.glsRowSpokenNotRun(test, reasonOf(l10n, view));
     }
     return l10n.glsRowSpoken(
       test,

@@ -12,6 +12,8 @@ import 'package:simcrux/domain/interfaces/simulator_driver.dart';
 import 'package:simcrux/domain/models/bounded_log_capture.dart';
 import 'package:simcrux/domain/models/simulator_binary_config.dart';
 import 'package:simcrux/domain/services/hdl_language_detector.dart';
+import 'package:simcrux/services/remote/cxp/simulation_failure_time.dart'
+    show kSimFailureTimeMetric;
 import 'package:simcrux/services/simulator/cocotb_junit.dart';
 import 'package:simcrux/services/simulator/execution_seed.dart';
 import 'package:simcrux/services/simulator/process_backed_simulator_driver.dart';
@@ -331,6 +333,12 @@ class CocotbDriver extends ProcessBackedSimulatorDriver {
           killSignal: process.killSignal,
           effectiveSeed: effectiveSeed,
           waveformPath: waveform,
+          // The assertion that failed, from the report, so the row says
+          // `AssertionError: q is 2, expected 99` and not the traceback
+          // header the scheduler would find first in the log.
+          failureMessage: status == TestStatus.pass
+              ? null
+              : junit?.failureSummary,
           metrics: metrics.isEmpty ? null : metrics,
         );
       },
@@ -654,6 +662,11 @@ class CocotbDriver extends ProcessBackedSimulatorDriver {
           out['cocotb.test.${c.name}.type'] = type;
         }
       }
+      // The simulation time the first failing case ended at, in the CXP time
+      // grammar, for the hand-off to the waveform. Absent when the report
+      // cannot state it.
+      final failureTime = junit.failureTime;
+      if (failureTime != null) out[kSimFailureTimeMetric] = failureTime;
     }
     return out;
   }

@@ -4,7 +4,7 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/watcher/providers/auto_reload_notifier.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
@@ -32,10 +32,41 @@ class _AutoReloadSnackbarHostState
   @override
   Widget build(BuildContext context) {
     ref.listen<AutoReloadState>(autoReloadNotifierProvider, (prev, next) {
-      if (next.pendingPaths.isEmpty) return;
+      if (next.pendingPaths.isEmpty) {
+        // The change was settled another way (the notifier's dismiss(), a
+        // rerun started elsewhere); the banner asking about it must go too.
+        hideCruxReloadPrompt(context);
+        return;
+      }
       _showPrompt(context);
     });
     return widget.child;
+  }
+
+  bool get _hasPending =>
+      ref.read(autoReloadNotifierProvider).pendingPaths.isNotEmpty;
+
+  /// The banner lives in the app-level messenger, so it outlives this host
+  /// unless it is closed here: leaving the project screen settles the ask.
+  /// Deactivation, not dispose, because the ancestor lookup is only legal
+  /// while the element is still active. Only a host with a change pending
+  /// closes it: the messenger is shared, so an unrelated tab closing must
+  /// not take another tab's question away.
+  @override
+  void deactivate() {
+    if (_hasPending) hideCruxReloadPrompt(context);
+    super.deactivate();
+  }
+
+  /// A host reparented under a GlobalKey (a pane split, a tab moved) is
+  /// deactivated then activated; its change is still unanswered, so ask
+  /// again once the move has settled.
+  @override
+  void activate() {
+    super.activate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _hasPending) _showPrompt(context);
+    });
   }
 
   /// The suite's source-changed prompt, the same banner in every product. It

@@ -4,7 +4,7 @@
 import 'dart:async';
 import 'package:crux_dock/crux_dock.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDockRestoreFrame;
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/dashboard/widgets/log_stream_panel.dart';
 import 'package:simcrux/features/dashboard/widgets/test_browser_panel.dart';

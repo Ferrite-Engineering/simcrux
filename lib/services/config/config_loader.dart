@@ -55,10 +55,13 @@ export 'package:simcrux/domain/models/project_identity.dart';
 //   - config_loader_sweeps.dart    — `parameters:` / `seeds:` sweeps
 //   - config_loader_pass_fail.dart — `pass_fail:` detectors
 //   - config_loader_sections.dart  — `output:` / `waveform:` /
+//                                     `signals_of_interest:` /
 //                                     `simulators:` / `resources:`
 //   - config_loader_riscv.dart     — `riscv:`
 //   - config_loader_formal.dart    — `formal:` (the `sby` driver)
 //   - config_loader_flow.dart      — `flow:` (implementation flows)
+//   - config_loader_known_keys.dart — the keys each level reads, and a
+//                                     warning for every other one
 part 'config_loader_readers.dart';
 part 'config_loader_sources.dart';
 part 'config_loader_sweeps.dart';
@@ -67,6 +70,7 @@ part 'config_loader_sections.dart';
 part 'config_loader_riscv.dart';
 part 'config_loader_formal.dart';
 part 'config_loader_flow.dart';
+part 'config_loader_known_keys.dart';
 
 /// Default upper bound on the cartesian-product fan-out one
 /// parameterized [TestSpec] template may produce.
@@ -331,15 +335,20 @@ class ConfigLoader {
     final absPath = p.normalize(p.absolute(path));
     final loaded = await _loadInternal(absPath, visited: <String>{});
     final flowEntries = loaded.flow?.entries ?? const <FlowEntry>[];
+    final flowIngest = loaded.flow?.ingest ?? const <String>[];
     // A project whose only work is its `flow:` entries loads: the entries
-    // become the synthesised `flow` suite below.
-    if (loaded.suites.isEmpty && flowEntries.isEmpty) {
+    // become the synthesised `flow` suite below. So does one that only
+    // lists runs to show (`flow.ingest`, simcrux#110): the app opens it and
+    // Flow Runs lists the runs. It has no test to run, which `CiRunner`
+    // refuses ([IngestOnlyProjectException]) rather than pass.
+    if (loaded.suites.isEmpty && flowEntries.isEmpty && flowIngest.isEmpty) {
       throw ConfigLoaderException([
         ConfigLoaderError.generic(
           path: absPath,
           message:
-              'No suites found — declare at least one suite or a `flow:` '
-              'entry in the project file or in an included file.',
+              'No suites found. Declare at least one suite, a `flow:` entry '
+              'or a `flow.ingest` path in the project file or in an included '
+              'file.',
         ),
       ]);
     }
@@ -464,6 +473,7 @@ class ConfigLoader {
     Duration? inheritedTimeout,
     RiscvConfig? inheritedRiscv,
     FormalConfig? inheritedFormal,
+    List<String>? inheritedSignalsOfInterest,
   }) async {
     if (visited.contains(absPath)) {
       throw ConfigLoaderException([
@@ -508,6 +518,7 @@ class ConfigLoader {
       inheritedTimeout: inheritedTimeout,
       inheritedRiscv: inheritedRiscv,
       inheritedFormal: inheritedFormal,
+      inheritedSignalsOfInterest: inheritedSignalsOfInterest,
     );
     final includes = _readIncludesList(content, absPath);
 
@@ -525,6 +536,10 @@ class ConfigLoader {
     final mergedRiscv = root.defaultRiscv ?? inheritedRiscv;
     // The same first level for the general `formal:` block.
     final mergedFormal = root.defaultFormal ?? inheritedFormal;
+    // Read back like the timeout: RegressionConfig does not keep the list.
+    final mergedSignalsOfInterest =
+        _ownDefaultSignalsOfInterest(content, absPath) ??
+        inheritedSignalsOfInterest;
 
     final includeConfigs = <RegressionConfig>[];
     for (final inc in includes) {
@@ -540,6 +555,7 @@ class ConfigLoader {
           inheritedTimeout: mergedTimeout,
           inheritedRiscv: mergedRiscv,
           inheritedFormal: mergedFormal,
+          inheritedSignalsOfInterest: mergedSignalsOfInterest,
         ),
       );
     }
@@ -557,6 +573,20 @@ class ConfigLoader {
       const ['defaults', 'timeout'],
       path,
       <ConfigLoaderError>[],
+    );
+  }
+
+  /// The `defaults.signals_of_interest` written in [content] itself, or null
+  /// when the file sets none (or sets one `parse` has already rejected).
+  List<String>? _ownDefaultSignalsOfInterest(String content, String path) {
+    final node = loadYamlNode(content, sourceUrl: Uri.file(path));
+    if (node is! YamlMap) return null;
+    return _readSignalsOfInterest(
+      node,
+      const ['defaults', 'signals_of_interest'],
+      path,
+      <ConfigLoaderError>[],
+      where: '`defaults.signals_of_interest`',
     );
   }
 
@@ -649,6 +679,27 @@ class ConfigLoader {
     } on Object {
       return null;
     }
+  }
+
+  /// The unknown-key warnings ([kConfigUnknownKeyCode]) [parse] gives the
+  /// project file [yamlContent] at [path], and nothing else: no other check
+  /// runs, so a file that would not load still answers. Empty when the text
+  /// is not a YAML map.
+  ///
+  /// For checking a file's keys on their own, as the test that holds every
+  /// committed project file to "no unknown key" does.
+  static List<ConfigLoaderError> unknownKeyWarnings(
+    String yamlContent,
+    String path,
+  ) {
+    final YamlNode node;
+    try {
+      node = loadYamlNode(yamlContent, sourceUrl: Uri.file(path));
+    } on YamlException {
+      return const <ConfigLoaderError>[];
+    }
+    if (node is! YamlMap) return const <ConfigLoaderError>[];
+    return _unknownKeyWarnings(node, path);
   }
 
   /// Merges a root config with N include configs.
@@ -881,7 +932,7 @@ class ConfigLoader {
   /// literal YAML string.
   ///
   /// [inheritedSimulatorId] / [inheritedPassFail] / [inheritedWaveform] /
-  /// [inheritedTimeout] are propagated by [_loadInternal] when this
+  /// [inheritedTimeout] / [inheritedSignalsOfInterest] are propagated by [_loadInternal] when this
   /// file was reached through a parent's `includes:` directive — they
   /// fill in fallbacks for the included file's own `defaults:` block,
   /// so an include without its own `defaults.simulator` inherits the
@@ -896,6 +947,7 @@ class ConfigLoader {
     Duration? inheritedTimeout,
     RiscvConfig? inheritedRiscv,
     FormalConfig? inheritedFormal,
+    List<String>? inheritedSignalsOfInterest,
   }) {
     final errors = <ConfigLoaderError>[];
 
@@ -959,6 +1011,15 @@ class ConfigLoader {
     final defaultWaveform =
         _readWaveformPolicy(root, ['defaults', 'waveform'], path, errors) ??
         inheritedWaveform;
+    final defaultSignalsOfInterest =
+        _readSignalsOfInterest(
+          root,
+          ['defaults', 'signals_of_interest'],
+          path,
+          errors,
+          where: '`defaults.signals_of_interest`',
+        ) ??
+        inheritedSignalsOfInterest;
     final defaultTimeoutValue =
         _readDuration(root, ['defaults', 'timeout'], path, errors) ??
         inheritedTimeout ??
@@ -1079,10 +1140,15 @@ class ConfigLoader {
           inheritedTimeout: defaultTimeoutValue,
           inheritedRiscv: defaultRiscv,
           inheritedFormal: defaultFormal,
+          inheritedSignalsOfInterest: defaultSignalsOfInterest,
         );
         if (suite != null) suites.add(suite);
       }
     }
+
+    // ── keys no reader read ─────────────────────────────────────────
+    // Warnings, after every reader, so a typo never stops a load.
+    errors.addAll(_unknownKeyWarnings(root, path));
 
     final fatal = errors.where((e) => e.isFatal).toList(growable: false);
     // Every non-fatal entry, `warning` and `info` alike: the dashboard
@@ -1118,6 +1184,7 @@ class ConfigLoader {
     required Duration inheritedTimeout,
     required RiscvConfig? inheritedRiscv,
     required FormalConfig? inheritedFormal,
+    required List<String>? inheritedSignalsOfInterest,
   }) {
     final description = _readString(suiteNode, ['description']);
     final suiteSimulatorId =
@@ -1134,6 +1201,15 @@ class ConfigLoader {
     final suiteWaveform =
         _readWaveformPolicy(suiteNode, ['waveform'], path, errors) ??
         inheritedWaveform;
+    final suiteSignalsOfInterest =
+        _readSignalsOfInterest(
+          suiteNode,
+          ['signals_of_interest'],
+          path,
+          errors,
+          where: '`signals_of_interest` in suite `$suiteName`',
+        ) ??
+        inheritedSignalsOfInterest;
     final suiteTimeout =
         _readDuration(suiteNode, ['timeout'], path, errors) ?? inheritedTimeout;
     // Inheritance level 3 of 4: the suite's own `riscv:`.
@@ -1262,6 +1338,15 @@ class ConfigLoader {
           _readWaveformPolicy(testNode, ['waveform'], path, errors) ??
           suiteWaveform ??
           const WaveformPolicy();
+      final testSignalsOfInterest =
+          _readSignalsOfInterest(
+            testNode,
+            ['signals_of_interest'],
+            path,
+            errors,
+            where: '`signals_of_interest` in test `$suiteName/$testName`',
+          ) ??
+          suiteSignalsOfInterest;
       final testTimeout =
           _readDuration(testNode, ['timeout'], path, errors) ?? suiteTimeout;
       // Inheritance level 4 of 4: the test's own `riscv:`. Completeness is
@@ -1483,6 +1568,7 @@ class ConfigLoader {
         parameters: testBoundParameters,
         passFail: testPassFail,
         waveform: testWaveform,
+        signalsOfInterest: testSignalsOfInterest,
         resources: mergedResources,
         timeout: testTimeout,
         sourceLanguages: mergedSourceLanguages,

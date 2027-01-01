@@ -192,22 +192,6 @@
   "@configLoadWarningsDismiss": {
     "description": "Button that hides the project load-warnings banner."
   },
-  "runScreenTitle": "실행",
-  "@runScreenTitle": {
-    "description": "Title shown on the Run detail screen (placeholder route — populated in later phases)."
-  },
-  "runScreenPlaceholder": "대시보드의 실행 선택기에서 이 실행을 여세요. 즐겨찾기 가능한 경로는 메인 창의 인스펙터 창과 동일한 데이터를 표시합니다.",
-  "@runScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/runs/:id route reached without context."
-  },
-  "testDetailScreenTitle": "테스트 상세",
-  "@testDetailScreenTitle": {
-    "description": "Title shown on the Test detail screen (placeholder route — populated in later phases)."
-  },
-  "testDetailScreenPlaceholder": "대시보드의 결과 표에서 이 테스트를 여세요. 즐겨찾기 가능한 경로는 메인 창의 인스펙터 창과 동일한 데이터를 표시합니다.",
-  "@testDetailScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/tests/:id route reached without context."
-  },
   "actionCategoryApp": "SimCrux",
   "@actionCategoryApp": {
     "description": "Menu bar / overflow menu category label for the host application menu (macOS application menu, the first menu)."
@@ -3043,6 +3027,15 @@
       }
     }
   },
+  "settingsFormalToolsSlangBuiltIn": "{tool}: 내장",
+  "@settingsFormalToolsSlangBuiltIn": {
+    "description": "Formal tools report line for {tool} (a program name, never translated) when its frontend is built into Yosys and needs no plugin.",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
   "settingsFormalToolsMissing": "{tool}: 찾지 못함",
   "@settingsFormalToolsMissing": {
     "description": "Formal tools report line for {tool} (a program name, never translated) when it was not found.",
@@ -4038,6 +4031,14 @@
   "glsReasonPortShape": "넷리스트의 포트가 테스트벤치가 연결하는 설계와 일치하지 않습니다. SimCrux는 넷리스트를 변형하지 않습니다. 버스 포트가 비트로 분할되지 않았는지 확인하세요.",
   "glsReasonGateBuildFailed": "게이트 레벨 실행을 빌드하지 못했습니다. 로그를 확인하세요.",
   "glsReasonModelsMissing": "PDK의 셀 모델을 찾지 못했습니다. 설정 > 엔진에서 PDK 루트를 설정하세요.",
+  "glsReasonSdfNeedsPdkModels": "Liberty에서 생성한 모델에는 타이밍 아크가 없습니다. 지연 주석 시뮬레이션에는 PDK의 모델(models: pdk)을 사용하세요.",
+  "glsReasonLibertyNotRecorded": "실행에 기본 코너의 Liberty 파일이 기록되어 있지 않아 셀 모델을 생성하지 못했습니다.",
+  "glsReasonLibertyUnreadable": "실행의 Liberty 파일을 읽지 못해 셀 모델을 생성하지 못했습니다.",
+  "glsReasonCellsUnmodelled": "Liberty에서 생성한 모델로 시뮬레이션할 수 없는 셀을 넷리스트가 사용하므로 아무것도 실행하지 않았습니다.",
+  "glsNoteUnmodelledCells": "모델이 없는 셀: {cells}.",
+  "glsNoteUnmodelledCellsMore": "{more, plural, =1{모델이 없는 셀: {cells} 외 1개.} other{모델이 없는 셀: {cells} 외 {more}개.}}",
+  "glsNoteModelsLiberty": "셀 모델: {liberty}에서 생성.",
+  "glsGeneratedModelsBanner": "Liberty에서 생성한 모델을 사용한 게이트 수준 시뮬레이션은 {pdk}에서 아직 측정되지 않았습니다. 이 결과는 측정되지 않은 것으로 읽으세요.",
   "glsReasonNetlistMissing": "이 실행에는 요청한 종류의 넷리스트가 없습니다.",
   "glsReasonRunUnreadable": "이 실행의 기록을 읽지 못했습니다.",
   "glsReasonNoDesignSources": "이 테스트의 소스 중에 이 실행이 합성한 설계 소스가 없습니다.",

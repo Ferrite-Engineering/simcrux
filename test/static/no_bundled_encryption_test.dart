@@ -221,12 +221,12 @@ Iterable<File> _dartFilesUnder(List<String> roots) sync* {
 /// Collects every named argument called `password`, whatever it is passed
 /// to: in a file that imports `package:archive` none is expected at all.
 class _PasswordArgumentFinder extends RecursiveAstVisitor<void> {
-  final found = <NamedExpression>[];
+  final found = <NamedArgument>[];
 
   @override
-  void visitNamedExpression(NamedExpression node) {
-    if (node.name.label.name == 'password') found.add(node);
-    super.visitNamedExpression(node);
+  void visitNamedArgument(NamedArgument node) {
+    if (node.name.lexeme == 'password') found.add(node);
+    super.visitNamedArgument(node);
   }
 }
 

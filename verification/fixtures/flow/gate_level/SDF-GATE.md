@@ -85,6 +85,33 @@ and 8 ns (197), every one a known wrong value, no X and no message. Fast
 enough to run on every live check, it is the one the product's live test
 sweeps.
 
+## What changes on Icarus 14
+
+Every number above is Icarus 13 behaviour (the 14.0 (devel) build named under
+"Tools" predates the change below and behaves as 13 does). Icarus master
+(eb2f75a2, the 14.0 development cycle) differs in two ways (simcrux#95):
+
+- **Timing checks are enforced under `-gspecify`**: `$setup`, `$hold`,
+  `$setuphold`, `$recovery`, `$removal`, `$recrem`, `$width` and `$period`
+  (`vvp/tchk.cc`). On the MAC at 12 ns:
+
+  | Icarus | Differing samples | Gate-side result | Messages |
+  |---|---|---|---|
+  | 13.0 | 195 | 848 bits of wrong known values | none |
+  | master | 197 | 1759 bits of X | `$setuphold` timing violations |
+
+  So "a setup-violating period is a wrong capture, no X, no message" and the
+  header label "no timing checks" hold on 13 only. The live test
+  (`flow_sdf_gate_live_test.dart`) keeps the 13 assertions exactly and, on a
+  build that enforces the checks, accepts only the measured master profile
+  above. The test decides by probing for a `$setuphold` message from a deliberate
+  violation, not by version string. The PicoRV32 case was not measured on an
+  enforcing build and is skipped only there.
+- **The SDF abort message was reworded.** 13.0 prints `Too many errors: syntax
+  error`; master prints `SDF parsing stopped ... First parser error at line
+  N`. The live test asserts the recorded `malformed_cond_line` (1676), not the
+  wording.
+
 ## Commands
 
 From the repository root, with an OSS CAD Suite and the sky130 PDK from ciel:

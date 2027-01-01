@@ -59,6 +59,17 @@ void main() {
       File('$_fixtures/rtl/path_adder.v').copySync(
         p.join(project.path, 'path_adder.v'),
       );
+      // A header in another directory, one whose name has a space, and a
+      // define it needs: what a core that includes across directories asks
+      // of synthesis.
+      Directory(p.join(project.path, 'rtl')).createSync();
+      File('$_fixtures/rtl/included_adder.v').copySync(
+        p.join(project.path, 'rtl', 'included_adder.v'),
+      );
+      Directory(p.join(project.path, 'hdr dir')).createSync();
+      File('$_fixtures/rtl/include/adder_width.vh').copySync(
+        p.join(project.path, 'hdr dir', 'adder_width.vh'),
+      );
       File(p.join(project.path, 'simcrux.yaml')).writeAsStringSync('''
 version: "1"
 simulators:
@@ -83,6 +94,16 @@ flow:
       top: path_adder
       sources: [path_adder.v]
       freq_mhz: 1000
+    - name: adder_included
+      kind: nextpnr
+      family: ice40
+      device: up5k
+      package: sg48
+      top: included_adder
+      sources: [rtl/included_adder.v]
+      include_dirs: ["hdr dir"]
+      defines: {ADDER_WIDTH: 24}
+      freq_mhz: 12
 ''');
     });
     tearDownAll(() => project.deleteSync(recursive: true));
@@ -113,6 +134,10 @@ flow:
         expect(verdicts, <String, String>{
           'flow/adder_met': _expectedVerdict('path_ice40_met'),
           'flow/adder_violated': _expectedVerdict('path_ice40_violated'),
+          // The same circuit as path_adder (rtl/included_adder.v), so the
+          // same verdict at 12 MHz; without the include directory or the
+          // define, synthesis stops and the verdict is `stopped`.
+          'flow/adder_included': _expectedVerdict('path_ice40_met'),
         });
         expect(code, 1);
       },

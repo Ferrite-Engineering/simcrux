@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_app_info/crux_app_info.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
 import 'package:crux_license/crux_license.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,13 +142,8 @@ void main() {
       await tester.pumpWidget(_buildApp());
       await _openDialog(tester);
       final labels = tester
-          .widgetList<Text>(
-            find.descendant(
-              of: find.byType(OutlinedButton),
-              matching: find.byType(Text),
-            ),
-          )
-          .map((t) => t.data)
+          .widgetList<CruxButton>(find.byType(CruxButton))
+          .map((b) => b.label)
           .toList();
       expect(labels, const [
         'Visit Website',
@@ -164,9 +161,9 @@ void main() {
       await tester.pumpWidget(_buildApp());
       await _openDialog(tester);
       // The action row wraps below the fold on the 800x600 test surface.
-      await tester.ensureVisible(find.text('Acknowledgments'));
+      await tester.ensureVisible(findCruxButton('Acknowledgments'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Acknowledgments'));
+      await tester.tap(findCruxButton('Acknowledgments'));
       await tester.pumpAndSettle();
       expect(find.byType(LicensePage), findsOneWidget);
     });
@@ -174,13 +171,13 @@ void main() {
     testWidgets('shows "Visit Website" button', (tester) async {
       await tester.pumpWidget(_buildApp());
       await _openDialog(tester);
-      expect(find.text('Visit Website'), findsOneWidget);
+      expect(findCruxButton('Visit Website'), findsOneWidget);
     });
 
     testWidgets('shows "Copy Version Info" button', (tester) async {
       await tester.pumpWidget(_buildApp());
       await _openDialog(tester);
-      expect(find.text('Copy Version Info'), findsOneWidget);
+      expect(findCruxButton('Copy Version Info'), findsOneWidget);
     });
 
     testWidgets('"Copy Version Info" button is enabled once build info loads', (
@@ -189,11 +186,8 @@ void main() {
       await tester.pumpWidget(_buildApp());
       await _openDialog(tester);
 
-      final button = tester.widget<OutlinedButton>(
-        find.ancestor(
-          of: find.text('Copy Version Info'),
-          matching: find.byType(OutlinedButton),
-        ),
+      final button = tester.widget<CruxButton>(
+        findCruxButton('Copy Version Info'),
       );
       expect(button.onPressed, isNotNull);
     });

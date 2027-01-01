@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_cxp_ui/crux_cxp_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/remote/providers/cross_probe_visibility_provider.dart';
 import 'package:simcrux/features/remote/services/cross_probe_selection.dart';

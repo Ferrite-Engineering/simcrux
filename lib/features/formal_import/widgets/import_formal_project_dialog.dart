@@ -4,8 +4,8 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
-import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:simcrux/core/help_urls.dart';
 import 'package:simcrux/domain/models/formal_import_result.dart';
@@ -388,10 +388,10 @@ class _PathChooser extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        OutlinedButton(
+        CruxButton(
           key: buttonKey,
           onPressed: onPressed,
-          child: Text(buttonLabel),
+          label: buttonLabel,
         ),
       ],
     );

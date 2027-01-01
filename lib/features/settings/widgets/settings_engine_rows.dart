@@ -3,8 +3,9 @@
 
 import 'dart:async';
 
+import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/domain/models/app_settings.dart';
 import 'package:simcrux/features/settings/providers/app_settings_provider.dart';
@@ -173,13 +174,10 @@ class _BinaryPathFieldState extends ConsumerState<_BinaryPathField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return CruxTextField(
       controller: _controller,
       focusNode: _focus,
-      decoration: const InputDecoration(
-        isDense: true,
-        hintText: r'/usr/local/bin (leave empty to use $PATH)',
-      ),
+      placeholder: r'/usr/local/bin (leave empty to use $PATH)',
       onChanged: (value) => ref
           .read(binaryPathDraftsProvider.notifier)
           .set(widget.engineId, value),

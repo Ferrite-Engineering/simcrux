@@ -218,6 +218,7 @@ ConfigLoaderError _error({
   required Object? node,
   required String message,
   ConfigLoaderErrorSeverity severity = ConfigLoaderErrorSeverity.error,
+  String? code,
 }) {
   if (node is YamlNode) {
     final span = node.span;
@@ -228,12 +229,14 @@ ConfigLoaderError _error({
       line: span.start.line + 1,
       column: span.start.column + 1,
       severity: severity,
+      code: code,
     );
   }
   return ConfigLoaderError.generic(
     path: path,
     message: message,
     severity: severity,
+    code: code,
   );
 }
 

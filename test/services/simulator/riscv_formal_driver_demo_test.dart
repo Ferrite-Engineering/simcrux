@@ -195,6 +195,32 @@ void main() {
       );
     });
 
+    test('a replay does not mention a `.sby` `[files]` map: this track '
+        'never reads one', () async {
+      final driver = RiscvFormalDriver();
+      final scheduler = LocalJobScheduler(
+        driverRegistry: SimulatorDriverRegistry({driver.id: driver}),
+        config: RegressionConfig(
+          projectFilePath: '/fake/simcrux.yaml',
+          schemaVersion: '1',
+          suites: const [],
+          simulatorBinaries: const {},
+        ),
+        runRoot: runRoot.path,
+      );
+      final events = await scheduler
+          .submit(
+            RegressionRequest(runId: 'r1', tests: [demoSpec('insn_add_pass')]),
+          )
+          .toList();
+      final lines = [
+        for (final e in events.whereType<TestLog>()) e.line,
+      ];
+      expect(lines, isNotEmpty);
+      expect(lines.where((l) => l.contains('[files]')), isEmpty);
+      expect(lines.where((l) => l.contains('formal.sby_file')), isEmpty);
+    });
+
     test('a clean proof really passes', () async {
       final results = await run([demoSpec('insn_add_pass')]);
       expect(results['formal/insn_add_pass']!.status, TestStatus.pass);

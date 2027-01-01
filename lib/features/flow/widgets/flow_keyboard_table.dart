@@ -4,9 +4,9 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_table/crux_table.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// A Flow table on `crux_table`: its header, its cells and its widths, with
@@ -27,6 +27,37 @@ import 'package:flutter/services.dart';
 /// table's scroll bar: Material's desktop thumb (8) and its margin (2), and
 /// two to spare, so the thumb never sits on the last column's text.
 const double kFlowTableScrollbarGutter = 12;
+
+/// What a Flow table row draws: [fill] behind its cells and [ring] round it,
+/// [ringWidth] wide, each colour null for none.
+///
+/// The focus is drawn as an outline on the current row, never by colour
+/// alone: the row is also the one the reader names. Under the standard theme
+/// the current row is tinted with the primary container at 50 % and, while
+/// the table has focus, ringed 1.5 px in the primary colour. A high-contrast
+/// theme turns that container the other way (light on dark, dark on light),
+/// so at part alpha it lands mid-tone under the cells' text; there the
+/// current row is not tinted but ringed in the body text colour
+/// (`onSurface`), 1 px, and
+/// 2 px while the table has focus.
+@visibleForTesting
+({Color? fill, Color? ring, double ringWidth}) flowTableRowPaint(
+  ColorScheme scheme, {
+  required bool highContrast,
+  required bool current,
+  required bool focused,
+}) {
+  if (!current) return (fill: null, ring: null, ringWidth: 0);
+  if (highContrast) {
+    return (fill: null, ring: scheme.onSurface, ringWidth: focused ? 2 : 1);
+  }
+  return (
+    // crux-hc: guarded, the high-contrast branch above rings the row instead
+    fill: scheme.primaryContainer.withValues(alpha: 0.5),
+    ring: focused ? scheme.primary : null,
+    ringWidth: 1.5,
+  );
+}
 
 class FlowKeyboardTable<C extends Enum> extends StatefulWidget {
   /// Creates the table.
@@ -252,6 +283,7 @@ class _FlowKeyboardTableState<C extends Enum>
     final scheme = theme.colorScheme;
     final current = _current;
     final focused = _focus.hasFocus;
+    final highContrast = MediaQuery.highContrastOf(context);
     final value = current < 0 ? '' : widget.rowLabel(current);
 
     final header = ExcludeSemantics(
@@ -274,7 +306,13 @@ class _FlowKeyboardTableState<C extends Enum>
       itemExtent: kCruxTableRowHeight,
       itemCount: widget.rowCount,
       itemBuilder: (context, index) {
-        final isCurrent = index == current;
+        final paint = flowTableRowPaint(
+          scheme,
+          highContrast: highContrast,
+          current: index == current,
+          focused: focused,
+        );
+        final ring = paint.ring;
         final menu = widget.contextMenuEntries;
         final row = GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -285,14 +323,10 @@ class _FlowKeyboardTableState<C extends Enum>
           onTap: () => _onRowTap(index),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: isCurrent
-                  ? scheme.primaryContainer.withValues(alpha: 0.5)
-                  : null,
-              // The focus is drawn as an outline on the current row, never
-              // by colour alone: the row is also the one the reader names.
-              border: isCurrent && focused
-                  ? Border.all(color: scheme.primary, width: 1.5)
-                  : null,
+              color: paint.fill,
+              border: ring == null
+                  ? null
+                  : Border.all(color: ring, width: paint.ringWidth),
             ),
             child: Padding(
               padding: const EdgeInsets.only(right: kFlowTableScrollbarGutter),

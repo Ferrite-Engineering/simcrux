@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_window_chrome/crux_window_chrome.dart'
     show windowChromeLeftResizeEdge;
 import 'package:crux_workspace/crux_workspace.dart' as crux;
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/dashboard/widgets/simcrux_toolbar.dart';
 import 'package:simcrux/features/workspace/domain/simcrux_tab_payload.dart';
@@ -13,6 +13,7 @@ import 'package:simcrux/features/workspace/providers/container_managers.dart';
 import 'package:simcrux/features/workspace/providers/empty_canvas_content_provider.dart';
 import 'package:simcrux/features/workspace/providers/workspace_provider.dart';
 import 'package:simcrux/features/workspace/widgets/empty_canvas_content.dart';
+import 'package:simcrux/features/workspace/widgets/pane_trailing_actions.dart';
 import 'package:simcrux/features/workspace/widgets/regression_status_bar.dart';
 import 'package:simcrux/features/workspace/widgets/regression_tab_content.dart';
 import 'package:simcrux/features/workspace/widgets/simcrux_viewer_tab_bar_strings.dart';
@@ -100,6 +101,10 @@ class WorkspaceScreen extends ConsumerWidget {
                         ? Builder(builder: emptyCanvasBuilder)
                         : const EmptyCanvasContent(),
                   ),
+                  // Per-pane trailing affordance: the split button, shown
+                  // while the workspace can split.
+                  paneTrailingActionsBuilder: (_, _) =>
+                      const PaneTrailingActions(),
                   tabContentBuilder: (ctx, tab) =>
                       RegressionTabContent(tab: tab),
                 ),

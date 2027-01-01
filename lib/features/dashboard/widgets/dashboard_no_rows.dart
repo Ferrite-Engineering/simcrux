@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/dashboard/providers/dashboard_providers.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
@@ -39,10 +39,10 @@ class DashboardNoRows extends ConsumerWidget {
     }
     return CruxPanelEmptyState(
       message: l10n.dashboardNoMatches,
-      action: TextButton.icon(
+      action: CruxButton(
         onPressed: () => ref.read(dashboardFilterProvider.notifier).reset(),
-        icon: const Icon(Icons.clear, size: 18),
-        label: Text(l10n.dashboardFilterClear),
+        icon: Icons.clear,
+        label: l10n.dashboardFilterClear,
       ),
     );
   }

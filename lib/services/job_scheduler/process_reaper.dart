@@ -21,6 +21,16 @@ abstract class ReapableProcess implements TestProcess {
   /// The terminal signal [ProcessReaper.terminateTree] delivered to this
   /// process tree, or `null` if the reaper never terminated it.
   KillSignal? get killSignal;
+
+  /// Writes [data] to the process's standard input and flushes it.
+  ///
+  /// For a child that speaks a line protocol on stdin, such as the Pro
+  /// overlay's driver plugins. [data] is encoded with the `encoding` given
+  /// to [ProcessReaper.spawnGrouped]. Completes with an error when stdin
+  /// is closed (the process has exited), or with an [UnsupportedError]
+  /// when the spawn offers no stdin ([NoopProcessReaper] over a
+  /// [ProcessLauncher]).
+  Future<void> writeStdin(String data);
 }
 
 /// Spawns processes so their entire descendant tree can be reaped, and
@@ -44,11 +54,18 @@ abstract class ProcessReaper {
   /// Spawn [executable] with [args] such that [terminateTree] can later
   /// reap the whole descendant tree. [environment] / [workingDirectory]
   /// mirror `Process.start`.
+  ///
+  /// [encoding] is the child's stdio encoding: stdout and stderr are
+  /// decoded with it and [ReapableProcess.writeStdin] encodes with it.
+  /// Null keeps the system encoding the built-in drivers read engine
+  /// output with; a child with a UTF-8 wire protocol passes `utf8`, since
+  /// the system encoding on Windows is the active code page.
   Future<ReapableProcess> spawnGrouped(
     String executable,
     List<String> args, {
     Map<String, String>? environment,
     String? workingDirectory,
+    Encoding? encoding,
   });
 
   /// Terminate [handle]'s process tree: deliver `SIGTERM` to every tree
@@ -160,12 +177,15 @@ class NoopProcessReaper extends EscalatingProcessReaper {
 
   final ProcessLauncher _launcher;
 
+  /// [encoding] is not honoured: a [ProcessLauncher] decodes its own
+  /// output and offers no stdin.
   @override
   Future<ReapableProcess> spawnGrouped(
     String executable,
     List<String> args, {
     Map<String, String>? environment,
     String? workingDirectory,
+    Encoding? encoding,
   }) async {
     final process = await _launcher(
       executable,
@@ -216,6 +236,10 @@ class _LauncherReapable extends MutableReapableProcess {
   @override
   bool kill([ProcessSignal signal = ProcessSignal.sigterm]) =>
       _inner.kill(signal);
+
+  @override
+  Future<void> writeStdin(String data) async =>
+      throw UnsupportedError('a ProcessLauncher spawn offers no stdin');
 }
 
 /// POSIX reaper: kills the whole descendant chain.
@@ -228,6 +252,15 @@ class _LauncherReapable extends MutableReapableProcess {
 /// Cocotb `make → python → vvp` chain is reaped rather than orphaned.
 /// Dart cannot `setpgid` a child, so descendant discovery — not a
 /// negative-PGID signal — is the portable, footgun-free strategy.
+///
+/// The `SIGTERM` pass records every descendant pid it finds on the handle.
+/// A child that honours `SIGTERM` while a descendant ignores it leaves that
+/// descendant reparented to init, where `pgrep -P <child>` no longer finds
+/// it; so [isAlive] also counts a recorded descendant that is still running
+/// (a zombie is not running), and the `SIGKILL` pass signals the recorded
+/// pids directly as well as walking the child again. A descendant forked
+/// after the `SIGTERM` pass by a child that has since exited is not known
+/// and is not reaped.
 class PosixProcessGroupReaper extends EscalatingProcessReaper {
   @override
   Future<ReapableProcess> spawnGrouped(
@@ -235,6 +268,7 @@ class PosixProcessGroupReaper extends EscalatingProcessReaper {
     List<String> args, {
     Map<String, String>? environment,
     String? workingDirectory,
+    Encoding? encoding,
   }) async {
     final process = await Process.start(
       executable,
@@ -242,7 +276,7 @@ class PosixProcessGroupReaper extends EscalatingProcessReaper {
       environment: environment,
       workingDirectory: workingDirectory,
     );
-    return _OsReapable(process);
+    return _OsReapable(process, encoding);
   }
 
   @override
@@ -251,25 +285,64 @@ class PosixProcessGroupReaper extends EscalatingProcessReaper {
 
   @override
   void signalOne(ReapableProcess member, KillSignal signal) {
-    _killTree((member as _OsReapable)._process.pid, processSignalFor(signal));
+    final handle = member as _OsReapable;
+    final osSignal = processSignalFor(signal);
+    final recorded = handle._descendants;
+    // An exited child's pid may already name an unrelated process.
+    if (!handle._exited) _killTree(handle._process.pid, osSignal, recorded);
+    if (signal == KillSignal.sigkill) {
+      // Reparented descendants are no longer under the child's pid: signal
+      // what the SIGTERM pass recorded, with whatever each has forked.
+      for (final pid in recorded.toList()) {
+        if (_running(pid)) _killTree(pid, osSignal, recorded);
+      }
+    }
   }
 
   @override
-  bool isAlive(ReapableProcess member) => !(member as _OsReapable)._exited;
+  bool isAlive(ReapableProcess member) {
+    final handle = member as _OsReapable;
+    return !handle._exited || handle._descendants.any(_running);
+  }
 
-  void _killTree(int pid, ProcessSignal signal) {
+  /// Signals [pid] and, depth first, every descendant `pgrep -P` lists,
+  /// adding each descendant's pid to [recorded].
+  void _killTree(int pid, ProcessSignal signal, Set<int> recorded) {
     try {
       final probe = Process.runSync('pgrep', <String>['-P', '$pid']);
       if (probe.exitCode == 0) {
         for (final line in (probe.stdout as String).split('\n')) {
           final child = int.tryParse(line.trim());
-          if (child != null) _killTree(child, signal);
+          if (child != null) {
+            recorded.add(child);
+            _killTree(child, signal, recorded);
+          }
         }
       }
     } on Object {
       // pgrep absent / unusable: fall through to the direct kill.
     }
     Process.killPid(pid, signal);
+  }
+
+  /// Whether [pid] is a running process. `ps` exits non-zero for a pid that
+  /// does not exist; a zombie (state `Z`) has already exited and only waits
+  /// for its parent to collect it, so it is not running. When `ps` cannot be
+  /// run the pid counts as gone, as the walk itself needs `pgrep`.
+  static bool _running(int pid) {
+    try {
+      final probe = Process.runSync('ps', <String>[
+        '-o',
+        'stat=',
+        '-p',
+        '$pid',
+      ]);
+      if (probe.exitCode != 0) return false;
+      final state = (probe.stdout as String).trim();
+      return state.isNotEmpty && !state.startsWith('Z');
+    } on Object {
+      return false;
+    }
   }
 }
 
@@ -286,6 +359,9 @@ class PosixProcessGroupReaper extends EscalatingProcessReaper {
 /// The tree reaping itself is best-effort and integration-tested only (see
 /// [PosixProcessGroupReaper]). [host], [start] and [runSync] default to the
 /// live process and exist so the resolution can be tested on any machine.
+/// Unlike the POSIX reaper it records no descendants: when the child itself
+/// exits during the grace, `taskkill /F /T` is not sent, and a descendant
+/// that outlived it is not reaped.
 class WindowsJobObjectReaper extends EscalatingProcessReaper {
   /// Creates a [WindowsJobObjectReaper].
   WindowsJobObjectReaper({
@@ -315,6 +391,7 @@ class WindowsJobObjectReaper extends EscalatingProcessReaper {
     List<String> args, {
     Map<String, String>? environment,
     String? workingDirectory,
+    Encoding? encoding,
   }) async {
     final process = await start(
       _liveHost.requireExecutable(executable, childEnvironment: environment),
@@ -322,7 +399,7 @@ class WindowsJobObjectReaper extends EscalatingProcessReaper {
       environment: environment,
       workingDirectory: workingDirectory,
     );
-    return _OsReapable(process);
+    return _OsReapable(process, encoding);
   }
 
   @override
@@ -354,21 +431,28 @@ class WindowsJobObjectReaper extends EscalatingProcessReaper {
 /// [ReapableProcess] over a real `dart:io` [Process] (carries a PID for
 /// the OS reapers).
 class _OsReapable extends MutableReapableProcess {
-  _OsReapable(this._process) {
+  _OsReapable(this._process, Encoding? encoding)
+    : _encoding = encoding ?? const SystemEncoding() {
     unawaited(_process.exitCode.then((_) => _exited = true));
   }
 
   final Process _process;
+  final Encoding _encoding;
   bool _exited = false;
+
+  /// Descendant pids [PosixProcessGroupReaper] found while signalling this
+  /// tree, kept so a descendant reparented after its parent exited can
+  /// still be checked and killed.
+  final Set<int> _descendants = <int>{};
 
   @override
   Stream<String> get stdout => _process.stdout
-      .transform(const SystemEncoding().decoder)
+      .transform(_encoding.decoder)
       .transform(const LineSplitter());
 
   @override
   Stream<String> get stderr => _process.stderr
-      .transform(const SystemEncoding().decoder)
+      .transform(_encoding.decoder)
       .transform(const LineSplitter());
 
   @override
@@ -377,6 +461,33 @@ class _OsReapable extends MutableReapableProcess {
   @override
   bool kill([ProcessSignal signal = ProcessSignal.sigterm]) =>
       _process.kill(signal);
+
+  /// The latest [writeStdin], which the next one waits for.
+  Future<void> _lastWrite = Future<void>.value();
+
+  // Encoded here rather than by setting the sink's encoding, so a handle
+  // whose stdin is never written never touches the sink.
+  //
+  // Serialised: an `add` while the previous write's `flush` is pending
+  // throws "StreamSink is bound to a stream", so two requests sent together
+  // (a plugin's `cancel` and `shutdown`) would lose the second. Each write
+  // waits for the one before it, so both arrive, in call order. A failed
+  // write reports to its own caller and does not stop the next being tried.
+  @override
+  Future<void> writeStdin(String data) {
+    final previous = _lastWrite;
+    final write = () async {
+      try {
+        await previous;
+      } on Object {
+        // The earlier caller has this error; this write is tried on its own.
+      }
+      _process.stdin.add(_encoding.encode(data));
+      await _process.stdin.flush();
+    }();
+    _lastWrite = write;
+    return write;
+  }
 }
 
 /// The platform-appropriate production reaper.

@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_flow/crux_flow.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/core/shortcuts/simcrux_action.dart';
 import 'package:simcrux/features/flow/providers/flow_providers.dart';
 import 'package:simcrux/features/inspector/providers/selected_test_provider.dart';
-import 'package:simcrux/features/inspector/widgets/inspector_action_label.dart';
+import 'package:simcrux/features/inspector/widgets/inspector_action_button.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 import 'package:simcrux/services/flow/flow_metric_keys.dart';
 import 'package:simcrux/services/flow/flow_run_importer.dart';
@@ -45,7 +45,7 @@ List<Widget> flowHandoffButtons(
     design: id.startsWith(prefix) ? id.substring(prefix.length) : null,
   );
   Widget button(SimcruxAction action, String label, IconData icon) =>
-      OutlinedButton.icon(
+      InspectorActionButton(
         key: ValueKey('flowHandoff.${action.name}'),
         onPressed: () {
           ref.read(flowSelectedRunProvider.notifier).select(target);
@@ -54,8 +54,8 @@ List<Widget> flowHandoffButtons(
             SimcruxActionIntent(action),
           );
         },
-        icon: Icon(icon),
-        label: InspectorActionLabel(label),
+        icon: icon,
+        label: label,
       );
   return switch (flowKind) {
     FlowKind.librelane => <Widget>[

@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart';
-import 'package:flutter/material.dart';
 import 'package:simcrux/core/theme/simcrux_colors.dart';
 
 /// Builders for the SimCrux themes: the brand seed and canvas colours over
@@ -35,14 +35,17 @@ abstract final class SimcruxTheme {
       _build(Brightness.dark, highContrast: true);
 
   static ThemeData _build(Brightness brightness, {bool highContrast = false}) {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: SimcruxColors.brandSeed,
-      brightness: brightness,
-      // Material 3 raises the tonal separation between roles as the
-      // contrast level climbs; 1.0 is the maximum and is what the
-      // high-contrast accessibility themes want.
-      contrastLevel: highContrast ? 1 : 0,
-    );
+    // High contrast is the suite's one high-contrast scheme for the brand
+    // seed: Material 3's maximum-contrast scheme with fully opaque borders.
+    final colorScheme = highContrast
+        ? cruxHighContrastColorScheme(
+            seedColor: SimcruxColors.brandSeed,
+            brightness: brightness,
+          )
+        : ColorScheme.fromSeed(
+            seedColor: SimcruxColors.brandSeed,
+            brightness: brightness,
+          );
     final canvas = brightness == Brightness.dark
         ? SimcruxColors.darkCanvasBackground
         : SimcruxColors.lightCanvasBackground;

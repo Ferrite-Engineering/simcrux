@@ -42,18 +42,34 @@ void main() {
       collect(router.configuration.routes);
       // `project` is retired (workspace now owns the project landing);
       // `welcome` was the legacy Welcome screen, replaced by
-      // `workspace`.
-      expect(
-        names,
-        containsAll(<String>{
-          'workspace',
-          'settings',
-          'run',
-          'testDetail',
-        }),
-      );
+      // `workspace`. `run` and `testDetail` were placeholder stubs that
+      // nothing navigated to; the web build is router-less.
+      expect(names, <String>{'workspace', 'settings'});
+      expect(names.contains('run'), isFalse);
+      expect(names.contains('testDetail'), isFalse);
       expect(names.contains('welcome'), isFalse);
       expect(names.contains('project'), isFalse);
+    });
+
+    test('the retired run and test-detail URLs match no route', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final router = container.read(appRouterProvider);
+      for (final location in <String>[
+        '/projects/demo/runs/run-1',
+        '/projects/demo/runs/run-1/tests/t-1',
+      ]) {
+        final match = router.configuration.findMatch(Uri.parse(location));
+        expect(
+          match.matches.any((m) {
+            final route = m.route;
+            return route is GoRoute && route.name != null;
+          }),
+          isFalse,
+          reason: location,
+        );
+      }
     });
   });
 }

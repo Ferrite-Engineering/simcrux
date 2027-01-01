@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/domain/models/config_loader_error.dart';
 import 'package:simcrux/domain/models/regression_config.dart';
@@ -131,11 +131,18 @@ class _ConfigLoadWarningsBannerState
                 ],
               ),
             ),
-            TextButton(
+            CruxButton(
+              variant: CruxButtonVariant.tertiary,
+              // A tertiary label is the primary colour, which a high-contrast
+              // theme makes as light (or as dark) as this container: there
+              // it takes the banner's own text colour.
+              foregroundColor: MediaQuery.highContrastOf(context)
+                  ? onColor
+                  : null,
               // The config's own list, so a load that brings different
               // advisories (a new instance) brings the banner back.
               onPressed: () => setState(() => _dismissed = all),
-              child: Text(l10n.configLoadWarningsDismiss),
+              label: l10n.configLoadWarningsDismiss,
             ),
           ],
         ),

@@ -6,8 +6,8 @@
 // section, not only in the exports and the raw log. The messages below are
 // the driver's own, as measured in the app on 2026-12-04.
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/domain/enums/test_status.dart';
 import 'package:simcrux/domain/models/dashboard_row.dart';
@@ -18,7 +18,7 @@ import 'package:simcrux/features/inspector/widgets/inspector_formal_notes.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
 
 const String _readError =
-    'SymbiYosys stopped in its `base` step for task `prove`, so the proof '
+    'SymbiYosys stopped in its `base` step for task `prove`, so it '
     'did not run: ERROR: Unsupported bounded eventually at sva_eventually '
     '(i5) at refused.sv:2.';
 
@@ -73,9 +73,9 @@ Future<void> _pump(
     locale: locale,
     localizationsDelegates: const [
       L10N.delegate,
-      GlobalMaterialLocalizations.delegate,
+      cruxMaterialLocalizationsDelegate,
       GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
+      cruxCupertinoLocalizationsDelegate,
     ],
     supportedLocales: L10N.supportedLocales,
     home: Scaffold(body: InspectorFormalNotes(selection: selection)),

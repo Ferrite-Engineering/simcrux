@@ -17,9 +17,10 @@
 // verbatim). WaveCrux and NetCrux both had one; SimCrux did not.
 
 import 'package:crux_command_palette/crux_command_palette.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_license/crux_license.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_toolbar/crux_toolbar.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/core/shortcuts/action_category.dart';
@@ -276,10 +277,13 @@ void main() {
               continue;
             }
             expect(keyFinder, findsOneWidget, reason: '$a button missing');
-            // The shared CruxToolbarButton wraps the IconButton, so reach
+            // The shared CruxToolbarButton wraps the CruxIconButton, so reach
             // through rather than casting the keyed widget itself.
-            final button = tester.widget<IconButton>(
-              find.descendant(of: keyFinder, matching: find.byType(IconButton)),
+            final button = tester.widget<CruxIconButton>(
+              find.descendant(
+                of: keyFinder,
+                matching: find.byType(CruxIconButton),
+              ),
             );
             expect(
               button.onPressed != null,

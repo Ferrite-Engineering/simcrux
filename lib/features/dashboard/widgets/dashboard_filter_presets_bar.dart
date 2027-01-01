@@ -1,7 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simcrux/features/dashboard/providers/dashboard_providers.dart';
 import 'package:simcrux/features/dashboard/providers/filter_presets_provider.dart';
@@ -39,8 +40,8 @@ class DashboardFilterPresetsBar extends ConsumerWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           for (final preset in presets)
-            ChoiceChip(
-              label: Text(presetLabel(l10n, preset)),
+            CruxChip.selectable(
+              label: presetLabel(l10n, preset),
               selected: preset.filter == activeFilter,
               onSelected: (_) => notifier.setAll(preset.filter),
             ),

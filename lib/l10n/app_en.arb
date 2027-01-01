@@ -100,7 +100,7 @@
   "@settingsShortcutExportSuccess": {
     "description": "Snackbar after a successful keymap export"
   },
-  "settingsShortcutExportFailure": "Couldn’t export shortcuts: {error}",
+  "settingsShortcutExportFailure": "Could not export shortcuts: {error}",
   "@settingsShortcutExportFailure": {
     "description": "Snackbar when keymap export fails",
     "placeholders": {
@@ -122,7 +122,7 @@
       }
     }
   },
-  "settingsShortcutImportFailure": "Couldn’t import shortcuts: {error}",
+  "settingsShortcutImportFailure": "Could not import shortcuts: {error}",
   "@settingsShortcutImportFailure": {
     "description": "Snackbar when keymap import fails",
     "placeholders": {
@@ -163,11 +163,11 @@
   "@configLoadingPlaceholder": {
     "description": "Body shown in the tab while the config file is being read and validated."
   },
-  "configLoadFailedTitle": "Couldn't load this project",
+  "configLoadFailedTitle": "Could not load this project",
   "@configLoadFailedTitle": {
     "description": "Header for the config-load-error empty state shown when the loader threw on the configured path."
   },
-  "configLoadFailedDetail": "Couldn't load `{path}`:\n\n{reason}\n\nFix the issue and re-open the project, or pick a different config from File > Open Config….",
+  "configLoadFailedDetail": "Could not load `{path}`:\n\n{reason}\n\nFix the issue and re-open the project, or pick a different config from File > Open Config….",
   "@configLoadFailedDetail": {
     "description": "Body of the config-load-error empty state. Includes the failing path and the loader's reason verbatim.",
     "placeholders": {
@@ -194,22 +194,6 @@
   "configLoadWarningsDismiss": "Dismiss",
   "@configLoadWarningsDismiss": {
     "description": "Button that hides the project load-warnings banner until the project is loaded again."
-  },
-  "runScreenTitle": "Run",
-  "@runScreenTitle": {
-    "description": "Title shown on the Run detail screen (placeholder route — populated in later phases)."
-  },
-  "runScreenPlaceholder": "Open this run from the dashboard's run picker. The bookmarkable route surfaces the same data as the inspector pane in the main window.",
-  "@runScreenPlaceholder": {
-    "description": "Body shown on the bookmarkable /projects/:id/runs/:id route when reached without context."
-  },
-  "testDetailScreenTitle": "Test detail",
-  "@testDetailScreenTitle": {
-    "description": "Title shown on the Test detail screen (placeholder route — populated in later phases)."
-  },
-  "testDetailScreenPlaceholder": "Open this test from the dashboard's results table. The bookmarkable route surfaces the same data as the inspector pane in the main window.",
-  "@testDetailScreenPlaceholder": {
-    "description": "Body shown on the bookmarkable /projects/:id/tests/:id route when reached without context."
   },
   "actionCategoryApp": "SimCrux",
   "@actionCategoryApp": {
@@ -530,7 +514,7 @@
   "@dashboardLoading": {
     "description": "Placeholder shown while the dashboard waits for the first results stream update."
   },
-  "dashboardError": "Failed to read run results.",
+  "dashboardError": "Could not read run results.",
   "@dashboardError": {
     "description": "Placeholder shown when the dashboard fails to read the active result store."
   },
@@ -734,7 +718,7 @@
   "@inspectorActionOpenSource": {
     "description": "Button label that opens the test's top-module testbench source in the configured editor."
   },
-  "inspectorOpenSourceFailed": "Couldn't start the editor \"{command}\". Check Settings > Editors > Editor command.",
+  "inspectorOpenSourceFailed": "Could not start the editor \"{command}\". Check Settings > Editors > Editor command.",
   "@inspectorOpenSourceFailed": {
     "description": "Snackbar when Open testbench source could not start the configured editor. {command} is the first word of the editor command template (e.g. code).",
     "placeholders": {
@@ -2121,7 +2105,7 @@
       }
     }
   },
-  "updateCheckFailed": "Couldn’t check for updates.",
+  "updateCheckFailed": "Could not check for updates.",
   "@updateCheckFailed": {
     "description": "Non-fatal message shown when a manual update check fails (network or malformed manifest)."
   },
@@ -3329,6 +3313,15 @@
         "type": "String"
       },
       "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFormalToolsSlangBuiltIn": "{tool}: built in",
+  "@settingsFormalToolsSlangBuiltIn": {
+    "description": "Formal tools report line for {tool} (a program name, never translated) when its frontend is built into Yosys and needs no plugin.",
+    "placeholders": {
+      "tool": {
         "type": "String"
       }
     }
@@ -4557,6 +4550,66 @@
   "@glsReasonModelsMissing": {
     "description": "Why a gate-level test did not run. PDK is process design kit. The menu path is spoken as written."
   },
+  "glsReasonSdfNeedsPdkModels": "Models generated from the Liberty have no timing arcs. Use the PDK's own models (models: pdk) for a delay-annotated simulation.",
+  "@glsReasonSdfNeedsPdkModels": {
+    "description": "Why a gate-level test did not run: generated cell models met a delay (SDF) file. Liberty is a file format name, never translated. 'models: pdk' is a configuration key and value, never translated."
+  },
+  "glsReasonLibertyNotRecorded": "The run records no Liberty file for its default corner, so no cell models could be generated.",
+  "@glsReasonLibertyNotRecorded": {
+    "description": "Why a gate-level test did not run with cell models generated from the Liberty file. Liberty is a file format name, never translated."
+  },
+  "glsReasonLibertyUnreadable": "The run's Liberty file could not be read, so no cell models could be generated.",
+  "@glsReasonLibertyUnreadable": {
+    "description": "Why a gate-level test did not run with cell models generated from the Liberty file. Liberty is a file format name, never translated."
+  },
+  "glsReasonCellsUnmodelled": "The netlist uses cells that the models generated from the Liberty cannot simulate, so nothing was run.",
+  "@glsReasonCellsUnmodelled": {
+    "description": "Why a gate-level test did not run, when its cell models were generated from the Liberty file. Liberty is a file format name, never translated."
+  },
+  "glsNoteUnmodelledCells": "Cells without a model: {cells}.",
+  "@glsNoteUnmodelledCells": {
+    "description": "Inspector line naming each cell the generated models cannot simulate, with its reason token. {cells} is a list of cell names and tokens, never translated.",
+    "placeholders": {
+      "cells": {
+        "type": "String",
+        "example": "sky130_fd_sc_hd__dlclkp_1 statetable_edge"
+      }
+    }
+  },
+  "glsNoteUnmodelledCellsMore": "{more, plural, =1{Cells without a model: {cells}, and 1 more.} other{Cells without a model: {cells}, and {more} more.}}",
+  "@glsNoteUnmodelledCellsMore": {
+    "description": "Inspector line naming the first ten cells the generated models cannot simulate, each with its reason token, then counting the rest. {cells} is a list of cell names and tokens, never translated; {more} is how many cells are not named.",
+    "placeholders": {
+      "cells": {
+        "type": "String",
+        "example": "sky130_fd_sc_hd__dlclkp_1 statetable_edge"
+      },
+      "more": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "glsNoteModelsLiberty": "Cell models: generated from {liberty}.",
+  "@glsNoteModelsLiberty": {
+    "description": "Inspector line: the cell models were generated from this Liberty file. {liberty} is a file name, never translated.",
+    "placeholders": {
+      "liberty": {
+        "type": "String",
+        "example": "sky130_fd_sc_hd__tt_025C_1v80.lib"
+      }
+    }
+  },
+  "glsGeneratedModelsBanner": "Gate-level simulation with models generated from the Liberty is not yet measured on {pdk}; read this result as unmeasured.",
+  "@glsGeneratedModelsBanner": {
+    "description": "Note on a gate-level result simulated with generated cell models on a PDK where that is not yet measured. {pdk} is the PDK's name, never translated. Liberty is a file format name, never translated.",
+    "placeholders": {
+      "pdk": {
+        "type": "String",
+        "example": "gf180mcuD"
+      }
+    }
+  },
   "glsReasonNetlistMissing": "The run holds no netlist of the kind asked for.",
   "@glsReasonNetlistMissing": {
     "description": "Why a gate-level test did not run."
@@ -4826,7 +4879,7 @@
   "@appearanceConfirmUninstallConfirmLabel": {
     "description": "Destructive confirm action on the uninstall confirmation dialog"
   },
-  "appearanceImportFailedMessage": "Failed to import theme pack: {reason}",
+  "appearanceImportFailedMessage": "Could not import theme pack: {reason}",
   "@appearanceImportFailedMessage": {
     "description": "Snackbar shown when importing a theme pack fails",
     "placeholders": {
@@ -4853,7 +4906,7 @@
       }
     }
   },
-  "appearanceExportFailedMessage": "Failed to export theme: {reason}",
+  "appearanceExportFailedMessage": "Could not export theme: {reason}",
   "@appearanceExportFailedMessage": {
     "description": "Snackbar shown when exporting the active theme fails",
     "placeholders": {

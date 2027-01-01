@@ -23,6 +23,7 @@ class GlsResultView {
     required this.simulator,
     required this.strictX,
     this.reason,
+    this.reasonDetail,
     this.realDiffs,
     this.xDiffs,
     this.firstDiffPs,
@@ -39,7 +40,36 @@ class GlsResultView {
     this.scope,
     this.clock,
     this.failureMessage,
+    this.models = 'pdk',
+    this.modelsLiberty,
+    this.unmodelledCells,
+    this.unmodelledMore = 0,
   });
+
+  /// Where the cell models came from: `pdk` or `liberty`.
+  final String models;
+
+  /// The Liberty file generated models came from, as a base name.
+  final String? modelsLiberty;
+
+  /// The cells generated models could not simulate, as the result names
+  /// them (`<cell> <reason>, ...`, the first ten), when the test did not run
+  /// for that. Cell names and tokens only.
+  final String? unmodelledCells;
+
+  /// How many more such cells there are than [unmodelledCells] names; 0 when
+  /// it names them all.
+  final int unmodelledMore;
+
+  /// [unmodelledCells] as the command line says it, the remainder counted in
+  /// English.
+  String? get unmodelledCellsText =>
+      unmodelledCells == null || unmodelledMore == 0
+      ? unmodelledCells
+      : '$unmodelledCells, and $unmodelledMore more';
+
+  /// Whether the cell models were generated from the Liberty.
+  bool get generatedModels => models == 'liberty';
 
   /// The view of [result], or null when it is not a gate-level result.
   static GlsResultView? of(TestResult result) {
@@ -50,6 +80,9 @@ class GlsResultView {
       testId: result.testId,
       outcome: outcome,
       reason: GlsNotRunReason.fromWireName(m[GlsMetricKeys.reason]),
+      reasonDetail: GlsReasonDetail.fromWireName(
+        m[GlsMetricKeys.reasonDetail],
+      ),
       netlist: m[GlsMetricKeys.netlist] ?? 'nl',
       delays: m[GlsMetricKeys.delays] ?? 'functional',
       simulator: m[GlsMetricKeys.simulator] ?? 'icarus',
@@ -69,6 +102,10 @@ class GlsResultView {
       scope: m[GlsMetricKeys.scope],
       clock: m[GlsMetricKeys.clock],
       failureMessage: result.failureMessage,
+      models: m[GlsMetricKeys.models] ?? 'pdk',
+      modelsLiberty: m[GlsMetricKeys.modelsLiberty],
+      unmodelledCells: m[GlsMetricKeys.unmodelledCells],
+      unmodelledMore: int.tryParse(m[GlsMetricKeys.unmodelledMore] ?? '') ?? 0,
     );
   }
 
@@ -80,6 +117,10 @@ class GlsResultView {
 
   /// Why it did not run, when it did not.
   final GlsNotRunReason? reason;
+
+  /// The closed detail of a [GlsNotRunReason.modelsMissing] result whose
+  /// cause is not a missing PDK file, when it has one.
+  final GlsReasonDetail? reasonDetail;
 
   /// `nl` or `pnl`.
   final String netlist;

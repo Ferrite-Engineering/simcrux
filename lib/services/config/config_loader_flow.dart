@@ -25,6 +25,10 @@ part of 'config_loader.dart';
 //   choose the executable SimCrux spawns and each has a safe default (the
 //   Settings choice, or the conventional name on PATH). With the gate closed
 //   they are dropped, with one advisory per block naming every dropped key.
+// - `include_dirs` and `defines` choose neither a program nor a command
+//   line: they reach the synthesis Yosys script as `-I` and `-D` values,
+//   checked here to be single tokens, the way `sources` are. They load with
+//   the gate closed, as a test's `include_dirs:` and `defines:` do.
 
 const Set<String> _kFlowKeys = <String>{'entries', 'ingest'};
 
@@ -48,6 +52,8 @@ const Set<String> _kFlowNextpnrKeys = <String>{
   'constraints',
   'top',
   'sources',
+  'include_dirs',
+  'defines',
   'freq_mhz',
   'detailed_timing',
   'netlist',
@@ -64,6 +70,8 @@ const Set<String> _kFlowNextpnrBuildKeys = <String>{
   'constraints',
   'top',
   'sources',
+  'include_dirs',
+  'defines',
   'freq_mhz',
   'detailed_timing',
   'extra_args',
@@ -74,6 +82,7 @@ const Set<String> _kFlowGlsKeys = <String>{
   'netlist',
   'strict_x',
   'clock',
+  'models',
 };
 
 const Set<String> _kFlowEquivKeys = <String>{
@@ -89,6 +98,12 @@ final RegExp _kFlowSafeName = RegExp(r'^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$');
 
 /// A HDL top-module identifier.
 final RegExp _kFlowIdentifier = RegExp(r'^[A-Za-z_][A-Za-z0-9_$]*$');
+
+/// A preprocessor define's value: emitted bare into the Yosys script as
+/// `-D NAME=VALUE`, so it may hold no white space (Yosys would split the
+/// token), no `;` (it ends a statement) and no double quote (Yosys keeps it
+/// as part of the token).
+final RegExp _kFlowDefineValueRefused = RegExp(r'[\s;"\x00]');
 
 FlowConfig? _readFlowConfig(
   YamlMap root,
@@ -529,6 +544,8 @@ FlowEntry? _readNextpnrEntry(
       }
     }
   }
+  final includeDirs = _readFlowIncludeDirs(node, label, filePath, errors);
+  final defines = _readFlowDefines(node, label, filePath, errors);
   final constraints = _readFlowPath(
     node,
     'constraints',
@@ -575,12 +592,143 @@ FlowEntry? _readNextpnrEntry(
     constraints: constraints,
     top: top,
     sources: sources,
+    includeDirs: includeDirs,
+    defines: defines,
     freqMhz: freq,
     detailedTiming: detailed == true,
     netlist: _readFlowNetlist(node, label, filePath, errors),
     extraArgs: extraArgs,
     handoff: handoff,
   );
+}
+
+/// A nextpnr entry's `include_dirs`: the directories synthesis searches for
+/// `` `include `` files, as written (the importer resolves them against the
+/// declaring file, as it does `sources`).
+///
+/// Each one reaches the Yosys script as `read_verilog -I <dir>`, so besides
+/// what no project path may hold ([_flowPathProblem]) a `;` or a double
+/// quote is refused here, where the message can name the entry, rather than
+/// when synthesis starts. White space is accepted: crux_yosys reaches such a
+/// directory through a link.
+List<String> _readFlowIncludeDirs(
+  YamlMap node,
+  String label,
+  String filePath,
+  List<ConfigLoaderError> errors,
+) {
+  final raw = node.nodes['include_dirs'];
+  if (raw == null) return const <String>[];
+  if (raw is! YamlList) {
+    errors.add(
+      _error(
+        path: filePath,
+        node: raw,
+        message: '`$label.include_dirs` must be a list of directories.',
+      ),
+    );
+    return const <String>[];
+  }
+  final out = <String>[];
+  for (final item in raw.nodes) {
+    final value = item.value;
+    final problem = value is! String
+        ? 'not a path'
+        : _flowPathProblem(value) ??
+              (value.contains(';')
+                  ? 'it contains `;`'
+                  : value.contains('"')
+                  ? 'it contains a double quote'
+                  : null);
+    if (problem == null) {
+      out.add(value as String);
+    } else {
+      errors.add(
+        _error(
+          path: filePath,
+          node: item,
+          message: '`$label.include_dirs` entry "$value": $problem.',
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+/// A nextpnr entry's `defines`: preprocessor defines for synthesis, name to
+/// value, the shape of a test's `defines:`.
+///
+/// Each one reaches the Yosys script bare, as `read_verilog -D NAME=VALUE`,
+/// so the name must be an identifier and the value one token: a string, a
+/// number or true or false, with no white space, `;` or double quote
+/// ([_kFlowDefineValueRefused]). An empty string defines the name with an
+/// empty body.
+Map<String, String> _readFlowDefines(
+  YamlMap node,
+  String label,
+  String filePath,
+  List<ConfigLoaderError> errors,
+) {
+  final raw = node.nodes['defines'];
+  if (raw == null) return const <String, String>{};
+  if (raw is! YamlMap) {
+    errors.add(
+      _error(
+        path: filePath,
+        node: raw,
+        message: '`$label.defines` must be a map of define names to values.',
+      ),
+    );
+    return const <String, String>{};
+  }
+  final out = <String, String>{};
+  for (final MapEntry(key: keyNode, value: valueNode) in raw.nodes.entries) {
+    final name = keyNode is YamlNode ? keyNode.value : keyNode;
+    if (name is! String || !_kFlowIdentifier.hasMatch(name)) {
+      errors.add(
+        _error(
+          path: filePath,
+          node: keyNode is YamlNode ? keyNode : raw,
+          message:
+              '`$label.defines` name "$name" must be an identifier: a letter '
+              r'or `_`, then letters, digits, `_` or `$`.',
+        ),
+      );
+      continue;
+    }
+    final value = valueNode.value;
+    final text = value is String
+        ? value
+        : (value is num || value is bool)
+        ? value.toString()
+        : null;
+    if (text == null) {
+      errors.add(
+        _error(
+          path: filePath,
+          node: valueNode,
+          message:
+              '`$label.defines.$name` must be a string, a number or true or '
+              'false. Write "" to define it with no value.',
+        ),
+      );
+      continue;
+    }
+    if (_kFlowDefineValueRefused.hasMatch(text)) {
+      errors.add(
+        _error(
+          path: filePath,
+          node: valueNode,
+          message:
+              '`$label.defines.$name` "$text" may not contain white space, '
+              '`;` or a double quote: Yosys reads it as one bare token.',
+        ),
+      );
+      continue;
+    }
+    out[name] = text;
+  }
+  return out;
 }
 
 FlowFusesocConfig? _readFlowFusesoc(
@@ -649,11 +797,24 @@ FlowGlsConfig? _readFlowGls(
     );
   }
   final clock = _readRiscvString(node, 'clock', sub, filePath, errors);
+  final models = node['models'] ?? 'pdk';
+  if (!FlowGlsConfig.kModels.contains(models)) {
+    errors.add(
+      _error(
+        path: filePath,
+        node: node.nodes['models'],
+        message: '`$sub.models` must be pdk or liberty (got "$models").',
+      ),
+    );
+  }
   return FlowGlsConfig(
     tests: tests,
     netlist: netlist is String ? netlist : 'nl',
     strictX: strictX == true,
     clock: clock,
+    models: models is String && FlowGlsConfig.kModels.contains(models)
+        ? models
+        : 'pdk',
   );
 }
 

@@ -222,6 +222,40 @@ void main() {
     });
   });
 
+  group('a project that only lists flow runs to show (simcrux#110)', () {
+    // Flow Runs reads the project's `flow.ingest` from the active config, so
+    // opening such a project must publish it whether or not autoRunOnOpen is
+    // on. There is nothing to run, so no run starts either way.
+    const ingestOnly = 'version: "1"\nflow:\n  ingest:\n    - runs/\n';
+
+    for (final autoStart in <bool>[false, true]) {
+      test('opening it with autoStart: $autoStart arms the tab and starts '
+          'no run', () async {
+        final container = ProviderContainer(
+          overrides: [
+            ...answeredTelemetryOverrides(),
+            configLoaderProvider.overrideWithValue(
+              ConfigLoader(readFile: (_) async => ingestOnly),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container
+            .read(regressionRunnerProvider.notifier)
+            .startFromConfigPath('/p/simcrux.yaml', autoStart: autoStart);
+
+        expect(container.read(configLoadErrorProvider), isNull);
+        final config = container.read(activeConfigProvider);
+        expect(config, isNotNull);
+        expect(config!.suites, isEmpty);
+        expect(config.flow!.ingest, hasLength(1));
+        expect(container.read(regressionRunnerProvider).value, isNull);
+        expect(container.read(resultStoreProvider), isNull);
+      });
+    }
+  });
+
   group('arm', () {
     test('publishes the config without a run', () async {
       final container = newContainer();

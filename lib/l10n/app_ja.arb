@@ -192,22 +192,6 @@
   "@configLoadWarningsDismiss": {
     "description": "Button that hides the project load-warnings banner."
   },
-  "runScreenTitle": "実行",
-  "@runScreenTitle": {
-    "description": "Title shown on the Run detail screen (placeholder route — populated in later phases)."
-  },
-  "runScreenPlaceholder": "ダッシュボードの実行ピッカーからこの実行を開いてください。ブックマーク可能なルートは、メインウィンドウのインスペクターペインと同じデータを表示します。",
-  "@runScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/runs/:id route reached without context."
-  },
-  "testDetailScreenTitle": "テスト詳細",
-  "@testDetailScreenTitle": {
-    "description": "Title shown on the Test detail screen (placeholder route — populated in later phases)."
-  },
-  "testDetailScreenPlaceholder": "ダッシュボードの結果テーブルからこのテストを開いてください。ブックマーク可能なルートは、メインウィンドウのインスペクターペインと同じデータを表示します。",
-  "@testDetailScreenPlaceholder": {
-    "description": "Body shown on /projects/:id/tests/:id route reached without context."
-  },
   "actionCategoryApp": "SimCrux",
   "@actionCategoryApp": {
     "description": "Menu bar / overflow menu category label for the host application menu (macOS application menu, the first menu)."
@@ -3043,6 +3027,15 @@
       }
     }
   },
+  "settingsFormalToolsSlangBuiltIn": "{tool}: 内蔵",
+  "@settingsFormalToolsSlangBuiltIn": {
+    "description": "Formal tools report line for {tool} (a program name, never translated) when its frontend is built into Yosys and needs no plugin.",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
   "settingsFormalToolsMissing": "{tool}: 見つかりません",
   "@settingsFormalToolsMissing": {
     "description": "Formal tools report line for {tool} (a program name, never translated) when it was not found.",
@@ -4038,6 +4031,14 @@
   "glsReasonPortShape": "ネットリストのポートが、テストベンチが接続する設計と一致しません。SimCrux はネットリストを作り替えません。バスポートがビットに分割されていないか確認してください。",
   "glsReasonGateBuildFailed": "ゲートレベルの実行をビルドできませんでした。ログを確認してください。",
   "glsReasonModelsMissing": "PDK のセルモデルが見つかりませんでした。設定 > エンジンで PDK のルートを設定してください。",
+  "glsReasonSdfNeedsPdkModels": "Liberty から生成したモデルにはタイミングアークがありません。遅延付きシミュレーションには PDK のモデル (models: pdk) を使ってください。",
+  "glsReasonLibertyNotRecorded": "実行にはデフォルトコーナーの Liberty ファイルが記録されていないため、セルモデルを生成できませんでした。",
+  "glsReasonLibertyUnreadable": "実行の Liberty ファイルを読み込めなかったため、セルモデルを生成できませんでした。",
+  "glsReasonCellsUnmodelled": "Liberty から生成したモデルではシミュレーションできないセルをネットリストが使っているため、何も実行しませんでした。",
+  "glsNoteUnmodelledCells": "モデルのないセル: {cells}。",
+  "glsNoteUnmodelledCellsMore": "{more, plural, =1{モデルのないセル: {cells}、ほか 1 件。} other{モデルのないセル: {cells}、ほか {more} 件。}}",
+  "glsNoteModelsLiberty": "セルモデル: {liberty} から生成。",
+  "glsGeneratedModelsBanner": "Liberty から生成したモデルによるゲートレベルシミュレーションは、{pdk} ではまだ測定されていません。この結果は未測定として読んでください。",
   "glsReasonNetlistMissing": "この実行には、指定された種類のネットリストがありません。",
   "glsReasonRunUnreadable": "この実行の記録を読み取れませんでした。",
   "glsReasonNoDesignSources": "このテストのソースに、この実行が合成した設計ソースが含まれていません。",

@@ -59,13 +59,17 @@ class SimRunRequest {
   final void Function(int finished, int submitted)? onProgress;
 }
 
-/// A finished run and the project's load advisories.
-typedef SimRunExecution = ({CiRunResult result, List<String> loadWarnings});
+/// A finished run and the project's load advisories
+/// (`RegressionConfig.loadWarnings`).
+typedef SimRunExecution = ({
+  CiRunResult result,
+  List<ConfigLoaderError> loadWarnings,
+});
 
 /// Runs a regression the way `--ci` does, from the same `CiRunner`.
 /// Throws what the run throws: a [HeadlessLicenseException], a
-/// [ConfigLoaderException], a [ProjectOutputPathException], or anything
-/// else for a run that broke.
+/// [ConfigLoaderException], an [IngestOnlyProjectException], a
+/// [ProjectOutputPathException], or anything else for a run that broke.
 typedef SimRunExecutor = Future<SimRunExecution> Function(SimRunRequest r);
 
 /// The four commands.
@@ -363,6 +367,16 @@ class SimCommands {
           for (final error in e.errors) _configError(error),
         ],
       );
+    } on IngestOnlyProjectException catch (e) {
+      return _fail(
+        kRunCommand,
+        McpOutcome.inputError,
+        McpDiagnostic.error(
+          IngestOnlyProjectException.code,
+          e.message,
+          fix: IngestOnlyProjectException.fix,
+        ),
+      );
     } on ProjectOutputPathException catch (e) {
       return _fail(
         kRunCommand,
@@ -409,8 +423,7 @@ class SimCommands {
       body: body,
       diagnostics: <McpDiagnostic>[
         ...verdict.diagnostics,
-        for (final w in execution.loadWarnings)
-          McpDiagnostic.warning('config.warning', w),
+        for (final w in execution.loadWarnings) _configWarning(w),
         if (result.replacedResultsOf case final other?)
           McpDiagnostic.warning(
             'results.replaced',
@@ -424,7 +437,6 @@ class SimCommands {
   }
 
   McpDiagnostic _configError(ConfigLoaderError error) {
-    final line = error.line;
     return McpDiagnostic.error(
       'input.config',
       error.message,
@@ -433,14 +445,31 @@ class SimCommands {
                 'it, run it from the command line: simcrux --ci <config> '
                 '--allow-project-tooling.'
           : null,
-      location: line != null && line >= 1 && p.isAbsolute(error.path)
-          ? McpSourceLocation(
-              file: error.path,
-              line: line,
-              column: error.column,
-            )
-          : null,
+      location: _configLocation(error),
     );
+  }
+
+  /// A load advisory as a `warning`. One with a code of its own (an unknown
+  /// key) gives that code, its message and its file and line; the others
+  /// keep the `config.warning` they have always had, the location written
+  /// into the message.
+  McpDiagnostic _configWarning(ConfigLoaderError warning) {
+    final code = warning.code;
+    if (code == null) {
+      return McpDiagnostic.warning('config.warning', warning.format());
+    }
+    return McpDiagnostic.warning(
+      code,
+      warning.message,
+      location: _configLocation(warning),
+    );
+  }
+
+  McpSourceLocation? _configLocation(ConfigLoaderError error) {
+    final line = error.line;
+    return line != null && line >= 1 && p.isAbsolute(error.path)
+        ? McpSourceLocation(file: error.path, line: line, column: error.column)
+        : null;
   }
 
   Future<McpDocument> _results(
