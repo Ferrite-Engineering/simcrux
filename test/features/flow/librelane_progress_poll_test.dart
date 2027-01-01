@@ -44,6 +44,16 @@ class _GatedProcess implements TestProcess {
   }
 }
 
+/// How long a wait for one of this run's own events may take. Every wait below
+/// ends as soon as its condition holds, so this bounds a hang and nothing
+/// else. The events cross real file I/O, a 20 ms poll timer and the trend
+/// database, which a loaded full run on one machine has taken past
+/// [pollUntil]'s five-second default.
+const Duration _kRunEventBound = Duration(seconds: 20);
+
+Future<bool> _eventually(bool Function() condition) =>
+    pollUntil(condition, timeout: _kRunEventBound);
+
 /// The desktop app's progress for a LibreLane run, end to end and live: the
 /// real driver polls a run directory that grows while the run is in flight,
 /// and each new step reaches the app's own log providers (the ones the log
@@ -129,10 +139,10 @@ void main() {
     List<String> shown() => sub.read();
 
     await container.read(regressionRunnerProvider.notifier).start(config);
-    expect(await pollUntil(() => tag != null), isTrue);
+    expect(await _eventually(() => tag != null), isTrue);
     final run = LibreLaneRunBuilder(design, tag: tag!)
       ..step('Yosys.Synthesis', complete: false);
-    expect(await pollUntil(() => shown().length == 1), isTrue);
+    expect(await _eventually(() => shown().length == 1), isTrue);
     expect(shown(), ['librelane: step 01-Yosys.Synthesis']);
     expect(process.exit.isCompleted, isFalse);
     expect(
@@ -141,7 +151,7 @@ void main() {
     );
 
     run.step('OpenROAD.Floorplan', complete: false);
-    expect(await pollUntil(() => shown().length == 2), isTrue);
+    expect(await _eventually(() => shown().length == 2), isTrue);
     expect(shown(), [
       'librelane: step 01-Yosys.Synthesis',
       'librelane: step 02-OpenROAD.Floorplan',
@@ -153,7 +163,7 @@ void main() {
       ..finalMetrics(cleanMetrics);
     process.exit.complete(0);
     expect(
-      await pollUntil(
+      await _eventually(
         () =>
             container.read(regressionRunnerProvider).value?.isFinished ?? false,
       ),
@@ -161,7 +171,7 @@ void main() {
     );
     // The step that appeared between the last poll and the exit comes from
     // the driver's final poll; the panel refreshes on its coalescing window.
-    expect(await pollUntil(() => shown().length == 3), isTrue);
+    expect(await _eventually(() => shown().length == 3), isTrue);
     expect(shown(), [
       'librelane: step 01-Yosys.Synthesis',
       'librelane: step 02-OpenROAD.Floorplan',
