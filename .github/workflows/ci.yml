@@ -202,6 +202,13 @@ jobs:
           verilator --version
           "$g/bin/ghdl" --version
 
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
+
       # `oss-cad-live` is excluded: those tests drive yosys, nextpnr, sby and
       # eqy, which this job does not install (an OSS CAD Suite is a ~1 GB
       # download). Left in, each would skip, and 23 intentional skips would
@@ -335,6 +342,13 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       # The script compiles with `dart build cli` (see its header for why not
       # `dart compile exe`) and smoke-tests the result with `--help`.

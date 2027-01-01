@@ -90,6 +90,13 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
+
       - name: Regenerate and check the nextpnr fixtures
         shell: bash
         env:
@@ -139,6 +146,13 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       - name: Regenerate and check the FuseSoC fixture
         shell: bash
@@ -281,6 +295,13 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       - name: Regenerate and check the LibreLane fixtures
         shell: bash
@@ -428,6 +449,13 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       - name: Run LibreLane through the docker launcher, and cancel it
         shell: bash
@@ -591,6 +619,13 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
+
       - name: Re-measure the gate-level gate, and run `simcrux flow gls` against the real tools
         shell: bash
         env:
@@ -692,6 +727,13 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
       - name: Re-measure the SDF gate against the real tools
         shell: bash

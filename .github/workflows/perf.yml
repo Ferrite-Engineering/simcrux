@@ -70,6 +70,13 @@ jobs:
       - name: Generate l10n
         run: flutter gen-l10n
 
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
+
       # Invoked by exact file path so the runner picks it up regardless of
       # the `*_test.dart` discovery glob applied to directory arguments.
       - name: Trend aggregate query — wall-clock budget
