@@ -1124,6 +1124,32 @@ endmodule
       expect(b.plans.single.skipDetail, 'gone.lib');
     });
 
+    test('a netlist that is here but cannot be scanned for its cells is '
+        'unreadable, not missing', () async {
+      final info = await libertyRun('  INV u0 (.A(a[0]), .Y(n0));');
+      // Bytes that are not UTF-8.
+      final nl = File(p.join(run, 'final', 'nl', 'dut.nl.v'))
+        ..writeAsBytesSync(<int>[0x6d, 0x6f, 0xff, 0xfe, 0x0a]);
+      final notUtf8 = await plan(info, <TestSpec>[macTest()], options: liberty);
+      expect(notUtf8.plans.single.skip, GlsNotRunReason.runUnreadable);
+
+      // Over the cell scan's 512 MiB bound: a sparse file, nothing written.
+      nl.openSync(mode: FileMode.write)
+        ..truncateSync(600 * 1024 * 1024)
+        ..closeSync();
+      final oversized = await plan(
+        info,
+        <TestSpec>[macTest()],
+        options: liberty,
+      );
+      expect(oversized.plans.single.skip, GlsNotRunReason.runUnreadable);
+
+      // Gone since the run was resolved: that one is missing.
+      nl.deleteSync();
+      final gone = await plan(info, <TestSpec>[macTest()], options: liberty);
+      expect(gone.plans.single.skip, GlsNotRunReason.netlistMissing);
+    });
+
     /// The one result of scheduling [set]'s plans.
     Future<TestResult> runOnly(
       GlsRunInfo info,

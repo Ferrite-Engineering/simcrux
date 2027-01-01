@@ -351,8 +351,8 @@ abstract final class GlsPlanner {
         out: file,
       );
       if (made.problem != null) return missing(made.problem);
-      if (made.unmodelled == null) {
-        return _allSkipped(info, selected, GlsNotRunReason.netlistMissing);
+      if (made.netlistProblem != null) {
+        return _allSkipped(info, selected, made.netlistProblem!);
       }
       if (made.unmodelled!.isNotEmpty) {
         final cells = made.unmodelled!;
@@ -421,11 +421,22 @@ abstract final class GlsPlanner {
   /// cell types against them, on [background]. Static, so the closure handed
   /// to the isolate captures these plain values only.
   ///
-  /// `problem` is a fixed token when the Liberty cannot be read;
-  /// `unmodelled` is null when the netlist cannot be read, else the cells it
-  /// instantiates that the models cannot simulate (the file is written
-  /// either way, for the record).
-  static Future<({String? problem, List<LibertyUnmodelledCell>? unmodelled})>
+  /// `problem` is a fixed token when the Liberty cannot be read.
+  /// `netlistProblem` is set when the netlist's cells cannot be scanned:
+  /// [GlsNotRunReason.netlistMissing] only when the file is gone (the run
+  /// resolved it, so it was there), else [GlsNotRunReason.runUnreadable]
+  /// (over the scan's size bound, bytes that are not UTF-8, no permission),
+  /// as the PDK-models path says for a netlist it cannot read.
+  /// `unmodelled` is otherwise the cells the netlist instantiates that the
+  /// models cannot simulate (the file is written either way, for the
+  /// record).
+  static Future<
+    ({
+      String? problem,
+      GlsNotRunReason? netlistProblem,
+      List<LibertyUnmodelledCell>? unmodelled,
+    })
+  >
   _generateModels(
     GlsBackgroundRunner background, {
     required String liberty,
@@ -444,11 +455,13 @@ abstract final class GlsPlanner {
     } on LibertyParseException {
       return (
         problem: GlsReasonDetail.libertyUnreadable.wireName,
+        netlistProblem: null,
         unmodelled: null,
       );
     } on FileSystemException {
       return (
         problem: GlsReasonDetail.libertyUnreadable.wireName,
+        netlistProblem: null,
         unmodelled: null,
       );
     }
@@ -457,10 +470,22 @@ abstract final class GlsPlanner {
     try {
       cells = await GlsNetlistCells.read(netlist);
     } on FileSystemException {
-      return (problem: null, unmodelled: null);
+      return (
+        problem: null,
+        netlistProblem: File(netlist).existsSync()
+            ? GlsNotRunReason.runUnreadable
+            : GlsNotRunReason.netlistMissing,
+        unmodelled: null,
+      );
     }
-    if (cells == null) return (problem: null, unmodelled: null);
-    return (problem: null, unmodelled: set.check(cells));
+    if (cells == null) {
+      return (
+        problem: null,
+        netlistProblem: GlsNotRunReason.runUnreadable,
+        unmodelled: null,
+      );
+    }
+    return (problem: null, netlistProblem: null, unmodelled: set.check(cells));
   });
 
   static GlsPlanSet _allSkipped(
