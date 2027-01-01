@@ -203,7 +203,9 @@ Liberty for its default corner; `liberty_unreadable` that its Liberty does
 not parse. None of the three is fixed by setting a PDK root; without a
 `reason_detail`, a model or Liberty file was not found.
 `simcrux flow models <liberty> --out <file> --json` writes the models alone
-and lists the cells it could not model (exit 1 when there are some).
+and lists the cells it could not model (exit 1 when there are some, 64 when
+no Liberty file is at the path, 65 when the Liberty does not parse, 2 when
+the output file cannot be written).
 
 **Citing a passing proof.** Under `capture: always`, a passing SymbiYosys row
 names its log in `stdout_path` and `location.file`, and that log holds the

@@ -972,8 +972,9 @@ class FlowCli {
   // ── models: functional cell models generated from a Liberty file ───────
 
   /// `flow models`: 0 when every cell is modelled, 1 when some cannot be
-  /// (the file is still written for the others), 2 when the Liberty cannot
-  /// be read.
+  /// (the file is still written for the others), 64 for a usage error or a
+  /// Liberty path where nothing exists, 65 when the Liberty exists but
+  /// cannot be read or parsed, 2 when the output file cannot be written.
   Future<int> _models(List<String> args) async {
     final parser = ArgParser()
       ..addOption('out')
@@ -991,6 +992,9 @@ class FlowCli {
       throw _UsageException('--power-define is not a macro name: $define');
     }
     final liberty = results.rest.first;
+    if (!File(liberty).existsSync()) {
+      throw _UsageException('no Liberty file at $liberty');
+    }
     final LibertyCellModelSet set;
     try {
       set = LibertyCellModels.generate(
@@ -1000,12 +1004,17 @@ class FlowCli {
       );
     } on LibertyParseException catch (e) {
       stderrSink('$programName flow models: ${e.description}');
-      return FlowExitCode.couldNotEvaluate;
+      return FlowExitCode.dataErr;
     } on FileSystemException catch (e) {
       stderrSink('$programName flow models: $liberty: ${e.message}');
+      return FlowExitCode.dataErr;
+    }
+    try {
+      await File(out).writeAsString(set.text);
+    } on FileSystemException catch (e) {
+      stderrSink('$programName flow models: cannot write $out: ${e.message}');
       return FlowExitCode.couldNotEvaluate;
     }
-    await File(out).writeAsString(set.text);
     final code = set.unmodelled.isEmpty
         ? FlowExitCode.met
         : FlowExitCode.violated;

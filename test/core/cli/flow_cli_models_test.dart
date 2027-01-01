@@ -97,7 +97,10 @@ library (one) {
     expect(r.code, 0);
   });
 
-  test('an unreadable Liberty exits 2; a missing --out is a usage '
+  // Exit codes are FlowExitCode's family contract (the flow usage block):
+  // 64 usage, 65 an input that exists but cannot be converted, 2 could not
+  // evaluate (here: the output could not be written).
+  test('a Liberty that does not parse exits 65; a missing --out is a usage '
       'error', () async {
     final bad = File(p.join(tmp.path, 'bad.lib'))
       ..writeAsStringSync('library (x) { cell (');
@@ -106,8 +109,28 @@ library (one) {
       '--out',
       p.join(tmp.path, 'm.v'),
     ]);
-    expect(r.code, 2);
+    expect(r.code, 65);
+    expect(r.err.single, startsWith('simcrux flow models: '));
     final missing = await models(<String>[_fixture]);
     expect(missing.code, 64);
+  });
+
+  test('a Liberty path where nothing exists is a usage error (64)', () async {
+    final r = await models(<String>[
+      p.join(tmp.path, 'absent.lib'),
+      '--out',
+      p.join(tmp.path, 'm.v'),
+    ]);
+    expect(r.code, 64);
+    expect(r.err.join('\n'), contains('no Liberty file at'));
+  });
+
+  test('an --out that cannot be written exits 2 with a message, not an '
+      'uncaught exception', () async {
+    final out = p.join(tmp.path, 'no', 'such', 'm.v');
+    final r = await models(<String>[_fixture, '--out', out]);
+    expect(r.code, 2);
+    expect(r.err.single, startsWith('simcrux flow models: cannot write $out'));
+    expect(r.out, isEmpty);
   });
 }
