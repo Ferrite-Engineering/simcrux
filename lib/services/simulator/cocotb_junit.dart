@@ -146,23 +146,25 @@ class CocotbJunitReport {
   /// a unit (`50ns`), or null when it cannot be stated.
   ///
   /// Cocotb writes each case's simulated *duration* and runs the cases one
-  /// after another in one simulation, so the time on the waveform is the sum
-  /// of the durations of the cases before it plus its own. A skipped case
-  /// adds nothing. When the failing case, or a case before it that ran, has no
-  /// time, the answer is null: an absent time beats an approximation.
+  /// after another in one simulation. It waits one simulator step
+  /// (`Timer(1)`) before each test after the first that runs, and measures
+  /// each duration from that test's own start, so the wait is in no
+  /// duration. results.xml does not record the simulator step, so the
+  /// position on the waveform is known exactly only when no earlier case
+  /// ran: then it is the failing case's own time. A skipped case never runs
+  /// and never waits. When a case ran before the failing one, or the failing
+  /// case has no time, the answer is null: an absent time beats an
+  /// approximation.
   String? get failureTime {
     final failing = _firstFailing;
     if (failing == null) return null;
-    var total = 0.0;
     for (final c in cases) {
-      if (c.status != 'SKIP') {
-        final t = c.simTimeNs;
-        if (t == null || !t.isFinite || t < 0) return null;
-        total += t;
-      }
       if (identical(c, failing)) break;
+      if (c.status != 'SKIP') return null;
     }
-    return '${_trim(total)}ns';
+    final t = failing.simTimeNs;
+    if (t == null || !t.isFinite || t < 0) return null;
+    return '${_trim(t)}ns';
   }
 }
 

@@ -197,7 +197,11 @@ void main() {
       expect(report.failureTime, '50ns');
     });
 
-    test('adds the cases that ran before it (cocotb times are durations)', () {
+    // Cocotb (regression.py `_execute`) starts every test after the first that
+    // runs one `Timer(1)` later and measures each duration from that test's
+    // own start, so a sum of durations falls one simulator step short per
+    // earlier test. results.xml does not record the step, so no sum is given.
+    test('is absent when a case ran before it: durations do not add up', () {
       final report = parseCocotbJunit(
         _suite(<String>[
           '<testcase classname="t" name="a" sim_time_ns="10.0"/>',
@@ -205,7 +209,17 @@ void main() {
           '<testcase classname="t" name="b" sim_time_ns="20.5"><failure message="m" type="E"/></testcase>',
         ]),
       )!;
-      expect(report.failureTime, '30.5ns');
+      expect(report.failureTime, isNull);
+    });
+
+    test('is its own time when only skipped cases come before it', () {
+      final report = parseCocotbJunit(
+        _suite(<String>[
+          '<testcase classname="t" name="s" sim_time_ns="0.0"><skipped/></testcase>',
+          '<testcase classname="t" name="b" sim_time_ns="20.5"><failure message="m" type="E"/></testcase>',
+        ]),
+      )!;
+      expect(report.failureTime, '20.5ns');
     });
 
     test('is absent when the failing case has no time', () {
