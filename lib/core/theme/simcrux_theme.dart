@@ -61,11 +61,27 @@ abstract final class SimcruxTheme {
         visualDensity: VisualDensity.adaptivePlatformDensity,
       ),
     );
-    return base.copyWith(
-      scaffoldBackgroundColor: canvas,
-      dataTableTheme: _dataTableTheme(base),
+    return _withTableHeader(base.copyWith(scaffoldBackgroundColor: canvas));
+  }
+
+  /// [base] with the chrome tokens of the active theme preset applied. The
+  /// base theme's extensions stay: on a desktop host it carries
+  /// `CruxDesktopTokens`, the marker the Crux Desktop widgets read.
+  static ThemeData chromed(ThemeData base, CruxThemeExtension chrome) {
+    final kept = base.extensions.values.toList();
+    // The table header colour is derived again: a preset may replace
+    // `surfaceContainerHighest`, and a `DataTableTheme` does not follow the
+    // colour scheme by itself.
+    return _withTableHeader(
+      applyChromeTokens(
+        base.copyWith(extensions: [...kept, chrome]),
+        chrome,
+      ),
     );
   }
+
+  static ThemeData _withTableHeader(ThemeData theme) =>
+      theme.copyWith(dataTableTheme: _dataTableTheme(theme));
 
   /// The suite's table header look for a `DataTable`: the small tables in
   /// reports and dialogs, which need no virtualizing and stay off

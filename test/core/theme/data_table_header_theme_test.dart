@@ -2,10 +2,34 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_material/crux_material.dart';
+import 'package:crux_theme/crux_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simcrux/core/theme/simcrux_theme.dart';
 
 void main() {
+  for (final preset in [
+    'solarized-dark',
+    'high-contrast-dark',
+    'oscilloscope',
+    'oled-xr',
+  ]) {
+    test('$preset: the DataTable header follows the preset', () {
+      final chrome = CruxThemeExtension(
+        theme: builtinPresets()[preset]!,
+      );
+      final base = SimcruxTheme.dark();
+      final data = SimcruxTheme.chromed(base, chrome);
+      expect(
+        data.colorScheme.surfaceContainerHighest,
+        isNot(base.colorScheme.surfaceContainerHighest),
+      );
+      expect(
+        data.dataTableTheme.headingRowColor?.resolve(<WidgetState>{}),
+        data.colorScheme.surfaceContainerHighest,
+      );
+    });
+  }
+
   for (final (name, theme) in <(String, ThemeData Function())>[
     ('light', SimcruxTheme.light),
     ('dark', SimcruxTheme.dark),

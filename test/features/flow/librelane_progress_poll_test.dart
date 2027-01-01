@@ -181,5 +181,7 @@ void main() {
     for (var i = 1; i < seen.length; i++) {
       expect(seen[i].take(seen[i - 1].length), seen[i - 1]);
     }
-  });
+    // Room for every wait to reach its own bound, so a hang is reported as
+    // the condition that stalled and not as a test timeout.
+  }, timeout: Timeout(_kRunEventBound * 6));
 }

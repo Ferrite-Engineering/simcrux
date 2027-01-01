@@ -789,19 +789,12 @@ class SimcruxApp extends ConsumerWidget {
     // Drive the Material brightness from the active preset (so picking
     // WaveCrux Light flips the chrome to light, Solarized Dark to dark,
     // etc.) and apply the preset's chrome tokens onto the base SimCrux
-    // theme. See applyChromeTokens in package:crux_theme/crux_theme.dart.
+    // theme. See SimcruxTheme.chromed.
     final cruxColorTheme = ref.watch(cruxColorThemeProvider);
     final chromeExt = CruxThemeExtension(theme: cruxColorTheme);
     final themeMode = themeModeFromBrightness(cruxColorTheme);
-    // The base theme's extensions stay: on a desktop host it carries
-    // `CruxDesktopTokens`, the marker the Crux Desktop widgets read.
-    ThemeData withChrome(ThemeData base) {
-      final kept = base.extensions.values.toList();
-      return applyChromeTokens(
-        base.copyWith(extensions: [...kept, chromeExt]),
-        chromeExt,
-      );
-    }
+    ThemeData withChrome(ThemeData base) =>
+        SimcruxTheme.chromed(base, chromeExt);
 
     final lightTheme = withChrome(SimcruxTheme.light());
     final darkTheme = withChrome(SimcruxTheme.dark());
