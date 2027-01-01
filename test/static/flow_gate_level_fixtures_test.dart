@@ -573,6 +573,64 @@ void main() {
     });
   });
 
+  group('the cases with models generated from the Liberty', () {
+    final doc = _json('$_gl/gls.expected.json');
+    final pdkCases = doc['cases'] as Map<String, dynamic>;
+    final liberty = doc['liberty'] as Map<String, dynamic>;
+    final cases = liberty['cases'] as Map<String, dynamic>;
+
+    test('each is a case the PDK record has, and none gates Verilator', () {
+      expect(liberty['rule'], contains('never gated'));
+      expect(cases.keys.toSet(), pdkCases.keys.toSet());
+      for (final entry in cases.entries) {
+        final blocks = (entry.value as Map<String, dynamic>).keys;
+        expect(
+          blocks.where((b) => b.contains('verilator')),
+          isEmpty,
+          reason: entry.key,
+        );
+        expect(
+          blocks.where((b) => b.startsWith('mutant_')),
+          isEmpty,
+          reason: '${entry.key}: the mutant is measured with the PDK models',
+        );
+      }
+    });
+
+    // A measurement shaped as the regenerator writes it: [x] x-asymmetry
+    // bits under Icarus, the testbench passing at both levels, 0 real bits.
+    Map<String, dynamic> run(int x) => <String, dynamic>{
+      'gls': <String, dynamic>{
+        'icarus': <String, dynamic>{
+          'rtl': <String, dynamic>{'compiled': true, 'passed': true},
+          'gate': <String, dynamic>{'compiled': true, 'passed': true},
+          'compare': <String, dynamic>{'real_bits': 0, 'x_asymmetry_bits': x},
+        },
+      },
+    };
+    final picorv32 = <String, dynamic>{
+      'icarus': (cases['picorv32'] as Map<String, dynamic>)['icarus'],
+    };
+
+    test("x_bits_as_pdk holds only for the PDK models' count on the same "
+        'netlist', () {
+      expect(
+        glsDifferences(picorv32, run(39344), live: true, pdk: run(39344)),
+        isEmpty,
+      );
+      const want =
+          "icarus x-asymmetry bits, against the PDK models': "
+          'want 39344, got 39343';
+      expect(
+        glsDifferences(picorv32, run(39343), live: true, pdk: run(39344)),
+        [want],
+      );
+      expect(glsDifferences(picorv32, run(39344), live: true), [
+        'icarus x-asymmetry bits: the PDK models were not measured',
+      ]);
+    });
+  });
+
   test('the recipe template carries the measured steps', () {
     final t = _file('$_eqy/flow_netlist.eqy.in').readAsStringSync();
     for (final line in [

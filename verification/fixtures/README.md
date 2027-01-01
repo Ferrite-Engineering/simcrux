@@ -37,7 +37,7 @@ Each corpus has a regenerator under `../../tool/`:
 | `flow/nextpnr/` | `tool/flow/regen_nextpnr_fixtures.sh --suite <oss-cad-suite dir>` (captures only; the expectation JSON files beside the captures are hand-written) |
 | `flow/fusesoc/` | `tool/flow/regen_fusesoc_fixture.sh --suite <oss-cad-suite dir> --yosys-dir <dir>` (needs network) |
 | `flow/librelane/` | `tool/flow/regen_librelane_fixtures.sh [--case <name>]`, inside a LibreLane checkout's Nix shell (captures and trims with `tool/flow/trim_run_fixture.py`; the expectation JSON files are hand-written) |
-| `flow/gate_level/`, `formal/eqy_flow/` | `python3 -I tool/flow/gate_level/regen_gate_level.py --suite <oss-cad-suite dir> --out <dir> [--run picorv32=<LibreLane run>] [--run picorv32_cg=<run>]` (re-measures and writes `gate_level.json` under `--out`, never into the fixtures; `gls.expected.json` and `recipe.expected.json` are hand-written) |
+| `flow/gate_level/`, `formal/eqy_flow/` | `python3 -I tool/flow/gate_level/regen_gate_level.py --suite <oss-cad-suite dir> --out <dir> [--run picorv32=<LibreLane run>] [--run picorv32_cg=<run>] [--models pdk --models liberty --simcrux <built CLI>]` (re-measures and writes `gate_level.json` under `--out`, never into the fixtures; `gls.expected.json` and `recipe.expected.json` are hand-written) |
 
 ## Adding a new fixture
 

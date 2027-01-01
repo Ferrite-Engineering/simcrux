@@ -626,11 +626,17 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
 
+      # The regenerator's `--models liberty` cases write their cell models with
+      # the built CLI's `simcrux flow models`, the binary users run.
+      - name: Build the standalone CLI
+        run: tool/build_cli.sh "${RUNNER_TEMP}/simcrux-cli"
+
       - name: Re-measure the gate-level gate, and run `simcrux flow gls` against the real tools
         shell: bash
         env:
           OSS_CAD_SUITE: ${{ runner.temp }}/oss-cad-suite/oss-cad-suite
           GATE_LEVEL_RUNS: ${{ runner.temp }}/librelane-runs
+          SIMCRUX_CLI: ${{ runner.temp }}/simcrux-cli/bundle/bin/simcrux
           FLOW_LIVE_REQUIRED: '1'
         run: |
           set -euo pipefail

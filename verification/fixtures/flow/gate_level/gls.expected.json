@@ -39,5 +39,35 @@
       "xprobe": {"real_bits": 0, "parity_x_samples": 199},
       "split_ports": {"compiles": false}
     }
+  },
+  "liberty": {
+    "rule": "The same cases with models generated from the run's Liberty for its default corner (simcrux flow models) in place of CELL_VERILOG_MODELS: under Icarus each gives the testbench verdict the PDK models give, 0 real differences and, on PicoRV32, the PDK models' x-asymmetry bit count on the same netlist; the power-aware netlist behaves as with the PDK models. Verilator is recorded in GLS-GATE.md, never gated",
+    "cases": {
+      "path_adder": {
+        "icarus": {"rtl_passes": true, "gate_passes": true, "real_bits": 0}
+      },
+      "picorv32": {
+        "icarus": {"rtl_passes": true, "gate_passes": true, "real_bits": 0, "x_only": true, "x_bits_as_pdk": true},
+        "icarus_pnl": {
+          "without_define_compiles": false,
+          "floating_passes": false,
+          "tied_passes": true,
+          "tied_real_bits": 0
+        }
+      },
+      "picorv32_cg": {
+        "icarus": {"rtl_passes": true, "gate_passes": true, "real_bits": 0, "x_only": true, "x_bits_as_pdk": true}
+      },
+      "path_adder_gf180mcuD": {
+        "icarus": {"rtl_passes": true, "gate_passes": true, "real_bits": 0}
+      },
+      "path_adder_ihp-sg13g2": {
+        "icarus": {"rtl_passes": true, "gate_passes": true, "real_bits": 0}
+      },
+      "mac": {
+        "plain": {"real_bits": 0, "x_samples": 1},
+        "xprobe": {"real_bits": 0, "parity_x_samples": 199}
+      }
+    }
   }
 }

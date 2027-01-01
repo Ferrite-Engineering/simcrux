@@ -139,69 +139,88 @@ void main() {
         });
       });
 
-      // The Yosys oracle, for the combinational cells Yosys's read_liberty
-      // (no -lib) models: the generated module proved equal to Yosys's by
-      // equiv_make, equiv_simple and equiv_status -assert. Sequential cells
-      // are decided by the PDK-model oracle below: Yosys proves over its own
-      // $dffsr and $dlatch semantics and cannot judge an event-driven model.
-      test(
-        'every combinational cell proves equal to Yosys read_liberty',
-        () async {
-          final yosys = p.join(_bin!, 'yosys');
-          if (!File(yosys).existsSync()) {
-            markTestSkipped('yosys missing in $_bin');
-            return;
-          }
-          final comb = <String>[];
-          final modules = StringBuffer();
-          final moduleText = RegExp(
-            r'^module (\S+) \([\s\S]*?^endmodule\n',
-            multiLine: true,
+      // The Yosys oracle: every cell Yosys's read_liberty (no -lib) models,
+      // which is every cell with an output except the clock gates (their
+      // outputs have a state table, not a function), proved equal to the
+      // generated module by equiv_make and equiv_status -assert. Three
+      // groups: combinational cells by equiv_simple; three-state cells with
+      // Yosys's $tribuf mapped to the same multiplexer onto z that the
+      // generated assign gives, by equiv_simple -undef, so high impedance
+      // must match as well as the driven value; cells with an `ff` or `latch`
+      // by clk2fflogic, equiv_simple -seq 2 and equiv_induct, over the
+      // generated module with only its storage block rewritten into a form
+      // Yosys maps to $dffsr and $dlatch (_yosysStorageForm). The generated
+      // event-driven block itself, and the clock gates, are decided by the
+      // PDK-model oracle below: Yosys proves over its own $dffsr and $dlatch
+      // semantics and cannot see an event-ordering error.
+      group('Yosys read_liberty', () {
+        final yosys = _bin == null ? '' : p.join(_bin!, 'yosys');
+
+        test('every cell Yosys models falls in a proved group', () {
+          final groups = _yosysGroups(library, set.text);
+          expect(groups.problems, isEmpty);
+          final cells = <String>{
+            for (final c in _benchCells(library))
+              if (!c.cell.groups.any((g) => g.name == 'statetable')) c.name,
+          };
+          expect(<String>{
+            ...groups.comb.keys,
+            ...groups.tri.keys,
+            ...groups.seq.keys,
+          }, cells);
+          expect(groups.comb, isNotEmpty);
+          expect(groups.seq, isNotEmpty);
+        });
+
+        test('every combinational cell proves equal', () async {
+          final groups = _yosysGroups(library, set.text);
+          final r = await _yosysProof(
+            yosys,
+            tmp,
+            'comb',
+            found!.liberty,
+            groups.comb,
+            const <String>['equiv_simple'],
           );
-          for (final m in moduleText.allMatches(set.text)) {
-            final name = m.group(1)!;
-            final text = m.group(0)!;
-            final cell = library.cell(name);
-            if (cell == null ||
-                cell.storage != null ||
-                cell.groups.any((g) => g.name == 'statetable') ||
-                cell.pins.any((p) => p.threeState != null) ||
-                !cell.pins.any(
-                  (p) => p.direction == LibertyPinDirection.output,
-                )) {
-              continue;
-            }
-            comb.add(name);
-            modules.write(
-              text.replaceFirst('module $name (', 'module lcm_gen_$name ('),
-            );
-          }
-          final gen = File(p.join(tmp.path, 'comb.v'))
-            ..writeAsStringSync(modules.toString());
-          final script = StringBuffer()
-            ..writeln(
-              'read_liberty -ignore_miss_func -ignore_miss_dir '
-              '-ignore_miss_data_latch ${found!.liberty}',
-            )
-            ..writeln('read_verilog ${gen.path}');
-          for (final name in comb) {
-            script.writeln('equiv_make $name lcm_gen_$name lcm_eq_$name');
-          }
-          script
-            ..writeln('select lcm_eq_*')
-            ..writeln('equiv_simple')
-            ..writeln('equiv_status -assert');
-          final ys = File(p.join(tmp.path, 'oracle.ys'))
-            ..writeAsStringSync(script.toString());
-          final r = await Process.run(yosys, <String>['-q', '-s', ys.path]);
-          expect(comb, isNotEmpty);
-          expect(
-            r.exitCode,
-            0,
-            reason: _tail('${r.stdout}\n${r.stderr}'),
+          expect(r.exitCode, 0, reason: r.log);
+        });
+
+        test('every three-state cell proves equal, high impedance '
+            'included', () async {
+          final groups = _yosysGroups(library, set.text);
+          if (groups.tri.isEmpty) return;
+          final map = File(p.join(tmp.path, 'tribuf_map.v'))
+            ..writeAsStringSync(_tribufMap);
+          final r = await _yosysProof(
+            yosys,
+            tmp,
+            'tri',
+            found!.liberty,
+            groups.tri,
+            const <String>['equiv_simple -undef'],
+            beforeMake: <String>['techmap -map ${map.path} t:\$tribuf'],
           );
-        },
-      );
+          expect(r.exitCode, 0, reason: r.log);
+        });
+
+        test('every flip-flop and latch cell proves equal by '
+            'induction', () async {
+          final groups = _yosysGroups(library, set.text);
+          final r = await _yosysProof(
+            yosys,
+            tmp,
+            'seq',
+            found!.liberty,
+            groups.seq,
+            const <String>[
+              'clk2fflogic',
+              'equiv_simple -seq 2',
+              'equiv_induct',
+            ],
+          );
+          expect(r.exitCode, 0, reason: r.log);
+        });
+      }, skip: _yosysMissing());
 
       test('every cell agrees with the PDK model after every input '
           'change', () async {
@@ -260,6 +279,202 @@ String _tail(String text) =>
 /// The first 4000 characters of [text].
 String _head(String text) =>
     text.length > 4000 ? text.substring(0, 4000) : text;
+
+/// Why the Yosys oracle cannot run, or null.
+String? _yosysMissing() {
+  final bin = _bin;
+  if (bin == null) return 'OSS_CAD_SUITE is unset';
+  if (!File(p.join(bin, 'yosys')).existsSync()) return 'yosys missing in $bin';
+  return null;
+}
+
+/// Yosys's `$tribuf` as the multiplexer onto z that a generated three-state
+/// assign reads as, so both sides of the miter carry high impedance the same
+/// way.
+const String _tribufMap = r'''
+module \$tribuf (A, EN, Y);
+  parameter WIDTH = 1;
+  input [WIDTH-1:0] A;
+  input EN;
+  output [WIDTH-1:0] Y;
+  assign Y = EN ? A : {WIDTH{1'bz}};
+endmodule
+''';
+
+/// Runs one Yosys miter: [liberty] read without `-lib`, the generated
+/// [modules] (cell name to module text, each renamed `lcm_gen_<cell>`),
+/// `proc`, [beforeMake], an `equiv_make` per cell, then [prove] on the
+/// `lcm_eq_*` modules and `equiv_status -assert`.
+Future<({int exitCode, String log})> _yosysProof(
+  String yosys,
+  Directory tmp,
+  String tag,
+  String liberty,
+  Map<String, String> modules,
+  List<String> prove, {
+  List<String> beforeMake = const <String>[],
+}) async {
+  expect(modules, isNotEmpty);
+  final gen = File(p.join(tmp.path, 'yosys_$tag.v'))
+    ..writeAsStringSync(modules.values.join());
+  final script = StringBuffer()
+    ..writeln(
+      'read_liberty -ignore_miss_func -ignore_miss_dir '
+      '-ignore_miss_data_latch $liberty',
+    )
+    ..writeln('read_verilog ${gen.path}')
+    ..writeln('proc');
+  beforeMake.forEach(script.writeln);
+  for (final name in modules.keys) {
+    script.writeln('equiv_make $name lcm_gen_$name lcm_eq_$name');
+  }
+  script.writeln('select lcm_eq_*');
+  prove.forEach(script.writeln);
+  script.writeln('equiv_status -assert');
+  final ys = File(p.join(tmp.path, 'yosys_$tag.ys'))
+    ..writeAsStringSync(script.toString());
+  final r = await Process.run(yosys, <String>['-q', '-s', ys.path]);
+  return (exitCode: r.exitCode, log: _tail('${r.stdout}\n${r.stderr}'));
+}
+
+/// The generated modules of [text] that the Yosys oracle proves, by group
+/// (cell name to module text renamed `lcm_gen_<cell>`), and the cells
+/// Yosys models that no group can take, with why. Cells without an output
+/// and the clock gates (a state table, which Yosys skips) are in none.
+({
+  Map<String, String> comb,
+  Map<String, String> tri,
+  Map<String, String> seq,
+  List<String> problems,
+})
+_yosysGroups(LibertyLibrary library, String text) {
+  final comb = <String, String>{};
+  final tri = <String, String>{};
+  final seq = <String, String>{};
+  final problems = <String>[];
+  final moduleText = RegExp(
+    r'^module (\S+) \([\s\S]*?^endmodule\n',
+    multiLine: true,
+  );
+  for (final m in moduleText.allMatches(text)) {
+    final name = m.group(1)!;
+    final cell = library.cell(name);
+    if (cell == null ||
+        cell.groups.any((g) => g.name == 'statetable') ||
+        !cell.pins.any((p) => p.direction == LibertyPinDirection.output)) {
+      continue;
+    }
+    final module = m
+        .group(0)!
+        .replaceFirst('module $name (', 'module lcm_gen_$name (');
+    if (cell.storage != null) {
+      final form = _yosysStorageForm(module, cell.storage!);
+      if (form.problem != null) {
+        problems.add('$name ${form.problem}');
+      } else {
+        seq[name] = form.text!;
+      }
+    } else if (cell.pins.any((p) => p.threeState != null)) {
+      tri[name] = module;
+    } else {
+      comb[name] = module;
+    }
+  }
+  return (comb: comb, tri: tri, seq: seq, problems: problems);
+}
+
+/// [module], a generated `ff` or `latch` module, with its event-driven
+/// storage block replaced by one Yosys maps to `$dffsr` or `$dlatch`, for
+/// the miter only: an `always` block on `posedge` of the clock, the set and
+/// the reset for a flip-flop, `always @*` for a latch, one block per state
+/// variable. Every other line (the ports, the generator's assigns of the
+/// clock, next state, data, enable, clear and preset expressions, the
+/// outputs) stays as generated. Both asynchronous inputs active set each
+/// state variable to its `clear_preset_var` (`L` or `H`; IQN's absent value
+/// is the complement of IQ's), as the Liberty Reference Manual says. A
+/// storage group this form cannot say (no clock or enable, another
+/// `clear_preset_var`, a second block) is returned as a problem.
+({String? text, String? problem}) _yosysStorageForm(
+  String module,
+  LibertyStorage storage,
+) {
+  ({String? text, String? problem}) fail(String why) =>
+      (text: null, problem: why);
+  final plain = RegExp(r'^[A-Za-z_][A-Za-z0-9_$]*$');
+  final names = storage.stateNames;
+  if (names.isEmpty || names.length > 2 || !names.every(plain.hasMatch)) {
+    return fail('state_names');
+  }
+  final ff = storage.kind == LibertyStorageKind.flipFlop;
+  if (ff && (storage.clockedOn == null || storage.nextState == null)) {
+    return fail('no_clock');
+  }
+  if (!ff && (storage.enable == null || storage.dataIn == null)) {
+    return fail('no_enable');
+  }
+  final clear = storage.clear != null;
+  final preset = storage.preset != null;
+  String? v1;
+  String? v2;
+  if (clear && preset) {
+    v1 = storage.clearPresetVar1?.trim().toUpperCase();
+    v2 = storage.clearPresetVar2?.trim().toUpperCase();
+    if (v1 != 'L' && v1 != 'H') return fail('clear_preset_var1');
+    v2 ??= v1 == 'L' ? 'H' : 'L';
+    if (v2 != 'L' && v2 != 'H') return fail('clear_preset_var2');
+  }
+  final blocks = RegExp(
+    r'^  always @\([^\n]*\) begin\n[\s\S]*?^  end\n',
+    multiLine: true,
+  ).allMatches(module).toList();
+  if (blocks.length != 1) return fail('storage_blocks');
+
+  final out = StringBuffer();
+  // One state variable: its reg, the value it captures, and the
+  // asynchronous input that sets it (preset for IQ, clear for IQN).
+  void variable(int i, String reg, String next, String? both) {
+    final setBy = i == 0 ? 'lcm_pre' : 'lcm_clr';
+    final resetBy = i == 0 ? 'lcm_clr' : 'lcm_pre';
+    final hasSet = i == 0 ? preset : clear;
+    final hasReset = i == 0 ? clear : preset;
+    String? s;
+    String? r;
+    if (hasSet) {
+      s = hasReset ? "$setBy & (~$resetBy | 1'b${both == 'H' ? 1 : 0})" : setBy;
+    }
+    if (hasReset) {
+      r = hasSet ? "$resetBy & (~$setBy | 1'b${both == 'L' ? 1 : 0})" : resetBy;
+    }
+    if (s != null) out.writeln('  wire lcm_y_s$i = $s;');
+    if (r != null) out.writeln('  wire lcm_y_r$i = $r;');
+    final branches = StringBuffer();
+    if (r != null) branches.write("if (lcm_y_r$i) $reg <= 1'b0; else ");
+    if (s != null) branches.write("if (lcm_y_s$i) $reg <= 1'b1; else ");
+    if (ff) {
+      final events = <String>[
+        'posedge lcm_ck',
+        if (s != null) 'posedge lcm_y_s$i',
+        if (r != null) 'posedge lcm_y_r$i',
+      ];
+      out.writeln(
+        '  always @(${events.join(' or ')}) $branches$reg <= $next;',
+      );
+    } else {
+      out.writeln('  always @* ${branches}if (lcm_en) $reg <= $next;');
+    }
+  }
+
+  final ns = ff ? 'lcm_ns' : 'lcm_d';
+  variable(0, names[0], ns, v1);
+  if (names.length > 1) variable(1, names[1], '(~$ns)', v2);
+  return (
+    text: module
+        .replaceRange(blocks.single.start, blocks.single.end, out.toString())
+        .replaceFirst("  reg lcm_kick;\n  initial #0 lcm_kick = 1'b1;\n", '')
+        .replaceFirst('  reg lcm_ck_q;\n', ''),
+    problem: null,
+  );
+}
 
 /// One library the oracle runs on: its Liberty and the PDK's own models,
 /// found under ciel's layout in PDK_ROOT or ~/.ciel.

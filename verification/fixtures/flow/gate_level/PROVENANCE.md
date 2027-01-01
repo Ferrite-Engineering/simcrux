@@ -56,7 +56,8 @@ and without `XPROBE`: identical.
 
 ```
 python3 -I tool/flow/gate_level/regen_gate_level.py --suite <oss-cad-suite> --out <dir> \
-    [--run picorv32=<run dir>] [--run picorv32_cg=<run dir>] [--pdk-root <dir>] [--case <name>]...
+    [--run picorv32=<run dir>] [--run picorv32_cg=<run dir>] [--pdk-root <dir>] [--case <name>]... \
+    [--models pdk|liberty]... [--simcrux <bundle>/bin/simcrux]
 ```
 
 It re-measures and writes `<dir>/gate_level.json`; it never writes into the
@@ -125,11 +126,28 @@ without any tool.
   The bench's sequences for a sequential cell come from that cell's Liberty
   `ff`, `latch` and clock-gate pin attributes, never from either model.
   The Yosys oracle reads the Liberty without `-lib`
-  (`read_liberty -ignore_miss_func -ignore_miss_dir -ignore_miss_data_latch`)
-  and runs `equiv_make <cell> lcm_gen_<cell>`, `equiv_simple` and
-  `equiv_status -assert` over the combinational cells.
+  (`read_liberty -ignore_miss_func -ignore_miss_dir -ignore_miss_data_latch`),
+  then the generated modules and `proc`, and runs `equiv_make <cell>
+  lcm_gen_<cell>` and `equiv_status -assert` over every cell Yosys models, in
+  three groups: the combinational cells after `equiv_simple`; the three-state
+  cells after `techmap` maps Yosys's `$tribuf` to `EN ? A : 1'bz` (the
+  multiplexer the generated assign reads as) and `equiv_simple -undef`, so z
+  must meet z; the `ff` and `latch` cells after `clk2fflogic`, `equiv_simple
+  -seq 2` and `equiv_induct`. For that last group the test rewrites only the
+  generated module's storage block, from the cell's own Liberty `ff` or
+  `latch` group, into `always @(posedge <clock> or posedge <set> or posedge
+  <reset>)` or `always @*` with the `clear_preset_var` value while both
+  asynchronous inputs are active; every assign the generator wrote (clock,
+  next state, data, enable, clear, preset, outputs) is proved as written.
 - **The gate-level cases** ran `simcrux flow gls <run> --models liberty` and
   `--models pdk` on the same runs and testbenches, then `gls_compare.py` on
   each pair of port dumps; the `pnl` compile and floating-supply cases and the
   MAC text dumps were run with `iverilog` and `vvp` directly on the generated
-  file the planner wrote.
+  file the planner wrote. Since 2027-01-01 the regenerator measures them too
+  (`--models liberty --simcrux <built CLI>`: the models from `simcrux flow
+  models` on the run's Liberty for `DEFAULT_CORNER`, with the run's named
+  physical cells as `--physical`), and the `liberty` block of
+  `gls.expected.json` holds their outcomes, written by hand from the table in
+  `GLS-GATE.md` ("Gate-level cases, sky130A"), never from the regenerator's
+  output. `x_bits_as_pdk` asks for the PicoRV32 x-asymmetry bit count to be
+  the PDK models' on the same netlist in the same run.

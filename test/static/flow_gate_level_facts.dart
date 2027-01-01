@@ -58,10 +58,17 @@ Object? _measured(Map<String, dynamic> got, String key) {
 /// With [live] the facts the case's `differs_by_platform` names are not
 /// compared: the measurement is of a netlist another platform's tool build
 /// wrote. Without it they are, exactly as recorded.
+///
+/// [pdk] is the same case measured with the PDK's own models in the same
+/// run, for a case measured with models generated from the Liberty:
+/// `x_bits_as_pdk` asks for the x-asymmetry bit count to be exactly the
+/// PDK models' on the same netlist, a relation rather than a number, since
+/// the netlist is regenerated per platform.
 List<String> glsDifferences(
   Map<String, dynamic> recorded,
   Map<String, dynamic> got, {
   bool live = false,
+  Map<String, dynamic>? pdk,
 }) {
   final want = live
       ? withoutPlatformFacts(recorded)
@@ -128,6 +135,22 @@ List<String> glsDifferences(
       final x = (cmp?['x_asymmetry_bits'] as int?) ?? 0;
       final real = (cmp?['real_bits'] as int?) ?? -1;
       check('$key x-asymmetry only', w['x_only'], x > 0 && real == 0);
+    }
+    if (w['x_bits_as_pdk'] == true) {
+      final theirs = pdk == null ? null : _measured(pdk, key);
+      final pdkCmp = theirs is Map<String, dynamic>
+          ? theirs['compare'] as Map<String, dynamic>?
+          : null;
+      final want = pdkCmp?['x_asymmetry_bits'] as int?;
+      if (want == null) {
+        diffs.add('$key x-asymmetry bits: the PDK models were not measured');
+      } else {
+        check(
+          "$key x-asymmetry bits, against the PDK models'",
+          want,
+          cmp?['x_asymmetry_bits'],
+        );
+      }
     }
     if (w.containsKey('parity_x_samples')) {
       final perPort = cmp?['per_port'] as Map<String, dynamic>?;

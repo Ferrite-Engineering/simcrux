@@ -8,6 +8,7 @@ Usage:
   regen_gate_level.py --suite <oss-cad-suite dir> --out <dir>
       [--run path_adder=<LibreLane run dir>] [--run picorv32=<run dir>]
       [--run picorv32_cg=<run dir>] [--pdk-root <dir>] [--case <name>]...
+      [--models pdk|liberty]... [--simcrux <simcrux executable>]
 
 --suite is an OSS CAD Suite install (its bin/ holds iverilog, vvp, verilator,
 yosys and eqy). Each --run names a LibreLane run directory (the one holding
@@ -38,6 +39,16 @@ verification/fixtures/formal/eqy_flow/flow_netlist.eqy.in on final/nl, its
 physical-only cells being the run's FILL_CELLS, DECAP_CELLS, WELLTAP_CELL and
 ENDCAP_CELL, and on sky130 on a one-gate mutant of it (the first and2 cell
 turned into an or2), which is also simulated.
+
+--models names the cell models the simulations use, once or twice: pdk (the
+default) is the run's CELL_VERILOG_MODELS, with everything above; liberty is
+one file of functional models that `<simcrux> flow models` writes from the
+run's Liberty for DEFAULT_CORNER, with the run's FILL_CELLS, DECAP_CELLS,
+WELLTAP_CELL and ENDCAP_CELL names (patterns left out, as `simcrux flow gls`
+does) as --physical stubs. --simcrux is the built CLI (tool/build_cli.sh's
+bundle/bin/simcrux); liberty needs it. A liberty case reruns the simulations
+only (Icarus, Verilator, the power-aware netlist, the MAC), never EQY or the
+mutant, and is written under "liberty_cases" in the JSON.
 """
 
 import argparse
@@ -171,16 +182,48 @@ def resolve_models(run_dir, pdk_root_arg):
     for key in ('WELLTAP_CELL', 'ENDCAP_CELL'):
         if rj.get(key):
             physical.append(rj[key])
+    # The names generated models get stubs for, in the run's order: patterns
+    # are left out, as `simcrux flow gls` leaves them out.
+    stubs = []
+    for name in physical:
+        if name and '*' not in name and name not in stubs:
+            stubs.append(name)
     return {
         'fields': {'PDK_ROOT': '<recorded>', 'PDK': rj['PDK'],
                    'STD_CELL_LIBRARY': rj['STD_CELL_LIBRARY'],
                    'DEFAULT_CORNER': corner},
         'physical': sorted(set(physical)),
+        'stubs': stubs,
         'models': paths[:-1],
         'liberty': paths[-1],
         'how': how,
         'missing': [m.replace(os.path.expanduser('~'), '<home>') for m in missing],
     }
+
+
+def liberty_models(simcrux, work, resolved):
+    """Functional models of the run's Liberty, written by the built CLI.
+
+    Returns the generator's record (its exit code and its --json report) and
+    the model file list a simulation reads in place of CELL_VERILOG_MODELS:
+    the one generated file, or none when the CLI could not write it.
+    """
+    os.makedirs(work, exist_ok=True)
+    liberty = resolved['liberty']
+    out_v = os.path.join(work, os.path.splitext(os.path.basename(liberty))[0] + '.models.v')
+    cmd = [simcrux, 'flow', 'models', liberty, '--out', out_v,
+           '--power-define', 'USE_POWER_PINS', '--json']
+    for name in resolved['stubs']:
+        cmd += ['--physical', name]
+    rc, out, secs = run(cmd)
+    record = {'exit': rc, 'seconds': secs}
+    try:
+        report = json.loads(out[out.index('{'):])
+        record.update({k: report.get(k) for k in
+                       ('liberty', 'library', 'modelled', 'physical_stubs', 'unmodelled')})
+    except ValueError:
+        record['log'] = out[-2000:]
+    return record, ([out_v] if os.path.exists(out_v) else [])
 
 
 def tb_passed(rc, out):
@@ -309,6 +352,38 @@ def eqy(suite, work, top, rtl, liberty, netlist, physical):
     return summary
 
 
+def mac_case(suite, work, models):
+    """The research MAC against [models], without and with XPROBE, and the
+    split-port netlist the testbench cannot bind."""
+    spec = {'top': 'dut', 'rtl': os.path.join(GL, 'mac', 'dut.v'),
+            'tb': os.path.join(GL, 'mac', 'tb.v'),
+            'dump': os.path.join(GL, 'mac', 'gls_portdump.v'), 'pnl': False}
+    os.makedirs(work, exist_ok=True)
+    res = {}
+    for label, extra in (('plain', []), ('xprobe', ['XPROBE'])):
+        sub = os.path.join(work, label)
+        os.makedirs(sub, exist_ok=True)
+        defs = [f'OUT="{os.path.join(sub, "out.txt")}"'] + extra
+        vr, vg = os.path.join(sub, 'rtl.vcd'), os.path.join(sub, 'gate.vcd')
+        r = icarus(suite, sub, 'rtl', [spec['tb'], spec['dump'], spec['rtl']], defs,
+                   ['tb', 'gls_portdump'], vr)
+        g = icarus(suite, sub, 'gate', [spec['tb'], spec['dump']] + models +
+                   [os.path.join(GL, 'mac', 'net.v')],
+                   defs + ['FUNCTIONAL', 'UNIT_DELAY=#1'], ['tb', 'gls_portdump'], vg)
+        entry = {'rtl': r, 'gate': g}
+        if r.get('compiled') and g.get('compiled'):
+            entry['compare'] = gls_compare.compare(
+                vr, vg, set(gls_compare.netlist_ports(os.path.join(GL, 'mac', 'net.v'))))
+        res[label] = entry
+    split = icarus(suite, work, 'split_ports',
+                   [spec['tb']] + models + [os.path.join(GL, 'mac', 'net_splitports.v')],
+                   [f'OUT="{os.path.join(work, "split.txt")}"', 'FUNCTIONAL', 'UNIT_DELAY=#1'],
+                   ['tb'], os.path.join(work, 'split.vcd'))
+    res['split_ports'] = {'compiled': split.get('compiled'),
+                          'compile_exit': split.get('compile_exit')}
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--suite', required=True)
@@ -316,7 +391,14 @@ def main():
     ap.add_argument('--run', action='append', default=[])
     ap.add_argument('--pdk-root')
     ap.add_argument('--case', action='append', default=[])
+    ap.add_argument('--models', action='append', choices=['pdk', 'liberty'], default=[])
+    ap.add_argument('--simcrux')
     a = ap.parse_args()
+    model_sets = a.models or ['pdk']
+    if 'liberty' in model_sets and not a.simcrux:
+        sys.stderr.write('--models liberty needs --simcrux\n')
+        return 64
+    simcrux = os.path.abspath(a.simcrux) if a.simcrux else None
     runs = dict(DEFAULT_RUNS)
     for item in a.run:
         name, _, path = item.partition('=')
@@ -328,41 +410,38 @@ def main():
         return 64
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
-    results = {'suite': {}, 'cases': {}}
+    results = {'suite': {}}
     for tool in ('yosys', 'eqy', 'verilator'):
         rc, txt, _ = run([os.path.join(a.suite, 'bin', tool), '--version' if tool != 'yosys' else '-V'])
         results['suite'][tool] = txt.strip().splitlines()[0] if txt.strip() else ''
 
-    for case in wanted:
+    if 'liberty' in model_sets:
+        results['liberty_cases'] = {}
+        for case in wanted:
+            work = os.path.join(out, 'liberty', case)
+            run_dir = runs['path_adder' if case == 'mac' else case]
+            resolved = resolve_models(run_dir, a.pdk_root)
+            generator, models = liberty_models(simcrux, os.path.join(work, 'models'), resolved)
+            res = {'models': dict(resolved, generator=generator)}
+            if case == 'mac':
+                res.update(mac_case(a.suite, work, models))
+            else:
+                spec = CASES[case]
+                top = spec['top']
+                netlist = os.path.join(run_dir, 'final', 'nl', f'{top}.nl.v')
+                pnl = os.path.join(run_dir, 'final', 'pnl', f'{top}.pnl.v')
+                res['gls'] = gls_case(a.suite, os.path.join(work, 'gls'), case, spec, netlist,
+                                      pnl if os.path.exists(pnl) else None, models)
+            results['liberty_cases'][case] = res
+
+    if 'pdk' in model_sets:
+        results['cases'] = {}
+    for case in (wanted if 'pdk' in model_sets else []):
         work = os.path.join(out, case)
         if case == 'mac':
             sky = resolve_models(runs['path_adder'], a.pdk_root)
-            spec = {'top': 'dut', 'rtl': os.path.join(GL, 'mac', 'dut.v'),
-                    'tb': os.path.join(GL, 'mac', 'tb.v'),
-                    'dump': os.path.join(GL, 'mac', 'gls_portdump.v'), 'pnl': False}
-            os.makedirs(work, exist_ok=True)
             res = {'models': sky}
-            for label, extra in (('plain', []), ('xprobe', ['XPROBE'])):
-                sub = os.path.join(work, label)
-                os.makedirs(sub, exist_ok=True)
-                defs = [f'OUT="{os.path.join(sub, "out.txt")}"'] + extra
-                vr, vg = os.path.join(sub, 'rtl.vcd'), os.path.join(sub, 'gate.vcd')
-                r = icarus(a.suite, sub, 'rtl', [spec['tb'], spec['dump'], spec['rtl']], defs,
-                           ['tb', 'gls_portdump'], vr)
-                g = icarus(a.suite, sub, 'gate', [spec['tb'], spec['dump']] + sky['models'] +
-                           [os.path.join(GL, 'mac', 'net.v')],
-                           defs + ['FUNCTIONAL', 'UNIT_DELAY=#1'], ['tb', 'gls_portdump'], vg)
-                entry = {'rtl': r, 'gate': g}
-                if r.get('compiled') and g.get('compiled'):
-                    entry['compare'] = gls_compare.compare(
-                        vr, vg, set(gls_compare.netlist_ports(os.path.join(GL, 'mac', 'net.v'))))
-                res[label] = entry
-            split = icarus(a.suite, work, 'split_ports',
-                           [spec['tb']] + sky['models'] + [os.path.join(GL, 'mac', 'net_splitports.v')],
-                           [f'OUT="{os.path.join(work, "split.txt")}"', 'FUNCTIONAL', 'UNIT_DELAY=#1'],
-                           ['tb'], os.path.join(work, 'split.vcd'))
-            res['split_ports'] = {'compiled': split.get('compiled'),
-                                  'compile_exit': split.get('compile_exit')}
+            res.update(mac_case(a.suite, work, sky['models']))
             results['cases'][case] = res
             continue
         spec = CASES[case]

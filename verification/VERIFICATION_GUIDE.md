@@ -6489,7 +6489,9 @@ It also records where the cell models come from (`resolved.json`
 **Setup.** None for the committed fixtures. To re-measure: an OSS CAD Suite,
 the sky130 PDK from ciel, and `python3 -I
 tool/flow/gate_level/regen_gate_level.py --suite <dir> --out <dir> [--run
-picorv32=<run>] [--run picorv32_cg=<run>]`.
+picorv32=<run>] [--run picorv32_cg=<run>]`. Add `--models pdk --models
+liberty --simcrux <bundle>/bin/simcrux` (a CLI from `tool/build_cli.sh`) to
+measure every case with generated models as well (section 27.13).
 
 **Expected behaviour.**
 
@@ -6506,11 +6508,13 @@ picorv32=<run>] [--run picorv32_cg=<run>]`.
    nothing at all under Verilator, and `parity` x-asymmetric on 199 samples
    with the probe.
 6. `GLS-GATE.md` states the outcome in `gls.expected.json`.
-7. `OSS_CAD_SUITE=<dir> GATE_LEVEL_RUNS=<work>/3.0.16 FLOW_LIVE_REQUIRED=1
-   flutter test test/static/flow_gate_level_live_test.dart` re-measures and
-   passes. The weekly `flow-live.yml` job `gate-level` does this on the
-   current LibreLane release's runs (`timeout-minutes: 60`) and fails if any
-   recorded outcome changes.
+7. `OSS_CAD_SUITE=<dir> GATE_LEVEL_RUNS=<work>/3.0.16
+   SIMCRUX_CLI=<bundle>/bin/simcrux FLOW_LIVE_REQUIRED=1 flutter test
+   test/static/flow_gate_level_live_test.dart` re-measures and passes, the
+   cases with generated models against the `liberty` block of
+   `gls.expected.json` included. The weekly `flow-live.yml` job `gate-level`
+   builds the CLI and does this on the current LibreLane release's runs
+   (`timeout-minutes: 60`) and fails if any recorded outcome changes.
 
 **Edge cases.** A two-state simulator turns RTL x into 0, so a difference it
 reports may be an x the RTL means. Verilator omits ports it reduced to
@@ -6618,8 +6622,12 @@ Liberty"), every other family bannered. `simcrux flow models <liberty> --out
    `flutter test test/static/liberty_cell_models_live_test.dart` passes: the
    README's truth tables, sequences and x and z steps under Icarus with and
    without the power define; no cell of sky130_fd_sc_hd,
-   gf180mcu_fd_sc_mcu7t5v0 or sg13g2_stdcell unmodellable; every
-   combinational cell proved equal to Yosys `read_liberty`; every cell equal to
+   gf180mcu_fd_sc_mcu7t5v0 or sg13g2_stdcell unmodellable; every cell Yosys
+   `read_liberty` models proved equal to it (combinational cells by
+   `equiv_simple`, three-state cells with high impedance compared by
+   `equiv_simple -undef`, `ff` and `latch` cells by `clk2fflogic`,
+   `equiv_simple -seq 2` and `equiv_induct` over the generated module with its
+   storage block rewritten into the form Yosys maps); every cell equal to
    the PDK model after every input change, each sequential cell through the
    README's fixed sequences by pin role (no `NOROLE` line, a `SEQ` line for
    every one), every single-pin flip from every input combination, and a
@@ -6634,6 +6642,8 @@ Liberty"), every other family bannered. `simcrux flow models <liberty> --out
 | `--models` flag, the delay-file refusal, `flow models` | `[Coverage: UNIT]` | `test/core/cli/flow_cli_gls_extension_test.dart`, `test/core/cli/flow_cli_models_test.dart` |
 | Fixture sequences, coverage, Yosys and PDK-model oracles on the real tools | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/liberty_cell_models_live_test.dart`, `.github/workflows/flow-live.yml` |
 | `flow gls --models liberty` on the MAC and the adder, real Icarus | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/flow_gls_live_test.dart` |
+| Every gate-level case with models from `simcrux flow models`, against the hand-written `liberty` outcomes; Verilator recorded, not gated | `[Coverage: AUTOMATED — GitHub Actions]` | `test/static/flow_gate_level_live_test.dart`, `tool/flow/gate_level/regen_gate_level.py` |
+| The `liberty` outcomes name recorded cases and gate no Verilator; `x_bits_as_pdk` compares with the PDK models' count | `[Coverage: UNIT]` | `test/static/flow_gate_level_fixtures_test.dart` |
 
 ### 27.14 Functional gate-level simulation: the runner, the comparison, the CLI and the app
 
