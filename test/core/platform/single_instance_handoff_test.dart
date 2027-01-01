@@ -56,12 +56,14 @@ class _RecordingInstance extends SingleInstance {
     String? link,
     List<String>? files,
     bool activateIfRunning = false,
+    bool? acceptActivation,
   }) {
     offered.add(files);
     return super.claim(
       link: link,
       files: files,
       activateIfRunning: activateIfRunning,
+      acceptActivation: acceptActivation,
     );
   }
 }
