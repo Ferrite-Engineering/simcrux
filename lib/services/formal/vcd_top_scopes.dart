@@ -73,6 +73,58 @@ Future<List<VcdTopScope>> vcdTopScopeTree(
   ];
 }
 
+/// What the first bytes of a trace file say it holds.
+enum TraceContent {
+  /// An FST: the file opens with an FST header block.
+  fst,
+
+  /// A text VCD: the first byte after leading whitespace is `$`.
+  vcdText,
+
+  /// Neither, or the file is missing, too short or unreadable.
+  unknown,
+}
+
+/// The first nine bytes of every FST (FST format specification, header
+/// block): block type 0, then the header block's length, 329 (0x149), as a
+/// big-endian u64. Spelled as bytes: a u64 does not fit a web int.
+const List<int> _fstHead = <int>[0, 0, 0, 0, 0, 0, 0, 0x01, 0x49];
+
+/// What the trace at [path] holds, from its first bytes, whatever its name.
+///
+/// The extension cannot decide it: Verilator writes FST bytes into whatever
+/// file the testbench's `$dumpfile` names, and testbenches usually name that
+/// file `.vcd`. An FST opens with byte 0 and then its header block's length,
+/// 329, as a big-endian u64; a VCD is text that opens with a `$` keyword (IEEE 1364
+/// section 18), possibly after whitespace. Only the first [headBytes] are
+/// read.
+Future<TraceContent> traceContentOf(String path, {int headBytes = 4096}) async {
+  RandomAccessFile? raf;
+  try {
+    raf = await File(path).open();
+    final head = await raf.read(headBytes);
+    if (head.length >= _fstHead.length) {
+      var matches = true;
+      for (var i = 0; i < _fstHead.length; i++) {
+        if (head[i] != _fstHead[i]) {
+          matches = false;
+          break;
+        }
+      }
+      if (matches) return TraceContent.fst;
+    }
+    for (final byte in head) {
+      if (byte == 0x20 || byte == 0x0A || byte == 0x0D || byte == 9) continue;
+      return byte == 0x24 ? TraceContent.vcdText : TraceContent.unknown;
+    }
+    return TraceContent.unknown;
+  } on Object {
+    return TraceContent.unknown;
+  } finally {
+    await raf?.close();
+  }
+}
+
 /// Reads a VCD header as a stream of whitespace-separated tokens, keeping
 /// track of scope depth. Inside a command only `$end` means anything: a
 /// variable may be called `$procmux$12`, and a comment may mention `$scope`.

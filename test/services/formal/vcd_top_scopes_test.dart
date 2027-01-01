@@ -200,4 +200,64 @@ $enddefinitions $end
       expect(await vcdTopScopeTree(p.join(dir.path, 'absent.vcd')), isEmpty);
     });
   });
+
+  // FST format specification, header block: block type 0, then the block's
+  // length, 329 (0x00000000_00000149), big-endian. VCD: IEEE 1364 section 18,
+  // text opening with a `$` keyword.
+  group('traceContentOf', () {
+    String write(String name, List<int> bytes) =>
+        (File(p.join(dir.path, name))..writeAsBytesSync(bytes)).path;
+
+    const fstHead = <int>[0, 0, 0, 0, 0, 0, 0, 0x01, 0x49];
+
+    test('an FST header is FST, whatever the file is called', () async {
+      final bytes = <int>[...fstHead, ...List<int>.filled(320, 0)];
+      expect(await traceContentOf(write('wave.vcd', bytes)), TraceContent.fst);
+      expect(await traceContentOf(write('wave.fst', bytes)), TraceContent.fst);
+    });
+
+    test('a text VCD, with or without leading whitespace', () async {
+      expect(
+        await traceContentOf(write('a.vcd', '\$date x \$end\n'.codeUnits)),
+        TraceContent.vcdText,
+      );
+      expect(
+        await traceContentOf(
+          write('b.vcd', ' \r\n\t\$version x \$end'.codeUnits),
+        ),
+        TraceContent.vcdText,
+      );
+    });
+
+    test('a zero byte with any other length is not FST', () async {
+      final bytes = <int>[0, 0, 0, 0, 0, 0, 0, 0x01, 0x48, 0, 0];
+      expect(await traceContentOf(write('c.vcd', bytes)), TraceContent.unknown);
+      // The same low bytes, with a high byte set: 0x01_00000149, not 329.
+      final high = <int>[0, 0, 0, 0, 0x01, 0, 0, 0x01, 0x49, 0, 0];
+      expect(await traceContentOf(write('h.vcd', high)), TraceContent.unknown);
+    });
+
+    test('short, empty, missing and other binary files are unknown', () async {
+      expect(
+        await traceContentOf(write('s.vcd', fstHead.sublist(0, 8))),
+        TraceContent.unknown,
+      );
+      expect(
+        await traceContentOf(write('e.vcd', <int>[])),
+        TraceContent.unknown,
+      );
+      expect(
+        await traceContentOf(write('w.vcd', '   \n'.codeUnits)),
+        TraceContent.unknown,
+      );
+      expect(
+        await traceContentOf(p.join(dir.path, 'absent.vcd')),
+        TraceContent.unknown,
+      );
+      expect(
+        await traceContentOf(write('g.vcd', <int>[0x1f, 0x8b, 8, 0])),
+        TraceContent.unknown,
+      );
+    });
+  });
 }

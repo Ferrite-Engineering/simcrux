@@ -348,6 +348,73 @@ $enddefinitions $end
       },
     );
 
+    // Verilator writes FST bytes into whatever file `$dumpfile` names, and
+    // testbenches usually name it `.vcd` (the repo's own
+    // verilator_waveform_default fixture writes `wave.vcd` under the default
+    // FST policy). The bytes below are an FST header block's start as the FST
+    // format specification gives it: block type 0 (header), then the block's
+    // length, 329, as a big-endian u64; the rest of the block is padding here.
+    String fstNamedVcd(String name) {
+      final bytes = <int>[
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0x01,
+        0x49,
+        ...List.filled(320, 0),
+      ];
+      return (File(p.join(dir.path, name))..writeAsBytesSync(bytes)).path;
+    }
+
+    test('an FST the testbench named .vcd is recognised by its header and '
+        'sends both spellings', () async {
+      final path = fstNamedVcd('wave.vcd');
+      final hint = await hintFor(path);
+      expect(hint.signals, <String>['TOP.tb.*', 'tb.*']);
+      expect(_waveCruxCanvas(hint.signals, verilatorSignals), verilatorSignals);
+    });
+
+    test('signals_of_interest in an FST named .vcd go under TOP first, then '
+        'as written', () async {
+      final path = fstNamedVcd('wave.vcd');
+      final hint = await hintFor(
+        path,
+        signalsOfInterest: const <String>['tb.dut.pc'],
+      );
+      expect(hint.signals, <String>['TOP.tb.dut.pc', 'tb.dut.pc']);
+      expect(_waveCruxCanvas(hint.signals, verilatorSignals), <String>[
+        'TOP.tb.dut.pc',
+      ]);
+    });
+
+    test('a .vcd that is neither text VCD nor FST goes as written', () async {
+      final path = (File(
+        p.join(dir.path, 'junk.vcd'),
+      )..writeAsBytesSync(<int>[0x1f, 0x8b, 8, 0, ...List.filled(64, 7)])).path;
+      final hint = await hintFor(path);
+      expect(hint.signals, <String>['tb.*']);
+    });
+
+    test(
+      'a short file that opens with a zero byte is not taken for FST',
+      () async {
+        final path = (File(
+          p.join(dir.path, 'short.vcd'),
+        )..writeAsBytesSync(<int>[0, 0, 0, 0])).path;
+        final hint = await hintFor(path);
+        expect(hint.signals, <String>['tb.*']);
+      },
+    );
+
+    test('a text VCD with leading whitespace is still read as VCD', () async {
+      final hint = await hintFor(dump('ws.vcd', '\n\n  $verilatorHeader'));
+      expect(hint.signals, <String>['TOP.tb.*']);
+    });
+
     test('a single top scope that does not hold the testbench is not a '
         'wrapper', () async {
       final hint = await hintFor(

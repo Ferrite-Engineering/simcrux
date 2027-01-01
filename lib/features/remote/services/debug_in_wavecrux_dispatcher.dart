@@ -468,9 +468,13 @@ const String kVerilatorTopScope = 'TOP';
 /// `tb.*` matches nothing. So the trace's own header is read, as for a formal
 /// row ([vcdTopScopeTree]), and when a VCD has exactly one top scope, not the
 /// testbench, holding a scope named [specTop], every name not already under
-/// that wrapper is sent under it. An FST cannot be read here: for every
-/// `.fst` trace, whatever the simulator, each name is sent under `TOP` and as
-/// written, the wrapped one first. The simulator id cannot decide it: a
+/// that wrapper is sent under it. An FST cannot be read here: for every FST,
+/// whatever the simulator, each name is sent under `TOP` and as written, the
+/// wrapped one first. An FST is recognised by its header bytes
+/// ([traceContentOf]) as well as by a `.fst` name, because a Verilator FST is
+/// often named `.vcd` by the testbench's `$dumpfile`; a `.vcd` that is
+/// neither FST nor text VCD is sent as written, unscanned. The simulator id
+/// cannot decide it: a
 /// Cocotb row that runs Verilator writes a Verilator FST rooted at `TOP`, and
 /// the inspector cannot see which simulator Cocotb used. WaveCrux skips a
 /// suggestion that matches nothing, and no path is under both `TOP.tb.` and
@@ -528,7 +532,17 @@ Future<List<String>> _underSimulationWrapper(
     return List<String>.of(names);
   }
   final lowerPath = waveformPath.toLowerCase();
-  if (lowerPath.endsWith('.fst')) {
+  final isFstName = lowerPath.endsWith('.fst');
+  if (!isFstName && !lowerPath.endsWith('.vcd')) {
+    return List<String>.of(names);
+  }
+  // The bytes decide the format, not the name: Verilator writes FST into
+  // whatever file `$dumpfile` names, usually `.vcd`. A `.fst` name is taken
+  // at its word.
+  final content = isFstName
+      ? TraceContent.fst
+      : await traceContentOf(waveformPath);
+  if (content == TraceContent.fst) {
     return _distinct(<String>[
       for (final name in names) ...<String>[
         _under(kVerilatorTopScope, name),
@@ -536,7 +550,8 @@ Future<List<String>> _underSimulationWrapper(
       ],
     ]);
   }
-  if (!lowerPath.endsWith('.vcd')) return List<String>.of(names);
+  // Neither text VCD nor FST: nothing to read, and no binary is scanned.
+  if (content != TraceContent.vcdText) return List<String>.of(names);
   final tree = await vcdTopScopeTree(waveformPath);
   if (tree.length != 1) return List<String>.of(names);
   final wrapper = tree.single;
