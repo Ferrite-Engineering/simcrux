@@ -16,8 +16,12 @@ work, or store any state.
 
 What you get on the web:
 
-- The results list: one row per test with status, id, suite, simulator
-  and runtime; status filter chips (`pass`, `fail`, `timeout`, `skipped`,
+- The results table: one row per test with **Status**, **Test**,
+  **Suite**, **Simulator** and **Duration** columns. Click a column header
+  to sort, and click it again to reverse. Drag the divider on a header's
+  right edge to resize a column, and double-click a divider to restore the
+  default widths; the browser remembers them.
+- Status filter chips (`pass`, `fail`, `timeout`, `skipped`,
   `unknown`) and a free-text query against test id / suite / simulator.
 - The inspector dialog: click any row for status, runtime, suite,
   simulator, exit code, failure message, and metrics.

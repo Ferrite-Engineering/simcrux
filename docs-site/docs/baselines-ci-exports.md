@@ -19,7 +19,9 @@ long as retention has not pruned that run.
 The comparison table lists every test with its **Baseline** and **Current**
 status, the **Δ Runtime**, and a **Change** chip: **NEW FAILURE**,
 **NEW PASS**, **SLOWER**, **FASTER** (a runtime change of 20 % or more),
-**ADDED**, **REMOVED** or **UNCHANGED**. Filter chips narrow the view to
+**ADDED**, **REMOVED** or **UNCHANGED**. Click a column header to sort and
+again to reverse; drag the divider on a header's right edge to resize a column,
+and double-click a divider to restore the default widths. Filter chips narrow the view to
 **Regressions** (new failures and slower tests), **Improvements** (new passes
 and faster tests) or **Unchanged**, and a summary line tallies new failures, new
 passes and runtime regressions. **Export diff…** copies the whole diff to the
