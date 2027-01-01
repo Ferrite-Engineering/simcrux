@@ -4,7 +4,6 @@
 import 'dart:async';
 
 import 'package:crux_material/crux_material.dart';
-import 'package:flutter/gestures.dart';
 import 'package:simcrux/core/help_urls.dart';
 import 'package:simcrux/core/simcrux_url_launcher.dart';
 import 'package:simcrux/l10n/generated/app_localizations.dart';
@@ -17,9 +16,16 @@ import 'package:simcrux/l10n/generated/app_localizations.dart';
 /// The localized sentence is split around the bare domain literal rather than
 /// an ICU placeholder: the domain is identical in every translation of
 /// `emptyCanvasDocsHint`, so a substring split keeps the surrounding prose
-/// localized while linking only the URL. A translation that drops the literal
-/// falls back to plain (non-linked) text.
-class EmptyCanvasDocsHint extends StatefulWidget {
+/// localized while underlining only the URL. A translation that drops the
+/// literal still renders and is still followable; it has nothing to underline.
+///
+/// **The whole line is the target, not just the domain.** A tappable
+/// `TextSpan` inside a paragraph cannot take keyboard focus and has no
+/// semantics node of its own, so a keyboard or screen-reader user could read
+/// the line but never follow it. Wrapping the line in an [InkWell] makes it
+/// one focusable node announced as a link, which Tab reaches and Enter or
+/// Space activates: the pattern of the suite footer below it.
+class EmptyCanvasDocsHint extends StatelessWidget {
   /// Creates the docs hint.
   const EmptyCanvasDocsHint({this.onTap, super.key});
 
@@ -32,26 +38,17 @@ class EmptyCanvasDocsHint extends StatefulWidget {
   /// `emptyCanvasDocsHint`.
   static const String linkText = 'docs.simcrux.app';
 
-  @override
-  State<EmptyCanvasDocsHint> createState() => _EmptyCanvasDocsHintState();
-}
+  /// Key carried by the focusable row, so a widget test can find and
+  /// activate the line without depending on the localized sentence.
+  static const Key rowKey = Key('empty_canvas_docs_hint');
 
-class _EmptyCanvasDocsHintState extends State<EmptyCanvasDocsHint> {
-  late final TapGestureRecognizer _recognizer;
-
-  @override
-  void initState() {
-    super.initState();
-    _recognizer = TapGestureRecognizer()
-      ..onTap =
-          widget.onTap ??
-          () => unawaited(simcruxLaunchUrl(Uri.parse(HelpUrls.docs)));
-  }
-
-  @override
-  void dispose() {
-    _recognizer.dispose();
-    super.dispose();
+  void _open() {
+    final override = onTap;
+    if (override != null) {
+      override();
+      return;
+    }
+    unawaited(simcruxLaunchUrl(Uri.parse(HelpUrls.docs)));
   }
 
   @override
@@ -62,34 +59,41 @@ class _EmptyCanvasDocsHintState extends State<EmptyCanvasDocsHint> {
       fontSize: 12,
       color: colorScheme.onSurfaceVariant,
     );
+    final linkStyle = TextStyle(
+      color: colorScheme.primary,
+      decoration: TextDecoration.underline,
+      decorationColor: colorScheme.primary,
+    );
 
-    const linkText = EmptyCanvasDocsHint.linkText;
     final index = hint.indexOf(linkText);
-    if (index < 0) {
-      return Text(hint, textAlign: TextAlign.center, style: baseStyle);
-    }
+    final spans = index < 0
+        ? <InlineSpan>[TextSpan(text: hint, style: linkStyle)]
+        : <InlineSpan>[
+            if (index > 0) TextSpan(text: hint.substring(0, index)),
+            TextSpan(text: linkText, style: linkStyle),
+            if (index + linkText.length < hint.length)
+              TextSpan(text: hint.substring(index + linkText.length)),
+          ];
 
-    final before = hint.substring(0, index);
-    final after = hint.substring(index + linkText.length);
-
-    return Text.rich(
-      TextSpan(
-        style: baseStyle,
-        children: [
-          if (before.isNotEmpty) TextSpan(text: before),
-          TextSpan(
-            text: linkText,
-            style: TextStyle(
-              color: colorScheme.primary,
-              decoration: TextDecoration.underline,
-              decorationColor: colorScheme.primary,
+    // The `Semantics` sits inside the `Align`, wrapping the row rather than
+    // the full-width band it is centred in, so a touch-explore tap elsewhere
+    // on the welcome screen does not follow the link.
+    return Align(
+      child: Semantics(
+        link: true,
+        child: InkWell(
+          key: rowKey,
+          onTap: _open,
+          borderRadius: BorderRadius.circular(4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Text.rich(
+              TextSpan(style: baseStyle, children: spans),
+              textAlign: TextAlign.center,
             ),
-            recognizer: _recognizer,
           ),
-          if (after.isNotEmpty) TextSpan(text: after),
-        ],
+        ),
       ),
-      textAlign: TextAlign.center,
     );
   }
 }

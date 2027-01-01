@@ -55,11 +55,6 @@ const _allowlist = <_Allowance>[
         'carries), named for the empty canvas it sits on. A link, not a panel '
         'placeholder.',
   ),
-  _Allowance(
-    'lib/features/workspace/widgets/empty_canvas_docs_hint.dart',
-    '_EmptyCanvasDocsHintState',
-    "EmptyCanvasDocsHint's State, which owns the link's tap recognizer.",
-  ),
 ];
 
 final _emptyClass = RegExp(r'\bclass\s+(_?[A-Za-z0-9]*Empty[A-Za-z0-9]*)\b');

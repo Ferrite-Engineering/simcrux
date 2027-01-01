@@ -1,10 +1,11 @@
-# Tab walk: 9 stops, cycles
-1. WaveCrux Open the waveform a failing run wrote. VCD, FST and GHW, on desktop, web and phone. link
-2. NetCrux Read the logic behind a failure. Hierarchical schematic browsing over the same sources. link
-3. LintCrux Find the bug before the regression does. Lint and CDC over the RTL the run compiles. link
-4. A member of the EDACrux suite of products: edacrux.app link
-5. [Toolbar grouping] Open Config… (Ctrl+O) button
-6. Cross-Probe Panel (Ctrl+Shift+X) button
-7. Settings… (Ctrl+,) button
-8. Import FuseSoC .core File… (Ctrl+I) button
-9. [SimCrux grouping] Open Config… button
+# Tab walk: 10 stops, cycles
+1. Need help getting started? Visit docs.simcrux.app link
+2. WaveCrux Open the waveform a failing run wrote. VCD, FST and GHW, on desktop, web and phone. link
+3. NetCrux Read the logic behind a failure. Hierarchical schematic browsing over the same sources. link
+4. LintCrux Find the bug before the regression does. Lint and CDC over the RTL the run compiles. link
+5. A member of the EDACrux suite of products: edacrux.app link
+6. [Toolbar grouping] Open Config… (Ctrl+O) button
+7. Cross-Probe Panel (Ctrl+Shift+X) button
+8. Settings… (Ctrl+,) button
+9. Import FuseSoC .core File… (Ctrl+I) button
+10. [SimCrux grouping] Open Config… button
